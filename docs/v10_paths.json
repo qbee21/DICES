@@ -1,0 +1,38 @@
+{
+  "0": {
+    "activated": 0,
+    "boss": 967,
+    "bought": 0,
+    "cleared": 963,
+    "offered": 984,
+    "runs": 1000,
+    "winning_attacks": 1537
+  },
+  "63": {
+    "activated": 224,
+    "boss": 952,
+    "bought": 984,
+    "cleared": 946,
+    "offered": 984,
+    "runs": 1000,
+    "winning_attacks": 1617
+  },
+  "64": {
+    "activated": 483,
+    "boss": 964,
+    "bought": 984,
+    "cleared": 957,
+    "offered": 984,
+    "runs": 1000,
+    "winning_attacks": 1636
+  },
+  "65": {
+    "activated": 370,
+    "boss": 954,
+    "bought": 984,
+    "cleared": 945,
+    "offered": 984,
+    "runs": 1000,
+    "winning_attacks": 1615
+  }
+}

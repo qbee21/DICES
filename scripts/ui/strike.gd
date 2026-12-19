@@ -1,0 +1,114 @@
+extends Node2D
+# A transient overlay. The attack and its reply were already resolved in DiceRun.
+enum Kind { STANDARD, FIRE, ARC, STEEL, GOLD, VOID, PRECISION, TRICK, WIND }
+const PALETTE=["ffe7a7","ff7137","67edff","a7c7f5","ffc13b","c578ff","69ffb5","ff7acc","7dbbff"]
+const SETS={"y4":Kind.WIND,"y5":Kind.ARC,"y6":Kind.GOLD,"y7":Kind.FIRE,"y8":Kind.PRECISION,"y9":Kind.TRICK,"y10":Kind.VOID,"y11":Kind.FIRE,"y12":Kind.GOLD,"y13":Kind.VOID,"y14":Kind.TRICK,"y15":Kind.ARC,"y16":Kind.WIND,"y17":Kind.TRICK,"y18":Kind.STEEL,"y19":Kind.PRECISION,"y20":Kind.GOLD}
+const RELICS={"r64":Kind.WIND,"r78":Kind.WIND,"r79":Kind.WIND,"r80":Kind.ARC,"r82":Kind.GOLD,"r84":Kind.FIRE,"r85":Kind.FIRE,"r86":Kind.PRECISION,"r88":Kind.TRICK,"r90":Kind.VOID,"r91":Kind.VOID}
+
+var kind:=Kind.STANDARD
+var from_points:Array[Vector2]=[]
+var delays:Array[float]=[]
+var goal:=Vector2.ZERO
+var progress:=0.
+var heavy:=false
+var split:=false
+var broken:=false
+var allow_flash:=true
+var hue:=Color("ffe7a7")
+
+func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,shield_broken:bool,flash:bool)->void:
+	goal=target
+	broken=shield_broken
+	allow_flash=flash
+	heavy=hand.id>=7
+	split=hand.id==6
+	var weight:=-1.
+	for i in nodes.size():
+		if not hand.mask&(1<<i):continue
+		from_points.append(nodes[i].position+Vector2(84,84))
+		var group:bool=split and hand.resolved.count(hand.resolved[i])==2
+		delays.append(.11 if group else 0.)
+		var style:int=dice[i].trait_id
+		var candidate:=Kind.STANDARD
+		if style==23:candidate=Kind.FIRE
+		elif style in [11,18,24]:candidate=Kind.ARC
+		elif style in [4,8,22]:candidate=Kind.STEEL
+		if candidate!=Kind.STANDARD and hand.pips[i]>weight:
+			weight=hand.pips[i]
+			kind=candidate
+	# Use only the bonuses that actually fired for this hand.
+	for entry in hand.get("log",[]):
+		var key:String=entry[0]
+		if SETS.has(key):
+			kind=SETS[key]
+			break
+		if kind==Kind.STANDARD and RELICS.has(key):kind=RELICS[key]
+	hue=Color(PALETTE[kind])
+	z_index=15
+	var anim:=create_tween()
+	anim.tween_method(func(t:float):progress=t;queue_redraw(),0.,1.,seconds)
+	anim.tween_callback(queue_free)
+
+func _draw()->void:
+	for i in from_points.size():
+		var u:float=(progress-delays[i])/.34
+		if u<0 or u>1.18:continue
+		var origin:=from_points[i]
+		var side:=(goal-origin).normalized().orthogonal()
+		var end:=goal+side*(12 if delays[i] else -12) if split else goal
+		var reach:=u*u
+		var prev:=origin
+		for j in range(13):
+			var t:=clampf(reach-(12-j)*.033,0.,1.)
+			var pt:=origin.lerp(end,t)
+			if kind==Kind.ARC:
+				pt+=side*sin(PI*t)*sin(j*7.63+i*2.7+progress*36.)*27.
+			elif kind==Kind.VOID:
+				pt+=side*sin(t*TAU*1.6+i*2.)*sin(t*PI)*64.
+			elif kind==Kind.WIND or kind==Kind.TRICK:
+				pt+=side*sin(t*TAU)*(85.+i*12.)*(-1 if i%2 else 1)
+			elif kind!=Kind.PRECISION:
+				pt+=side*sin(PI*t)*(i-2)*30.
+			if j and t>0:
+				var width:=float(j)/12.*(16. if heavy else 10.)
+				if kind==Kind.VOID:draw_line(prev,pt,Color("3a1354"),width*1.7,true)
+				if kind==Kind.WIND:draw_line(prev+side*17,pt+side*17,Color(hue,.8),width*.43,true)
+				draw_line(prev,pt,Color(hue,.76),width,true)
+				draw_line(prev,pt,Color("fff9d8"),width*.33,true)
+				if kind==Kind.FIRE and j%2==0:
+					draw_circle(pt+side*sin(j*4.+i*8.)*14.,width*.44,hue,true,-1,true)
+			prev=pt
+		if u<=1.:
+			match kind:
+				Kind.GOLD:
+					draw_circle(prev,17.,Color("954723"),true,-1,true)
+					draw_circle(prev,14.,hue,true,-1,true)
+					draw_arc(prev,10.,0.,TAU,24,Color("fff6bf"),3.,true)
+					draw_line(prev-Vector2(0,6),prev+Vector2(0,6),Color("ab5d19"),4.,true)
+				Kind.TRICK:
+					var d:=Vector2.from_angle(9.*u)*19.
+					var b:=d.orthogonal()*.65
+					draw_colored_polygon(PackedVector2Array([prev+d,prev+b,prev-d,prev-b]),hue)
+				Kind.PRECISION:
+					var radius:=22.+(1.-u)*63.
+					draw_arc(goal,radius,0.,TAU,48,hue,3.,true)
+					for k in 4:
+						var d:=Vector2.from_angle(k*PI/2.)
+						draw_line(goal+d*(radius-10.),goal+d*(radius+12.),hue,4.,true)
+				Kind.VOID:
+					draw_circle(prev,18.,Color("281441"),true,-1,true)
+					draw_arc(prev,17.,0.,TAU,28,hue,4.,true)
+				_:draw_circle(prev,9. if heavy else 6.,hue,true,-1,true)
+	if not allow_flash:return
+	for i in (2 if split else 1):
+		var t:float=(progress-.32-.11*i)/.49
+		if t<0 or t>=1:continue
+		var center:=goal+Vector2(26*(i*2-1),0) if split else goal
+		var size:float=(132. if heavy else 84.)*sqrt(t)
+		var col:=Color(hue,1.-t)
+		draw_arc(center,size,0,TAU,48,col,2.+(1.-t)*6.,true)
+		if kind==Kind.STEEL or broken:
+			for n in 9:
+				var d:=Vector2.from_angle(n*TAU/9.+.17)
+				var p:=center+d*(25+size)+Vector2(0,39*t*t)
+				draw_colored_polygon(PackedVector2Array([p+d*15,p-d*9+d.orthogonal()*7,p-d*7-d.orthogonal()*6]),col)

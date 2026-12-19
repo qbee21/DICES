@@ -1,0 +1,330 @@
+extends "res://scripts/ui/arena.gd"
+
+const Tray=preload("res://scripts/ui/dice_tray.gd")
+const TrayScene=preload("res://scenes/dice_tray.tscn")
+const Furniture=preload("res://scripts/ui/furniture.gd")
+const Toss=preload('res://scripts/ui/toss.gd')
+var toss:=Toss.new()
+var tray:Tray
+var tray_view:SubViewport
+var tray_image:TextureRect
+var ornaments:Array=[]
+
+func furniture(shelf:bool)->void:
+	if hall_image:
+		panel(51,849,1818,18,Color("723c29"),Color("e1a151"),6,6)
+		return
+	var art:=Furniture.new()
+	art.set_meta("scenery",true)
+	art.shelf=shelf
+	layer.add_child(art)
+
+func table_surface()->void:
+	if hall_image:
+		panel(481,344,1368,47,Color("072622d4"),Color("448575"),14)
+	elif prefs.tray3d:furniture(false)
+	else:panel(484,346,1360,445,Color("123631",0.85),TEAL,29)
+
+func display_dice(values:Array,choosing:bool)->void:
+	if not tray:
+		tray_view=SubViewport.new()
+		tray_view.size=Tray.SIZE
+		tray_view.transparent_bg=true
+		tray_view.own_world_3d=true
+		tray_view.msaa_3d=Viewport.MSAA_2X
+		tray_view.gui_disable_input=true
+		add_child(tray_view)
+		tray=TrayScene.instantiate()
+		tray.toss=toss
+		tray_view.add_child(tray)
+	tray_image=TextureRect.new()
+	tray_image.texture=tray_view.get_texture()
+	put(tray_image,Tray.ORIGIN.x,Tray.ORIGIN.y,Tray.SIZE.x,Tray.SIZE.y)
+	tray.present(values,s.held,s,choosing)
+
+const DiceInk=preload("res://assets/shaders/die.gdshader")
+
+func polish(die:TextureRect,style:int,mark:int)->void:
+	var mat:=ShaderMaterial.new()
+	mat.shader=DiceInk
+	var family:=style%5
+	if style in [1,3,6,8,9,16]:family=0
+	if style in [12,15,22] or mark==6:family=1
+	if style==23 or mark==2:family=2
+	if style in [24,25] or mark==10:family=3
+	mat.set_shader_parameter("family",family)
+	mat.set_shader_parameter("strength",0.9 if style else 0.58)
+	mat.set_shader_parameter("motion",0.0 if prefs.reduced or prefs.speed==2 else 1.0)
+	var color:=Color.from_hsv(fmod((style+mark)*0.618,1.0),0.70,1.0)
+	if style==16 or mark==1:color=SUN
+	if style in [8,9,22] or mark in [4,6]:color=BLUE
+	mat.set_shader_parameter("pigment",Vector3(color.r,color.g,color.b))
+	die.material=mat
+
+func board() -> void:
+	var p:=r.preview
+	var choosing:=r.choosing()
+	var duel:bool=tutorial<0 and not s.fight.is_empty() and s.bank<s.target
+	var prediction:Dictionary=r.forecast() if duel else {}
+	panel(38,32,394,1010,DIM,TEAL,26,10)
+	if duel and s.route.type=="boss":boss_badge(prediction)
+	else:pic("textures/logo",101,51,266,96)
+	if hall_image:
+		var tour:=button("L",362,50,48,48,"hall",0,TEAL,true,22)
+		tip(tour,t("hall15"))
+	label(t("stage").to_upper()+"   %02d"%s.stage,66,154,338,62,43)
+	var kind:String=item("c"+str(s.rule)) if s.rule else t(["normal","hard","special"][s.route.kind])
+	if duel and not s.rule:kind=t(s.route.type)
+	if duel and s.route.type=="boss":
+		var part:="II" if s.fight.second else (t("phaseSoon17") if prediction.second and choosing else "I")
+		kind+= "   /   "+t("phase17")+" "+part
+	var type_label:=label(kind,69,219,332,45,27,MINT if not s.rule else RED)
+	if s.rule:
+		var rule_text:=item("c"+str(s.rule),"desc")
+		if s.rule==9:rule_text+="   "+t("h"+str(s.limit))
+		if s.rule==8:rule_text+="   +"+str(s.shift)
+		if s.muted:rule_text+="   "+item("r"+str(s.muted))
+		tip(type_label,rule_text)
+	panel(61,282,348,192,INK)
+	label(t("dam8" if duel else "saved").to_upper(),85,299,296,33,21,LOW,0)
+	label(form(s.bank),84,332,298,66,49,CREAM,0)
+	panel(85,410,298,12,TEAL)
+	if s.bank>0: panel(85,410,298*minf(1,pow(10,P.exponent(s.bank)-P.exponent(s.target))),12,MINT)
+	label(t("target")+"   "+form(s.target),83,425,300,42,25,SUN,0)
+	panel(61,499,162,94,Color("285791"))
+	panel(247,499,162,94,Color("a83f3c").lerp(Color("ed7733"),minf(1,s.series/7.0)))
+	label(form(p.base) if choosing else "0",70,500,144,90,41)
+	label("×",213,512,44,63,33)
+	label(form(p.mult) if choosing else "1",256,500,144,90,41)
+	label(t("before8" if duel else "total").to_upper(),64,618,342,36,23,LOW)
+	label(form(r.total()),68,659,332,70,51,SUN if r.total()>=s.target else (BLUE if r.total()>=10000 else MINT))
+	for i in 3:
+		var y:=766+i*83
+		panel(61,y,348,68,INK)
+		var n:=label(t(["tries","bolts","chips"][i]),83,y,188,68,26,LOW,0)
+		if i==1:
+			var loss:=Run.Risk.loss(s)
+			tip(n,t("burn")+("   −"+form(loss) if loss else ""))
+		if i==1 and duel and choosing and prediction.cursed:
+			label("%d  ›  %d"%[s.bolts,prediction.marks],243,y,139,68,31,RED,2)
+		else:label([str(s.tries),str(s.bolts)+" / 3",str(s.chips)][i],270,y,112,68,33,[MINT,RED,SUN][i],2)
+	inventory(38,488)
+	if tutorial>=0:
+		panel(466,26,1410,150,PANEL,SUN)
+		label(t("t"+str(tutorial)),497,38,1090,120,31,CREAM,0,true,true)
+		button(t("skip"),1605,65,235,68,"back")
+	var title:=t("empty")
+	var tint:=CREAM
+	if choosing:
+		title=(t("thousand") if p.id==8 and p.resolved[0]==1 else t("h"+str(p.id)))+"    +"+form(p.score)
+		if r.last.get("event")=="rescue":title=t("rescue")
+		if p.hot:
+			title+="   /   HOT DICE"
+			tint=SUN
+	elif r.last.get("event")=="bust":
+		title=t("bust")
+		if r.last.loss>0: title+="   −"+form(r.last.loss)
+		tint=RED
+		if r.last.risk and not duel:label(t("needed")+"    /    "+t("risk"+str(r.last.risk)),944,301,611,35,22,RED)
+	elif r.last.get("event")=="bank":
+		title="+"+form(r.last.score)
+		tint=MINT
+	var summary_line:=t("streak")+"  +"+str(s.streak)+("   ×"+form(P.power(2,s.doubles)) if s.doubles else "")+"     "+t("temp")+"  "+form(s.temp)+"     "+t("safe")+"  "+form(s.defer)
+	if duel:
+		arena(prediction)
+		table_surface()
+		var procs:=0
+		if choosing:
+			for rid in s.stats.trophies:
+				var key:="r"+str(rid)
+				var active:bool=rid==74 and prediction.cracked
+				for e in p.log:
+					if e[0]==key:active=true
+				if active:
+					procs+=1
+					var icon:=pic(key,1124-48*procs,347,43,43)
+					tip(icon,info(key))
+					item_nodes[key]=icon
+		label(title,507,347,615-48*procs,44,31,tint,0)
+		label(summary_line,1134,347,684,44,22,SUN if s.risk>=2 else LOW,2)
+	else:
+		label(title,487,185,1342,84,55,tint)
+		label(summary_line,774,257,800,48,24,LOW)
+		table_surface()
+		label(t("holdGuide"),509,354,1305,34,21,LOW)
+	toss.ensure(r.get_instance_id(),s.stats.rolls,4 if s.rule==2 else 5)
+	if prefs.tray3d:
+		var faces:Array=p.resolved if choosing else [1,2,3,4,5].slice(0,4 if s.rule==2 else 5)
+		display_dice(faces,choosing)
+	if s.get("shield",false):pic("u8",431,356,50,50)
+	for i in toss.centers.size():
+		var at:=toss.centers[i]
+		var x:=at.x-84.5
+		var y:=at.y-84.5
+		var held:=bool(s.held & (1<<i))
+		var locked:=bool(s.locked & (1<<i))
+		var scoring:=choosing and bool(p.mask & (1<<i))
+		var d:Dictionary=s.dice[i]
+		var v:int=p.resolved[i] if choosing else i+1
+		var hit:=button("",x+4,y+1,161,171,"toggle",i,Color.TRANSPARENT,choosing and not locked and not r.iced(i))
+		for state in ["normal","disabled"]: hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		hit.add_theme_stylebox_override("hover",skin(Color.TRANSPARENT,CREAM,27))
+		hit.add_theme_stylebox_override("pressed",skin(Color.TRANSPARENT,SUN,27))
+		hit.set_meta("die",i)
+		var accent:=SUN if held else (MINT if scoring else TEAL)
+		var begin:=layer.get_child_count()
+		var die:=pic("d"+str(v),x,y,169,169)
+		die_nodes.append(die)
+		die.visible=not prefs.tray3d
+		die.scale=Vector2.ONE*.74
+		die.rotation=toss.yaw[i]*.66
+		if not choosing:die.modulate=Color(.5,.64,.57)
+		if d.trait_id:
+			die.modulate=Color.WHITE.lerp(Color.from_hsv(fmod(d.trait_id*0.618,1.0),0.60,1.0),0.47)
+			pic("m"+str(d.trait_id),x+117,y+1,47,47)
+		var mark:int=d.etch[s.faces[i]] if choosing else 0
+		if not prefs.tray3d and choosing and (mark or d.trait_id):polish(die,d.trait_id,mark)
+		if mark or s.joker==i and choosing:
+			pic("f"+str(5 if i==s.joker else mark),x+4,y+1,47,47)
+		if s.mark==i or i in s.frozen:pic("r56",x+5,y+115,44,44)
+		if choosing:
+			var caption:=str(i+1)
+			if held and not locked:caption+="  "+t("heldKey")
+			var width:=78 if locked else (132 if held else 44)
+			panel(at.x-width*.5,at.y+51,width,36,accent if held or scoring else INK,accent,10,3)
+			label(caption,at.x-width*.5,at.y+51,width-30 if locked else width,36,22 if held else 24,INK if held or scoring else CREAM)
+			if locked:
+				panel(at.x+9,at.y+56,17,21,Color.TRANSPARENT,INK,9)
+				panel(at.x+6,at.y+65,23,16,INK,Color.TRANSPARENT,4)
+				panel(at.x+15,at.y+69,5,8,SUN)
+			if held and scoring:panel(at.x-29,at.y+87,58,4,MINT)
+		if duel and s.fight.marked==i:
+			var tone:=BLUE if r.iced(i) else Color("ff91b5")
+			panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
+			panel(at.x-51,y-2,102,40,INK,tone,14)
+			pic(s.fight.effect,at.x-44,y-6,46,46)
+			label("№"+str(i+1),at.x,y,45,36,22,tone)
+			hit.set_meta("effect17",s.fight.effect)
+		ornaments.append(layer.get_children().slice(begin))
+		if hit.has_meta("effect17"):tip(hit,t(s.fight.effect+"info"))
+		else:tip(hit,t("die")+"  "+str(i+1)+("   ·   "+t("locked_dice") if locked else "")+"    "+str(d.faces)+"\n"+(info("f"+str(mark)) if mark else (info("m"+str(d.trait_id)) if d.trait_id else t("hint"))))
+	if choosing and r.can_roll():
+		var grade:=r.next_risk()
+		var gain:="×2" if grade==4 else "+"+str(int(D.balance.risk[grade]))
+		if s.rule==4:gain="—"
+		var col:Color=[MINT,MINT,SUN,RED,RED][grade]
+		for k in 5:panel(498+k*37,817,31,12,col if k<=grade else TEAL)
+		var bar:=label(t("risk")+"  "+str(grade+1)+"   /   "+t("risk"+str(grade))+"    "+gain,700,797,585,49,26,col,0)
+		tip(bar,t("riskhelp"))
+		var odds:=Run.Risk.odds(s,grade)
+		var chance:=100.*int(odds.misses)/int(odds.outcomes)
+		var pct:=("%.1f"%chance).trim_suffix(".0")
+		if chance>0. and chance<.05:pct="<0.1"
+		if chance>99.95 and chance<100.:pct=">99.9"
+		if prefs.lang==0:pct=pct.replace(".",",")
+		var warn:=t("bustOdds")+"  "+pct+"%"
+		var shade:=RED if chance>=45 else (SUN if chance>=20 else MINT)
+		var loss:=Run.Risk.loss(s)
+		if r.insured():
+			warn=t("insured10")
+			shade=MINT
+		elif chance and loss>0:
+			warn+="    /    −"+form(loss)
+		var odds_label:=label(warn,1295,798,543,48,25,shade,2)
+		odds_label.set_meta("odds",true)
+		var note:=t("insurance10") if r.insured() else (t("oddsInfo10")%[odds.misses,odds.outcomes,form(loss)])
+		tip(odds_label,note+"\n"+t("risknew" if grade>0 else "heldhint"))
+	else:label(t("aim8" if duel else "rollhint") if choosing else t("hint"),485,801,1350,43,25,LOW,1,true)
+	var tut:bool=tutorial>=0
+	button(t("reroll" if choosing else "throw"),486,865,424,89,"roll",0,MINT,r.can_roll() and (not tut or tutorial in [0,2]),37)
+	var hot_text:=t("hot")
+	if r.can_roll(true) and 95 in D.relics(s):hot_text+="   ›   "+form(r.hot_total())
+	button(hot_text,934,865,400,89,"hot",0,SUN,r.can_roll(true) and (not tut or tutorial==3),35)
+	var attack:=t("hit8")+("    "+form(prediction.damage) if choosing else "") if duel else t("bank")
+	if duel and choosing and not prediction.damage and s.fight.block>0:attack=t("blocked10")
+	if duel and choosing and prediction.cursed:
+		attack=t("hit8")+"  "+form(prediction.damage)+"   /   "+(t("curse8")+" −"+form(prediction.loss) if prediction.loss>0 else t("hexhit17"))
+	if choosing and r.strike_fee():attack+="   /   −2 "+t("chips")
+	var attack_button:=button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
+	if duel and choosing and prediction.loss>0:
+		tip(attack_button,t("curse8")+"  −"+form(prediction.loss)+"\n"+t("dam8")+"  "+form(prediction.bank))
+	var actions:=["combos","dice","map","pause"]
+	if not tut:
+		actions.insert(2,"shelf10")
+		actions.insert(3,"trophies")
+	if not tut and choosing and (51 in D.relics(s) or 89 in D.relics(s) or 56 in D.relics(s) or 57 in D.relics(s)):actions.insert(2,"tricks")
+	if duel and 64 in D.relics(s) and not s.fight.spent:actions.insert(2,"jam8")
+	if duel and r.can_exchange():actions.insert(2,"exchange9")
+	var step:=1376.0/actions.size()
+	for j in actions.size():
+		var key:String=actions[j]
+		if key=="trophies":
+			var count:int=s.stats.trophies.size()
+			var shortcut:="" if KEY_T in prefs.keys.values() else "   T"
+			var badge:=button(t("trophies12")+"  "+str(count)+shortcut,486+j*step,985,step-18,57,key,0,TEAL,true,24)
+			tip(badge,t("trophyGuide12"))
+		elif key=="shelf10":
+			tip(button(t(key),486+j*step,985,step-18,57,key,0,TEAL,true,24),t("navtray10"))
+		elif key=="exchange9":
+			var shortcut:="" if KEY_F in prefs.keys.values() else "   F"
+			var extra:bool=72 in s.stats.trophies
+			var count:=" ×"+str(Run.T.exchanges(s)-s.fight.trades) if extra else ""
+			tip(button(t(key)+count+shortcut,486+j*step,985,step-18,57,key,0,MINT,true,24),t("tradeHelp12" if extra else "exchangeHelp9"))
+		elif key=="jam8":
+			button(t(key)+("  ✓" if s.fight.stun else "  %d/2"%mini(2,s.side.rerolls)),486+j*step,985,step-18,57,"tactic",["jam",0],MINT if s.fight.stun else SUN,s.side.rerolls>=2 and s.tries>1,24)
+		else:button(hand_title() if j==0 else t(key),486+j*step,985,step-18,57,key,0,SUN if key=="tricks" else TEAL,not tut,24)
+	if not tut and s.contract>=0:
+		var progress:=Run.C.progress(s)
+		var status: String="✓" if s.side.done else ("%d/%d"%progress)
+		tip(label(t("deal"+str(s.contract))+"   "+status,68,719,330,43,21,SUN),t("bonus"+str(s.contract)))
+	if tutorial>=5:
+		panel(460,181,1415,867,DIM,TEAL)
+		pic(["normal","face","d1"][tutorial-5],1010,260,300,300)
+		label(t("t"+str(tutorial)),729,585,900,165,33,CREAM,1,true,true)
+		button(t(["next","face","finish"][tutorial-5]),900,825,540,95,"tut",0,MINT)
+
+func hands_page() -> void:
+	header(t("combos"))
+	for i in 9:
+		var y:=155+96*i
+		var row:=S.combo(s,i)
+		panel(123,y,1674,80,PANEL)
+		for j in HANDS[i].size(): pic("d"+str(HANDS[i][j]),150+69*j,y+8,62,62)
+		label(t("h"+str(i)),548,y,415,80,31,CREAM,0)
+		label("LV  "+str(s.levels[i]),990,y,158,80,29,SUN)
+		label(form(row[0]),1170,y,212,80,33,BLUE)
+		label("× "+form(row[1]),1350,y,117,80,33,RED)
+		if Run.G.evo(s,i):
+			button(t("evo")+"   ↑",1490,y+8,280,58,"evolve",i,SUN)
+		elif s.path[i]:
+			var txt:=t("evo1"+str(s.path[i]-1))
+			if s.mastery[i]:txt+="   +   "+(t("pairMaster") if i==2 and s.mastery[i]==1 else t("evo2"+str(s.mastery[i]-1)))
+			label(txt,1490,y,279,80,21,MINT)
+		else:label("LV 5  /  LV 10",1490,y,279,80,21,LOW)
+	label("1 1 1 1 1     1 000 × 12                       6 6 6 6 6     250 × 12",170,1014,1580,51,25,LOW)
+
+func dice_page() -> void:
+	header(t("examine"))
+	for i in 5:
+		var d:Dictionary=s.dice[i]
+		var x:=60+362*i
+		panel(x,168,343,826,PANEL,TEAL)
+		label(t("die")+"  "+str(i+1),x+20,190,303,62,34)
+		for f in 6:
+			var v:=D.face(s,i,f)
+			var xx:=x+18+105*(f%3)
+			var y:=274+143*int(f/3.0)
+			var img:=pic("d"+str(v),xx,y,92,92)
+			if d.etch[f]:
+				pic("f"+str(d.etch[f]),xx+55,y-9,48,48)
+				tip(img,info("f"+str(d.etch[f])))
+			label("+%d  ×+%d"%[d.bonus[f]+s.cost[v],d.mult[f]+s.plus[v]],xx-6,y+94,105,34,19,LOW)
+		label(t("bonus")+"   +"+str(d.points+d.growth),x+18,560,308,46,28,SUN)
+		if d.trait_id:
+			var key:="m"+str(d.trait_id)
+			pic(key,x+122,621,100,100)
+			label(item(key),x+13,723,317,45,28,TIER[int(D.items[key].tier)])
+			label(t("rar"+str(int(D.items[key].tier))),x+20,770,303,30,22,LOW)
+			label(item(key,"desc"),x+22,801,299,174,23,CREAM,1,true,true)
+		else: label(t("plain"),x+22,685,299,60,28,LOW)
+		if d.fused:tip(label("+ "+item("m"+str(d.fused)),x+17,998,303,56,25,MINT),info("m"+str(d.fused)))

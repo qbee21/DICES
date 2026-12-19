@@ -1,0 +1,12 @@
+{
+"version":17,"hidden_hp":1.20,"hidden_pay":8,"phase_hp":0.5,"partner_discount":2,"refresh_cap":5,"rank_step":1,"order_fee":1,"greed_cap":6,"greed_pct":15,"chain_cap":3,"pocket_pct":40,"rival_hp":1.12,"rival_pay":4,"rank_pct":12,"rank_cost":5,"echo_cap":0.1,"order_chips":2,"elite":1.12,"shield_rate":0.1,"focus_rate":0.10,"guard_rate":0.07,"heal_rate":0.10,"bomb_rate":0.18,"duel_bonus":0.20,"duel_chips":3,"path_price":6,"pair_mastery":1.5,"clean_bonus":2,"risk":[1,2,4,8,0],
+"targets":[200,300,450,650,900,1200,1550,2000,2600,3400,4400,5700,7400,9600,12500,16300,21200,27600,36000,47000],
+"endless":1.55,"hard":1.35,"challenge":1.15,"four":0.55,"short":0.8,
+"difficulty":[1,1.22,1.5,1.85,2.25],
+"start":5,"reward":[5,8,10],"refresh":2,"tries":3,"gravity_cap":8,
+"combos":[[10,1,12,1],[5,1,10,1],[10,1,15,1],[25,2,25,2],[40,3,35,2],[75,5,50,3],[80,6,60,3],[100,8,80,4],[200,12,120,5]],
+"special":{"1":1000,"6":250},
+"weights":[42,28,17,9,4],"rare_weights":[12,26,32,20,10],
+"prices":[[3,5],[5,7],[7,10],[10,14],[14,20]],
+"upgrades":{"etch":4,"face":4,"points":3,"value":4,"body":3,"multi":4,"level":5,"slot":12,"use":3,"bag":6,"kit":6}
+}
