@@ -29,4 +29,5 @@ window/stretch/mode="canvas_items"
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+driver/depth_prepass/enable=false
 environment/defaults/default_clear_color=Color(0.035, 0.102, 0.092, 1)
