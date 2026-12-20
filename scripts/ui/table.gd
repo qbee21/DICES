@@ -163,65 +163,7 @@ func board() -> void:
 		label(summary_line,774,257,800,48,24,LOW)
 		table_surface()
 		label(t("holdGuide"),509,354,1305,34,21,LOW)
-	toss.ensure(r.get_instance_id(),s.stats.rolls,4 if s.rule==2 else 5)
-	if prefs.tray3d:
-		var faces:Array=p.resolved if choosing else [1,2,3,4,5].slice(0,4 if s.rule==2 else 5)
-		display_dice(faces,choosing)
-	if s.get("shield",false):pic("u8",431,356,50,50)
-	for i in toss.centers.size():
-		var at:=toss.centers[i]
-		var x:=at.x-84.5
-		var y:=at.y-84.5
-		var held:=bool(s.held & (1<<i))
-		var locked:=bool(s.locked & (1<<i))
-		var scoring:=choosing and bool(p.mask & (1<<i))
-		var d:Dictionary=s.dice[i]
-		var v:int=p.resolved[i] if choosing else i+1
-		var hit:=button("",x+4,y+1,161,171,"toggle",i,Color.TRANSPARENT,choosing and not locked and not r.iced(i))
-		for state in ["normal","disabled"]: hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-		hit.add_theme_stylebox_override("hover",skin(Color.TRANSPARENT,CREAM,27))
-		hit.add_theme_stylebox_override("pressed",skin(Color.TRANSPARENT,SUN,27))
-		hit.set_meta("die",i)
-		var accent:=SUN if held else (MINT if scoring else TEAL)
-		var begin:=layer.get_child_count()
-		if scoring and p.has("resonance") and p.resonance.mask&(1<<i):
-			var glow:Color=PAPER[p.resonance.family]
-			panel(x+16,y+15,137,136,Color(glow,.08),Color(glow,.7),31)
-		var die:=pic("d"+str(v),x,y,169,169)
-		die_nodes.append(die)
-		die.visible=not prefs.tray3d
-		die.scale=Vector2.ONE*.74
-		die.rotation=toss.yaw[i]*.66
-		if not choosing:die.modulate=Color(.5,.64,.57)
-		if d.trait_id:
-			die.modulate=Color.WHITE.lerp(Color.from_hsv(fmod(d.trait_id*0.618,1.0),0.60,1.0),0.47)
-			pic("m"+str(d.trait_id),x+117,y+1,47,47)
-		var mark:int=d.etch[s.faces[i]] if choosing else 0
-		if not prefs.tray3d and choosing and (mark or d.trait_id):polish(die,d.trait_id,mark)
-		if mark or s.joker==i and choosing:
-			pic("f"+str(5 if i==s.joker else mark),x+4,y+1,47,47)
-		if s.mark==i or i in s.frozen:pic("r56",x+5,y+115,44,44)
-		if choosing:
-			var caption:=str(i+1)
-			if held and not locked:caption+="  "+t("heldKey")
-			var width:=78 if locked else (132 if held else 44)
-			panel(at.x-width*.5,at.y+51,width,36,accent if held or scoring else INK,accent,10,3)
-			label(caption,at.x-width*.5,at.y+51,width-30 if locked else width,36,22 if held else 24,INK if held or scoring else CREAM)
-			if locked:
-				panel(at.x+9,at.y+56,17,21,Color.TRANSPARENT,INK,9)
-				panel(at.x+6,at.y+65,23,16,INK,Color.TRANSPARENT,4)
-				panel(at.x+15,at.y+69,5,8,SUN)
-			if held and scoring:panel(at.x-29,at.y+87,58,4,MINT)
-		if duel and s.fight.marked==i:
-			var tone:=BLUE if r.iced(i) else Color("ff91b5")
-			panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
-			panel(at.x-51,y-2,102,40,INK,tone,14)
-			pic(s.fight.effect,at.x-44,y-6,46,46)
-			label("№"+str(i+1),at.x,y,45,36,22,tone)
-			hit.set_meta("effect17",s.fight.effect)
-		ornaments.append(layer.get_children().slice(begin))
-		if hit.has_meta("effect17"):tip(hit,t(s.fight.effect+"info"))
-		else:tip(hit,t("die")+"  "+str(i+1)+("   ·   "+t("locked_dice") if locked else "")+"    "+str(d.faces)+"\n"+(info("f"+str(mark)) if mark else (info("m"+str(d.trait_id)) if d.trait_id else t("hint"))))
+	table_dice(choosing,duel)
 	if choosing and r.can_roll():
 		var grade:=r.next_risk()
 		var gain:="×2" if grade==4 else "+"+str(int(D.balance.risk[grade]))
@@ -302,6 +244,71 @@ func board() -> void:
 		pic(["normal","face","d1"][tutorial-5],1010,260,300,300)
 		label(t("t"+str(tutorial)),729,585,900,165,33,CREAM,1,true,true)
 		button(t(["next","face","finish"][tutorial-5]),900,825,540,95,"tut",0,MINT)
+
+func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
+	var p:=r.preview
+	toss.ensure(-s.stage-1 if practice else r.get_instance_id(),s.stats.rolls,4 if s.rule==2 else 5)
+	if prefs.tray3d:
+		var faces:Array=p.resolved if choosing else [1,2,3,4,5].slice(0,4 if s.rule==2 else 5)
+		display_dice(faces,choosing)
+	if s.get("shield",false):pic("u8",431,356,50,50)
+	for i in toss.centers.size():
+		var at:=toss.centers[i]
+		var x:=at.x-84.5
+		var y:=at.y-84.5
+		var held:=bool(s.held & (1<<i))
+		var locked:=bool(s.locked & (1<<i))
+		var scoring:=choosing and bool(p.mask & (1<<i))
+		var d:Dictionary=s.dice[i]
+		var v:int=p.resolved[i] if choosing else i+1
+		var can_click:=not r.exchange_preview(i).is_empty() if practice else choosing and not locked and not r.iced(i)
+		var hit:=button("",x+4,y+1,161,171,"trade20" if practice else "toggle",i,Color.TRANSPARENT,can_click)
+		for state in ["normal","disabled"]: hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		hit.add_theme_stylebox_override("hover",skin(Color.TRANSPARENT,CREAM,27))
+		hit.add_theme_stylebox_override("pressed",skin(Color.TRANSPARENT,SUN,27))
+		if not practice:hit.set_meta("die",i)
+		var accent:=SUN if held else (MINT if scoring else TEAL)
+		var begin:=layer.get_child_count()
+		if scoring and p.has("resonance") and p.resonance.mask&(1<<i):
+			var glow:Color=PAPER[p.resonance.family]
+			panel(x+16,y+15,137,136,Color(glow,.08),Color(glow,.7),31)
+		var die:=pic("d"+str(v),x,y,169,169)
+		die_nodes.append(die)
+		die.visible=not prefs.tray3d
+		die.scale=Vector2.ONE*.74
+		die.rotation=toss.yaw[i]*.66
+		if not choosing:die.modulate=Color(.5,.64,.57)
+		if d.trait_id:
+			die.modulate=Color.WHITE.lerp(Color.from_hsv(fmod(d.trait_id*0.618,1.0),0.60,1.0),0.47)
+			pic("m"+str(d.trait_id),x+117,y+1,47,47)
+		var mark:int=d.etch[s.faces[i]] if choosing else 0
+		if not prefs.tray3d and choosing and (mark or d.trait_id):polish(die,d.trait_id,mark)
+		if mark or s.joker==i and choosing:
+			pic("f"+str(5 if i==s.joker else mark),x+4,y+1,47,47)
+		if s.mark==i or i in s.frozen:pic("r56",x+5,y+115,44,44)
+		if choosing:
+			var caption:=str(i+1)
+			if held and not locked:caption+="  "+t("heldKey")
+			var width:=78 if locked else (132 if held else 44)
+			panel(at.x-width*.5,at.y+51,width,36,accent if held or scoring else INK,accent,10,3)
+			label(caption,at.x-width*.5,at.y+51,width-30 if locked else width,36,22 if held else 24,INK if held or scoring else CREAM)
+			if locked:
+				panel(at.x+9,at.y+56,17,21,Color.TRANSPARENT,INK,9)
+				panel(at.x+6,at.y+65,23,16,INK,Color.TRANSPARENT,4)
+				panel(at.x+15,at.y+69,5,8,SUN)
+			if held and scoring:panel(at.x-29,at.y+87,58,4,MINT)
+		if duel and s.fight.marked==i:
+			var tone:=BLUE if r.iced(i) else Color("ff91b5")
+			panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
+			panel(at.x-51,y-2,102,40,INK,tone,14)
+			pic(s.fight.effect,at.x-44,y-6,46,46)
+			label("№"+str(i+1),at.x,y,45,36,22,tone)
+			hit.set_meta("effect17",s.fight.effect)
+		ornaments.append(layer.get_children().slice(begin))
+		if practice:
+			if can_click:tip(hit,t("exchange9")+"   "+str(v)+"   ›   "+str(s.fight.cast[0]))
+		elif hit.has_meta("effect17"):tip(hit,t(s.fight.effect+"info"))
+		else:tip(hit,t("die")+"  "+str(i+1)+("   ·   "+t("locked_dice") if locked else "")+"    "+str(d.faces)+"\n"+(info("f"+str(mark)) if mark else (info("m"+str(d.trait_id)) if d.trait_id else t("hint"))))
 
 func hands_page() -> void:
 	header(t("combos"))

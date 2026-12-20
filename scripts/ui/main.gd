@@ -1,4 +1,4 @@
-extends "res://scripts/ui/juice.gd"
+extends "res://scripts/ui/practice20.gd"
 
 const ComboFX=preload("res://scripts/ui/combo_fx.gd")
 const Mixer=preload("res://scripts/audio/mixer.gd")
@@ -60,7 +60,8 @@ var travel:=0.
 func backdrop()->void:
 	hall_image=null
 	travel=0.
-	if not prefs.tray3d or tutorial>=0 or (page not in Hall.STATIONS and page not in ["shop","styles","orders"]):
+	var place:="round" if page=="practice20" else page
+	if not prefs.tray3d or tutorial>=0 or (place not in Hall.STATIONS and page not in ["shop","styles","orders"]):
 		if hall:hall.pause_render()
 		pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
 		return
@@ -73,7 +74,7 @@ func backdrop()->void:
 		add_child(hall_view)
 		hall=HallScene.instantiate()
 		hall_view.add_child(hall)
-	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else page)
+	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
 		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse"}.get(s.route.art,"fight"),"guard"]
@@ -87,7 +88,7 @@ func backdrop()->void:
 		travel=duration()*(1.08 if page=="hall" else .68)
 	hall.set_cast(ids)
 	hall.station(shot,travel,duration()>0,prefs.particles)
-	if page=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
+	if place=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
 	hall_image=TextureRect.new()
 	hall_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hall_image.texture=hall_view.get_texture()
@@ -95,13 +96,14 @@ func backdrop()->void:
 	if page=="menu":
 		panel(65,49,759,981,Color("071f20f4"),Color("c89846"),32,13)
 		panel(76,60,737,959,Color.TRANSPARENT,TEAL,25)
-	elif page=="round":
+	elif place=="round":
 		panel(461,15,1411,146,Color("061a1bef"),TEAL,24)
 		panel(462,793,1411,250,Color("071e20df"),TEAL,24)
 	elif page!="hall":
 		panel(0,0,1920,1080,Color("031616a9"),Color.TRANSPARENT,0)
 
 func hall_tour()->void:
+	if not s:button("P   ·   "+t("drills20"),1370,57,478,76,"drills20",0,MINT)
 	panel(62,42,488,161,DIM,SUN,22,6)
 	var chapter_index:int=hall.chapter20
 	label(t("chapter")+" "+str(chapter_index+1)+"   /   "+t("hour20"+str(chapter_index)),82,53,448,53,29,CREAM)
@@ -169,6 +171,8 @@ func render() -> void:
 		"report19":report19(profile.history[index] if stack and stack.back()[0]=="record" else s)
 		"replace19":confirm_replay19()
 		"powers19":powers_page19()
+		"drills20":drills20()
+		"practice20":practice20()
 		"hall":hall_tour()
 		"menu": menu()
 		"new": setup_run()
@@ -251,7 +255,12 @@ func go(dest:String) -> void:
 	render()
 
 func back() -> void:
-	if rebind:
+	if page=="practice20":
+		r=null
+		s={}
+		page="drills20"
+		render()
+	elif rebind:
 		rebind=""
 		render()
 	elif tutorial>=0:
@@ -310,7 +319,7 @@ func save_profile() -> void:
 	if not Save.save("profile.dat",profile): toast(t("error"))
 
 func persist() -> void:
-	if not s or tutorial>=0 or s.debug:return
+	if not s or tutorial>=0 or s.debug or page=="practice20":return
 	var now:=Time.get_ticks_msec()
 	if last_time and not pause_at:s.elapsed+=(now-last_time)/1000.0
 	last_time=now
@@ -379,7 +388,26 @@ func setting(key:String,direction:int=1) -> void:
 
 func dispatch(key:String,arg:Variant=0) -> void:
 	if busy:return
+	if page=="practice20":
+		match key:
+			"back":back();return
+			"bank":resolve("bank");return
+			"lesson20":open_lesson20(arg)
+			"tactic":
+				if not r.tactic(arg[0],arg[1]):return
+			"clue20":clue20=not clue20
+			"trade20":
+				if not r.exchange(arg):return
+			_:return
+		render()
+		return
 	match key:
+		"drills20":
+			if page in ["menu","hall"] and not s:go("drills20")
+		"lesson20":
+			if page=="drills20":
+				open_lesson20(arg)
+				render()
 		"chapter20":
 			if page=="hall" and arg in range(4):
 				preview_chapter=arg
@@ -787,7 +815,8 @@ func animate_bag(kind:String) -> void:
 	tw.tween_callback(node.queue_free)
 
 func resolve(action:String) -> void:
-	if page!="round" or Time.get_ticks_msec()-last_action<125:return
+	var practice:=page=="practice20" and action=="bank"
+	if (page!="round" and not practice) or Time.get_ticks_msec()-last_action<125:return
 	var forced: Array=[]
 	if tutorial>=0:
 		if action!={0:"roll",2:"roll",3:"hot",4:"bank"}.get(tutorial,""):return
@@ -801,14 +830,23 @@ func resolve(action:String) -> void:
 	var foe_before:Dictionary=s.fight.duplicate() if live else {}
 	var foe_art:String=s.route.art if live else ""
 	var before_hot:Dictionary=r.preview if action=="hot" else {}
+	# Keep the selected hand intact so the player can compare different tactics.
+	var original:Run=r if practice else null
+	if practice:
+		r=Run.new("",0,s.duplicate(true))
+		s=r.s
 	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
-	if not ok:return
+	if not ok:
+		if practice:
+			r=original
+			s=r.s
+		return
 	last_action=Time.get_ticks_msec()
 	busy=true
 	skip_animation=false
 	shelf_pending=false
 	hide_tip()
-	persist()
+	if not practice:persist()
 	if tutorial>=0:tutorial+=1
 	var speed:=duration()
 	if not banking:
@@ -880,6 +918,14 @@ func resolve(action:String) -> void:
 	animation_timer=null
 	if skip_animation:speed=0.
 	busy=false
+	if practice:
+		last20=r.last.attack
+		r=original
+		s=r.s
+		if Drills.solved(s.route.art,last20):completed20[lesson20]=true
+		shelf_pending=false
+		render()
+		return
 	page=s.phase
 	if shelf_pending and page=="round" and tutorial<0:
 		go("shelf10")
@@ -911,6 +957,13 @@ func _input(event:InputEvent) -> void:
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()
+			return
+		if page in ["practice20","drills20"]:
+			if practice_key20(event.keycode):get_viewport().set_input_as_handled()
+			return
+		if page in ["menu","hall"] and not s and event.keycode==KEY_P:
+			get_viewport().set_input_as_handled()
+			dispatch("drills20")
 			return
 		if page in ["dice","gallery18"]:
 			var code18:int=event.keycode
