@@ -146,9 +146,9 @@ func arena(hit:Dictionary)->void:
 		panel(1372,167,472,163,DIM,TEAL)
 		var advice:=t("snatchGoal21")%Intent.theft(s)
 		if s.route.art=="necro21":advice=t("necroGoal21")
-		if not f.hp[0] or f.get("raised21",false):advice=t("guardOnly21")
 		if s.route.art=="medics":advice=t("medicshint")%form(floor(P.mul(s.target,D.balance.heal_rate)))
 		if s.route.art=="sappers":advice=t("sappershint")%form(floor(P.mul(s.target,D.balance.bomb_rate)))
+		if not f.hp[0] or f.get("raised21",false):advice=t("guardOnly21")
 		label(advice,1390,175,436,86,24,LOW,0,true,true)
 		label(msg,1390,267,436,45,24,SUN,0)
 	else:
@@ -281,7 +281,7 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 					var fade:=ribbon.create_tween()
 					fade.tween_interval(seconds*.64)
 					fade.tween_property(ribbon,"modulate:a",.09,seconds*.16)
-			counter.start(source,end,ice,a.dead,seconds,a.time)
+			counter.start(source,end,ice,a.dead,seconds,a.time,hit.effect=="poison21")
 			if not a.dead and hit.has("extra21"):
 				var snow:=Reply.new()
 				layer.add_child(snow)

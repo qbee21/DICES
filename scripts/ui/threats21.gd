@@ -35,6 +35,7 @@ func emblem21(id:int,x:float,hit:Dictionary)->void:
 	stamp.set_meta("intent21",action)
 	stamp.set_meta("stopped21",stopped)
 	stamp.pivot_offset=Vector2(25,25)
+	stamp.z_index=4
 	var image:=pic(icon,7,7,36,36)
 	image.reparent(stamp,false)
 	if stopped:

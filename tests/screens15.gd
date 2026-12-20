@@ -142,7 +142,11 @@ func _initialize()->void:
 		if entry[2]=="gold":
 			await create_timer(.035).timeout
 			await snap("coins")
-			await create_timer(.14).timeout
+			var clash=ui.layer.get_node_or_null("Clash")
+			# Boss finishers stretch the timeline. Check the first actual contact frame.
+			while ui.busy and is_instance_valid(clash) and not clash.touched:
+				await process_frame
+			verify(ui.busy and is_instance_valid(clash) and clash.touched,"contact during strike")
 			verify(ui.hall.cast[0].recoil>0.,"enemy recoils")
 			verify(ui.health_bars[0][0].text.begins_with(ui.form(prediction.hp[0])+" "),"HP at impact")
 			await snap("hit")

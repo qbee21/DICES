@@ -1,4 +1,10 @@
-# DICES · 0.20.0-dev
+# DICES · 0.21.0-dev
+
+[Живые противники и намерения](docs/UPDATE21.md) · [Свойства элиты](docs/ELITES21.md) · [Добивания](docs/FINISH21.md)
+
+[Играть в 0.21-dev](build/0.21-dev/DICES.exe) · [Архив Windows x64](build/0.21-dev/DICES-0.21-dev-Windows-x64.zip)
+
+В «Новой игре» кнопка «Тестовая» сразу открывает правила четвёртой сложности. Для 0.21 используется отдельное сохранение. Активную партию 0.20 продолжайте в прежней версии.
 
 [Предпросмотр 0.20 и управление залом](docs/PREVIEW20.md)
 
@@ -208,8 +214,8 @@ foreach ($suite in 'screens19','room_ui19') {
 foreach ($i in 3,5,6) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "study_$i" $i orders }
 foreach ($i in 1,2,7) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "hidden_$i" $i secret }
 & $godot --headless -s tools/chapter_study.gd --quit-after 3
-New-Item -ItemType Directory -Force build/0.20-dev
-& $godot --headless --export-release "Windows Desktop" build/0.20-dev/DICES.exe
+New-Item -ItemType Directory -Force build/0.21-dev
+& $godot --headless --export-release "Windows Desktop" build/0.21-dev/DICES.exe
 ```
 
 При переносе проекта используйте [редактор и шаблоны 4.8](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Положите windows_release_x86_64.exe и windows_debug_x86_64.exe в .tools/templates либо удалите оба пути custom_template из пресета и установите стандартные шаблоны. Для регенерации SVG и WAV используются python tools/art17.py, python tools/art16.py, node tools/art.cjs, node tools/encounters.cjs и node tools/sound.cjs.
