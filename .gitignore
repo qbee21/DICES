@@ -5,3 +5,6 @@ build/
 *.log
 __pycache__/
 export_credentials.cfg
+.env
+.env.*
+!.env.example
