@@ -1,4 +1,4 @@
-extends "res://scripts/ui/arena.gd"
+extends "res://scripts/ui/dashboard19.gd"
 
 const Tray=preload("res://scripts/ui/dice_tray.gd")
 const TrayScene=preload("res://scenes/dice_tray.tscn")
@@ -40,6 +40,9 @@ func display_dice(values:Array,choosing:bool)->void:
 	tray_image=TextureRect.new()
 	tray_image.texture=tray_view.get_texture()
 	put(tray_image,Tray.ORIGIN.x,Tray.ORIGIN.y,Tray.SIZE.x,Tray.SIZE.y)
+	tray.quality=prefs.materials
+	tray.reflections=prefs.reflections
+	tray.animated=not prefs.reduced and prefs.speed!=2
 	tray.present(values,s.held,s,choosing)
 
 const DiceInk=preload("res://assets/shaders/die.gdshader")
@@ -145,7 +148,15 @@ func board() -> void:
 					var icon:=pic(key,1124-48*procs,347,43,43)
 					tip(icon,info(key))
 					item_nodes[key]=icon
-		label(title,507,347,615-48*procs,44,31,tint,0)
+		if choosing and p.has("resonance"):
+			var z:Dictionary=p.resonance
+			var title_w:=393-48*procs
+			label(title,507,347,title_w,44,30,tint,0)
+			var stamp:=label(t("fam18"+str(z.family))+" ×"+form(z.factor),521+title_w,348,203,39,23,INK)
+			stamp.add_theme_stylebox_override("normal",skin(PAPER[z.family],Color.TRANSPARENT,11))
+			stamp.set_meta("resonance18",z.count)
+			tip(stamp,t("res18")+"   ·   "+str(z.count)+"\n"+t("res19"+str(z.family)))
+		else:label(title,507,347,615-48*procs,44,31,tint,0)
 		label(summary_line,1134,347,684,44,22,SUN if s.risk>=2 else LOW,2)
 	else:
 		label(title,487,185,1342,84,55,tint)
@@ -173,6 +184,9 @@ func board() -> void:
 		hit.set_meta("die",i)
 		var accent:=SUN if held else (MINT if scoring else TEAL)
 		var begin:=layer.get_child_count()
+		if scoring and p.has("resonance") and p.resonance.mask&(1<<i):
+			var glow:Color=PAPER[p.resonance.family]
+			panel(x+16,y+15,137,136,Color(glow,.08),Color(glow,.7),31)
 		var die:=pic("d"+str(v),x,y,169,169)
 		die_nodes.append(die)
 		die.visible=not prefs.tray3d
@@ -225,7 +239,7 @@ func board() -> void:
 		var warn:=t("bustOdds")+"  "+pct+"%"
 		var shade:=RED if chance>=45 else (SUN if chance>=20 else MINT)
 		var loss:=Run.Risk.loss(s)
-		if r.insured():
+		if r.insured() or S.Res19.protected_roll(s,p):
 			warn=t("insured10")
 			shade=MINT
 		elif chance and loss>0:
@@ -233,6 +247,7 @@ func board() -> void:
 		var odds_label:=label(warn,1295,798,543,48,25,shade,2)
 		odds_label.set_meta("odds",true)
 		var note:=t("insurance10") if r.insured() else (t("oddsInfo10")%[odds.misses,odds.outcomes,form(loss)])
+		if S.Res19.protected_roll(s,p):note=t("mitigated19")
 		tip(odds_label,note+"\n"+t("risknew" if grade>0 else "heldhint"))
 	else:label(t("aim8" if duel else "rollhint") if choosing else t("hint"),485,801,1350,43,25,LOW,1,true)
 	var tut:bool=tutorial>=0
@@ -255,10 +270,15 @@ func board() -> void:
 	if not tut and choosing and (51 in D.relics(s) or 89 in D.relics(s) or 56 in D.relics(s) or 57 in D.relics(s)):actions.insert(2,"tricks")
 	if duel and 64 in D.relics(s) and not s.fight.spent:actions.insert(2,"jam8")
 	if duel and r.can_exchange():actions.insert(2,"exchange9")
+	if not tut and choosing and Run.Actions19.available(s):
+		actions.insert(2,"cast19")
 	var step:=1376.0/actions.size()
 	for j in actions.size():
 		var key:String=actions[j]
-		if key=="trophies":
+		if key=="cast19":
+			var power_button:=button(t("cast19")+("  A" if KEY_A not in prefs.keys.values() else ""),486+j*step,985,step-18,57,"powers19",0,SUN if s.charge19 else TEAL,true,24)
+			tip(power_button,t("pay19" if s.charge19 else "used19"))
+		elif key=="trophies":
 			var count:int=s.stats.trophies.size()
 			var shortcut:="" if KEY_T in prefs.keys.values() else "   T"
 			var badge:=button(t("trophies12")+"  "+str(count)+shortcut,486+j*step,985,step-18,57,key,0,TEAL,true,24)
@@ -302,29 +322,3 @@ func hands_page() -> void:
 			label(txt,1490,y,279,80,21,MINT)
 		else:label("LV 5  /  LV 10",1490,y,279,80,21,LOW)
 	label("1 1 1 1 1     1 000 × 12                       6 6 6 6 6     250 × 12",170,1014,1580,51,25,LOW)
-
-func dice_page() -> void:
-	header(t("examine"))
-	for i in 5:
-		var d:Dictionary=s.dice[i]
-		var x:=60+362*i
-		panel(x,168,343,826,PANEL,TEAL)
-		label(t("die")+"  "+str(i+1),x+20,190,303,62,34)
-		for f in 6:
-			var v:=D.face(s,i,f)
-			var xx:=x+18+105*(f%3)
-			var y:=274+143*int(f/3.0)
-			var img:=pic("d"+str(v),xx,y,92,92)
-			if d.etch[f]:
-				pic("f"+str(d.etch[f]),xx+55,y-9,48,48)
-				tip(img,info("f"+str(d.etch[f])))
-			label("+%d  ×+%d"%[d.bonus[f]+s.cost[v],d.mult[f]+s.plus[v]],xx-6,y+94,105,34,19,LOW)
-		label(t("bonus")+"   +"+str(d.points+d.growth),x+18,560,308,46,28,SUN)
-		if d.trait_id:
-			var key:="m"+str(d.trait_id)
-			pic(key,x+122,621,100,100)
-			label(item(key),x+13,723,317,45,28,TIER[int(D.items[key].tier)])
-			label(t("rar"+str(int(D.items[key].tier))),x+20,770,303,30,22,LOW)
-			label(item(key,"desc"),x+22,801,299,174,23,CREAM,1,true,true)
-		else: label(t("plain"),x+22,685,299,60,28,LOW)
-		if d.fused:tip(label("+ "+item("m"+str(d.fused)),x+17,998,303,56,25,MINT),info("m"+str(d.fused)))

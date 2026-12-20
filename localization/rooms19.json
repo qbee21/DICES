@@ -1,0 +1,146 @@
+{
+ "alchemist19": [
+  "Алхимик",
+  "Alchemist"
+ ],
+ "alchemist19info": [
+  "За 2 фишки замените материал кубика. Грани и гравировки сохранятся, рост сбросится.",
+  "Spend 2 chips to replace one die’s material. Keep faces and engravings. Growth resets."
+ ],
+ "grandforge": [
+  "Великая кузница",
+  "Grand forge"
+ ],
+ "grandforgeinfo": [
+  "Пять вариантов вместо трёх. Выберите одно действие.",
+  "Five options instead of three. Choose one action."
+ ],
+ "seer19": [
+  "Прорицатель",
+  "Seer"
+ ],
+ "seer19info": [
+  "За 2 фишки замените комнату после боя на следующем этапе. Выберите кузницу или сокровищницу.",
+  "Spend 2 chips to replace a stop after the next battle with a grand forge or treasury."
+ ],
+ "casino19": [
+  "Подпольное казино",
+  "Underground casino"
+ ],
+ "casino19info": [
+  "Поставьте 4 фишки или реликвию. Угадайте диапазон, чтобы получить выплату и сохранить реликвию.",
+  "Bet 4 chips or one relic. Guess the range to keep your relic and collect the payout."
+ ],
+ "arena19": [
+  "Арена волн",
+  "Wave arena"
+ ],
+ "arena19info": [
+  "До трёх боёв. Между волнами можно уйти. При поражении теряете взнос и покидаете арену. Забег продолжается.",
+  "Up to three battles. Leave between waves. Losing a battle costs the entry fee and ends the arena only."
+ ],
+ "cursed19": [
+  "Проклятый сундук",
+  "Cursed chest"
+ ],
+ "cursed19info": [
+  "Легендарная реликвия за одну попытку в следующем бою. В режиме «На грани» болты вырастут до двух.",
+  "Take a legendary relic at the cost of one attempt next battle. In Survival, your busts rise to two instead."
+ ],
+ "betChips19": [
+  "Ставка 4",
+  "Bet 4"
+ ],
+ "payout19": [
+  "Выплата",
+  "Payout"
+ ],
+ "betHint19": [
+  "Шанс победы 50%. При поражении ставка сгорает.",
+  "50% chance of winning. Lose the stake on a miss."
+ ],
+ "dest19": [
+  "Следующий этап",
+  "Next stage"
+ ],
+ "curseprice19": [
+  "Проклятие усталости  ·  −1 попытка в следующем бою, минимум одна",
+  "Curse of fatigue  ·  −1 attempt next battle, minimum one"
+ ],
+ "cursebolt19": [
+  "Проклятие риска   ·   Сразу 2 болта",
+  "Curse of risk   ·   Set busts to 2 now"
+ ],
+ "decline19": [
+  "Недоступно",
+  "Unavailable"
+ ],
+ "waveName19": [
+  "Волна",
+  "Wave"
+ ],
+ "fee19": [
+  "Взнос",
+  "Entry"
+ ],
+ "waveStart19": [
+  "В бой",
+  "Fight"
+ ],
+ "waveStop19": [
+  "Выйти с арены",
+  "Leave arena"
+ ],
+ "waveOver19": [
+  "Волна проиграна",
+  "Wave lost"
+ ],
+ "waveTotal19": [
+  "Выплачено за бои",
+  "Battle payouts"
+ ],
+ "chooseDie19": [
+  "Выберите кубик   ←  →",
+  "Choose a die    ←  →"
+ ],
+ "winCasino19": [
+  "Выигрыш",
+  "You won"
+ ],
+ "loseCasino19": [
+  "Ставка проиграна",
+  "Bet lost"
+ ],
+ "lane19": [
+  "Путь",
+  "Route"
+ ],
+ "transmute19": [
+  "Преобразить",
+  "Transmute"
+ ],
+ "sameMat19": [
+  "Уже есть",
+  "Already on this die"
+ ],
+ "needsCoins19": [
+  "Не хватает фишек",
+  "Not enough chips"
+ ],
+ "noSpace19": [
+  "Освободите место",
+  "No room"
+ ],
+ "debt19": [
+  "Уже есть долг",
+  "Already in debt"
+ ],
+ "curseFull19": [
+  "Уже 2 болта",
+  "Already at two busts"
+ ],
+ "stakeLocked19": [
+  "Переполнит резерв",
+  "Would overflow reserve"
+ ]
+}

@@ -1,5 +1,7 @@
 # Происхождение материалов
 
+* Для 0.19 добавлены собственные векторные значки 25 реликвий, 10 синергий и 6 комнат. Звуки и музыка остались прежними.
+* Для 0.18 геометрия кубиков, рисунки материалов и граней создаются программно в die_art.gd и die_skin.gdshader. Звуки касаний формируются в foley.gd с параметрами impact_profile.gd. Сторонних записей и текстур для этих эффектов нет.
 * Godot 4.8 — [MIT и сторонние компоненты](https://github.com/godotengine/godot/tree/4.8-stable). Копии LICENSE.txt и COPYRIGHT.txt приложены к сборке.
 * [Russo One](https://github.com/google/fonts/tree/main/ofl/russoone) и [Rubik](https://github.com/google/fonts/tree/main/ofl/rubik) — SIL Open Font License. Тексты условий лежат в assets/fonts и приложены к архиву.
 * Для DICES созданы логотип, фон, рисунки кубиков, предметы, эффекты и интерфейс. Генератор SVG в tools/art.cjs, шейдер в assets/shaders/print.gdshader. Вызовы встроенного imagegen не дали изображений из-за ошибки сети. Материалов игр-референсов в проекте нет.

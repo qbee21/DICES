@@ -31,8 +31,12 @@ func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,s
 		var style:int=dice[i].trait_id
 		var candidate:=Kind.STANDARD
 		if style==23:candidate=Kind.FIRE
-		elif style in [11,18,24]:candidate=Kind.ARC
-		elif style in [4,8,22]:candidate=Kind.STEEL
+		elif style in [3,6,9,16]:candidate=Kind.GOLD
+		elif style in [4,8,14,17]:candidate=Kind.STEEL
+		elif style in [10,11,18,19,20]:candidate=Kind.ARC
+		elif style in [21,24,25]:candidate=Kind.VOID
+		elif style in [7,12,13,15,22]:candidate=Kind.PRECISION
+		elif style in [1,2,5]:candidate=Kind.WIND
 		if candidate!=Kind.STANDARD and hand.pips[i]>weight:
 			weight=hand.pips[i]
 			kind=candidate

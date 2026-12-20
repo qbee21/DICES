@@ -56,6 +56,7 @@ static func extend(s: Dictionary) -> void:
 			if encounter=="boss":art="boss"+str(1+int((depth-1)/5.0)%4)
 			var node:={"type":encounter,"art":art,"kind":2 if elite else 0,"elite":elite,"lane":i,"room":room,"challenge":c,"limit":D.rand(s,"challenge",9),"shift":1+D.rand(s,"challenge",5),"victim":D.rand(s,"challenge",840),"exits":links(n,width(depth+1,s.goal),i)}
 			E.decorate(s,node,depth)
+			Rooms.decorate19(node,depth,s.goal)
 			nodes.append(node)
 		s.map.append(nodes)
 

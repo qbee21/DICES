@@ -54,7 +54,7 @@ func voice(stream:AudioStream,pitch:float)->AudioStreamPlayer:
 func quiet()->bool:
 	return DisplayServer.get_name()=="headless" or not prefs.sound or not prefs.master
 
-func roll(contacts:Array[Vector3],seconds:float)->void:
+func roll(contacts:Array[Vector4],seconds:float)->void:
 	if quiet():return
 	current_throw=voice(foley.mix(contacts,seconds),1.)
 

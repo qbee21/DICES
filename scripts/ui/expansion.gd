@@ -156,6 +156,12 @@ func push_page()->void:
 	button(t("push"),981,787,546,90,"push",true,RED)
 
 func room()->void:
+	if s.free in ["forge","grandforge"] and not s.event.done:
+		forge_page19()
+		return
+	if s.free in Run.Rooms.PLACES19 and s.free!="grandforge":
+		special_room19()
+		return
 	if Run.E.special(s.free):
 		encounter_page()
 		return
@@ -174,13 +180,6 @@ func room()->void:
 		else:pic("chip",1043,344,185,185)
 		for j in 2:
 			button(t((["lower","higher"] if arcade else ["even","odd"])[j]),684+505*j,613,470,104,"action",j,[MINT,SUN][j],arcade or s.chips>=3)
-	elif s.free=="forge":
-		var key:="m"+str(ev.bonus)
-		tip(pic(key,641,363,153,153),info(key))
-		label(item(key)+"    /    "+item(key,"desc"),818,350,910,168,28,SUN,0,true,true)
-		row_dice(648,560,159)
-		if not s.dice[di].trait_id:label(t("needForge"),640,736,1076,74,24,SUN,0)
-		button(t("forge"),1113,893,361,92,"action",0,SUN,s.dice[di].trait_id!=0 and not s.dice[di].fused and s.dice[di].trait_id!=ev.bonus)
 	else:
 		var list:Array=s.active+s.reserve
 		if list.is_empty() or (s.free!="pawn" and list.size()<2):label(t("needRelic" if s.free=="pawn" else "needTwo"),644,551,1032,86,26,RED,0)
@@ -247,3 +246,131 @@ func encounter_page()->void:
 		button(txt,x,820,781,82,"action",i,col,ok,32)
 	button(t("pause"),162,950,297,74,"pause")
 	button(t("next" if s.rooms else "out")+"    ›    Enter",1155,950,603,74,"advance",0,MINT)
+
+const Places=Run.Rooms
+
+func room_key19(code:int)->bool:
+	if s.free not in Places.PLACES19 or s.free=="grandforge":return false
+	if code==KEY_J and Places.can_visit19(s):
+		dispatch("visit19")
+		return true
+	if code in [KEY_ENTER,KEY_KP_ENTER]:
+		if get_viewport().gui_get_focus_owner():return false
+		dispatch("advance")
+		return true
+	if code in [KEY_LEFT,KEY_RIGHT] and not s.event.done:
+		var step:=1 if code==KEY_RIGHT else -1
+		if s.free=="alchemist19":dispatch("di",posmod(di+step,5))
+		elif s.free=="casino19":
+			var all:Array=[0]+s.active+s.reserve
+			var next_stake:int=all[posmod(all.find(sacrifice)+step,all.size())]
+			dispatch("sac",next_stake if next_stake else sacrifice)
+		return true
+	if code<KEY_1 or code>KEY_3:return false
+	var pick:=code-KEY_1
+	if Places.allowed19(s,pick,di,sacrifice):
+		dispatch("wave19" if s.free=="arena19" else "action",pick)
+	return true
+
+func special_room19()->void:
+	var ev:Dictionary=s.event
+	header(t(s.free),false,true)
+	panel(127,149,1666,187,DIM,TEAL,25,7)
+	pic(s.free,151,154,177,177)
+	label(t(s.free+"info"),372,161,1352,112,32,CREAM,0,true,true)
+	label(t("stage")+"  %02d"%s.stage+"      /      "+t("bolts")+"  %d / 3"%s.bolts+"      /      "+t("active")+"  %d / %d"%[s.active.size(),M.capacity(s)],372,273,1317,48,25,SUN,0)
+	match s.free:
+		"alchemist19":
+			if ev.done:di=ev.die
+			label(t("chooseDie19") if not ev.done else t("done")+"   ✓   "+t("die")+"  "+str(di+1),143,364,454,74,31,MINT)
+			row_dice(660,358,112,not ev.done)
+			for i in 3:
+				var x:=127+i*565
+				var key:="m"+str(ev.options[i])
+				panel(x,501,536,282,PANEL,SUN if ev.pick==i else TEAL,24)
+				tip(pic(key,x+40,518,123,123),info(key))
+				label(item(key),x+174,538,335,72,35,CREAM,0)
+				label(item(key,"desc"),x+36,647,464,116,29,LOW,1,true,true)
+				place_choice19(x,536,i,t("transmute19")+"    −2")
+		"casino19":casino_page19()
+		"cursed19":
+			panel(302,386,1316,397,PANEL,RED,22)
+			if ev.offer:
+				var key:="r"+str(ev.offer)
+				tip(pic(key,349,450,263,263),info(key))
+				label(item(key),662,408,897,91,46,SUN,0)
+				label(item(key,"desc"),662,502,889,126,31,CREAM,0,true,true)
+				label(t("cursebolt19" if s.mode==3 else "curseprice19"),662,644,911,102,28,RED,0,true,true)
+			else:label(t("decline19"),444,505,1032,111,41,LOW)
+			place_choice19(527,866,0,t("take"))
+		"seer19":
+			if ev.lane<0:label(t("decline19"),540,514,840,113,36,LOW)
+			else:
+				var title:=t("dest19")+"   %02d     /     "%(s.stage+1)+t("lane19")+"   "+str(ev.lane+1)
+				label(title+"     ·     "+t(ev.old_room),134,369,1652,64,33,SUN)
+				for i in 2:
+					var x:=253+i*728
+					var alt:String=["grandforge","treasury"][i]
+					panel(x,466,686,311,PANEL,SUN if ev.pick==i else TEAL,26)
+					pic(alt,x+241,477,205,202)
+					label(t(alt),x+25,680,636,76,39,CREAM)
+					place_choice19(x,686,i,t("swap14")+"   −2")
+		"arena19":
+			for i in 3:
+				var x:=127+i*565
+				var tone:=MINT if i==ev.wave and not ev.done else LOW
+				panel(x,368,536,351,PANEL,tone if i==ev.wave and not ev.done else TEAL,26)
+				pic(Places.ENEMIES19[i],x+183,419,170,170)
+				label(t("waveName19")+"  "+str(i+1)+"   /   "+t(Places.ENEMIES19[i]),x+16,375,504,50,29,tone)
+				var hp:=Places.wave_target19(s,i)
+				label(t("hp8")+"  "+form(hp),x+25,591,486,54,30,CREAM)
+				label(t("fee19")+"  "+str(Places.FEES19[i])+"    /    "+t("payout19")+"  +"+str(Places.PRIZES19[i]),x+16,647,504,51,28,SUN)
+			label(t("waveTotal19")+"   +"+str(ev.total),302,728,1316,64,30,CREAM)
+			if ev.done:label(t("done" if ev.win else "waveOver19"),471,801,978,83,40,MINT if ev.win else RED)
+			else:button("1    "+t("waveStart19")+"    ›",622,801,676,83,"wave19",0,SUN,Places.allowed19(s,0),33)
+	button(t("pause"),127,944,303,79,"pause")
+	button(t("dice"),455,944,323,79,"dice")
+	if Places.can_visit19(s):
+		button("J   "+t("shop")+"   −"+str(Places.SHOP_FEE19),799,944,331,79,"visit19",0,SUN,s.chips>=Places.SHOP_FEE19,26)
+	button(t("waveStop19" if s.free=="arena19" else "next")+"     ›     Enter",1150,944,643,79,"advance",0,MINT)
+
+func place_choice19(x:int,w:int,i:int,caption:String)->void:
+	var valid:=Places.allowed19(s,i,di,sacrifice)
+	if s.event.done:
+		label("✓    "+t("done") if s.event.pick==i else t("notPicked"),x,801,w,83,32,MINT if s.event.pick==i else LOW)
+	else:
+		var text19:=str(i+1)+"   ·   "+caption
+		if not valid:
+			match s.free:
+				"alchemist19":text19=t("needsCoins19" if s.chips<2 else "sameMat19")
+				"casino19":text19=t("stakeLocked19" if sacrifice else "needsCoins19")
+				"seer19":text19=t("needsCoins19")
+				"cursed19":
+					if not s.event.offer:text19=t("decline19")
+					elif s.debt:text19=t("debt19")
+					elif s.mode==3 and s.bolts>=2:text19=t("curseFull19")
+					else:text19=t("noSpace19")
+		button(text19,x,801,w,83,"action",i,SUN,valid,30)
+
+func casino_page19()->void:
+	var ev:Dictionary=s.event
+	if ev.done:
+		panel(192,390,1536,453,PANEL,MINT if ev.win else RED,24)
+		pic("d"+str(ev.roll),326,460,293,293)
+		label(t("winCasino19" if ev.win else "loseCasino19"),687,470,964,113,52,CREAM)
+		label("+"+str(ev.gain) if ev.win else (item("r"+str(ev.loss)) if ev.loss else "−4"),687,603,964,105,47,MINT if ev.win else RED)
+		return
+	var all:Array=[0]+s.active+s.reserve
+	var gap:=mini(153,int(1614./all.size()))
+	for i in all.size():
+		var x:=960+(i*gap)-int((all.size()*gap)/2.)
+		var rid:int=all[i]
+		var key:="r"+str(rid) if rid else "chip"
+		var w:=gap-10
+		var b:=button("",x,420,w,w,"sac",rid if rid else sacrifice,SUN if sacrifice==rid else TEAL)
+		pic(key,x+9,429,w-18,w-18)
+		tip(b,info(key) if rid else t("betChips19"))
+	var bet:=item("r"+str(sacrifice)) if sacrifice else t("betChips19")
+	label("‹   "+bet+"   ›      /      "+t("payout19")+"  +"+str(Places.stake19(s,sacrifice)),174,604,1572,89,39,SUN)
+	label(t("betHint19"),175,694,1570,76,30,LOW)
+	for i in 2:place_choice19(293+i*690,643,i,"1 – 3" if not i else "4 – 6")

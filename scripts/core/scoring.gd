@@ -8,6 +8,36 @@ const T=preload("res://scripts/core/trophies.gd")
 const G=preload("res://scripts/core/progression.gd")
 const K=preload("res://scripts/core/perks.gd")
 const F=preload("res://scripts/core/flexible.gd")
+const Res19=preload("res://scripts/core/resonance19.gd")
+
+# Indexed by primary modification. Zero is unmodified. Families are craft, metal,
+# gem, energy and cosmos. Fused traits still apply their effect independently.
+const FAMILIES=D.FAMILIES
+
+static func family(trait_id:int)->int:
+	return D.family(trait_id)
+
+static func resonance_factor(count:int)->float:
+	return D.balance.resonance[clampi(count,0,5)]
+
+# Resolve each candidate before picking the winning hand. A tie favors the
+# lowest permanent slot number, independent of where dice landed.
+static func resonance(s:Dictionary,indices:Array)->Dictionary:
+	var counts:=[0,0,0,0,0,0]
+	var masks:=[0,0,0,0,0,0]
+	var best:=0
+	for i in indices:
+		var group:=family(s.dice[i].trait_id)
+		if not group:continue
+		counts[group]+=1
+		masks[group]|=1<<i
+	# Slots in indices are in ascending order in both normal and flexible hands.
+	for i in indices:
+		var group:=family(s.dice[i].trait_id)
+		if counts[group]>counts[best]:best=group
+	var count:int=counts[best]
+	if count<2:return {}
+	return {"family":best,"count":count,"mask":masks[best],"factor":resonance_factor(count)}
 
 static func flex(s:Dictionary,ids:Array,options:Array,best:Dictionary)->Dictionary:
 	F.prepare()
@@ -141,6 +171,7 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 	var etched:=0
 	var cursed:=false
 	var active := 0
+	var cosmic:=[]
 	var edited := 0
 	var ctx := {"always":1,"c"+str(id):1,"n":n,"level":level,"series":s.series,"hot":s.hot,"tries":s.tries,
 		"last":int(s.tries==1),"all":int(n==5),"ones":counts[1],"fives":counts[5],"one":mini(counts[1],1),
@@ -182,8 +213,19 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 			extra[1]+=m
 			trace.append(["m19",0,v+b])
 		if d.trait_id==25: extra[0]+=d.growth
+		if family(d.trait_id)==Res19.Group.COSMOS:cosmic.append(i)
 		apply_effect("m"+str(d.trait_id),ctx,extra,trace)
 		if d.fused:apply_effect("m"+str(d.fused),ctx,extra,trace)
+	# Three matching slots already constitute a majority of the five-die tray.
+	# Only primary space modifiers repeat. Their conditions use gravity/others.
+	if cosmic.size()>=3:
+		for slot in (5 if cosmic.size()==5 else 1):
+			var source:Dictionary=s.dice[cosmic[slot]]
+			if source.trait_id==25:extra[0]+=source.growth
+			apply_effect("m"+str(source.trait_id),ctx,extra,trace)
+	if s.fight.get("energy_bonus",0) and s.series>0:
+		face_mult+=s.fight.energy_bonus
+		trace.append(["z4",1,s.fight.energy_bonus])
 	ctx.even=counts[2]+counts[4]+counts[6]
 	ctx.odd=n-ctx.even
 	if blank:upgrades+=face_extra*(pow(2,blank)-1)
@@ -219,7 +261,7 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 	if 65 in ids and id>=7:
 		rel[2]*=1.5
 		trace.append(["r65",2,1.5])
-	if ids and (ids.back()>=78 or s.ranks):Builds.score(s,id,ids,rel,trace,fire,cursed,counts,etched)
+	if ids and (ids.back()>=78 or s.ranks):Builds.score(s,id,ids,rel,trace,fire,cursed,counts,etched,indices)
 	if s.stats.trophies:T.score(s,id,rel,trace)
 	var bonuses:=G.evolve_score(s,id,counts,indices)
 	extra[0]+=bonuses[0]
@@ -233,4 +275,17 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 		trace.append(["r"+str(s.blessed),2,1.5])
 	mult=P.mul(mult,K.extra(s,ids,counts,trace))
 	if s.doubles:mult=P.mul(mult,P.power(2.0,s.doubles))
-	return {"id":id,"score":floor(P.mul(base,mult)+0.0000001),"base":base,"mult":mult,"log":trace,"pips":pips}
+	var hand:={"id":id,"base":base,"log":trace,"pips":pips}
+	if active>=2:
+		var bonus:=resonance(s,indices)
+		if bonus:
+			if bonus.family==Res19.Group.GEM and bonus.count>=3:
+				var boost:=2. if bonus.count==5 else 1.25
+				hand.base=P.mul(base,boost)
+				trace.append(["z3",3,boost])
+			mult=P.mul(mult,bonus.factor)
+			trace.append(["z"+str(bonus.family),2,bonus.factor])
+			hand.resonance=bonus
+	hand.mult=mult
+	hand.score=floor(P.mul(hand.base,mult)+0.0000001)
+	return hand

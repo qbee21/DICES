@@ -3,6 +3,7 @@ const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 
 const Boss=preload("res://scripts/core/bosses.gd")
+const Res19=preload("res://scripts/core/resonance19.gd")
 
 # Damage is held in the existing bank. Only groups need a distribution.
 static func enter(s:Dictionary)->void:
@@ -112,10 +113,12 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	if final_duel(s) and f.wager>=0 and matches_face(p,f.cast[f.wager]):
 		matched=f.wager
 		if matched==0:value=floor(P.mul(total,1.+D.balance.duel_bonus)+.000001)
-	var bypass:bool=(65 in ids and hand>=7) or (108 in ids and s.series>0 and hand in [2,3])
+	var metal:=Res19.tier(p,Res19.Group.METAL)
+	var bypass:bool=metal==5 or (65 in ids and hand>=7) or (108 in ids and s.series>0 and hand in [2,3])
 	if plan.charge:value=floor(P.mul(value,1+plan.charge*D.balance.focus_rate)+0.000001)
 	var cracked:bool=not bypass and f.block>0 and value>0 and 74 in s.stats.trophies
 	var barrier:float=floor(P.mul(f.block,.5)) if cracked else f.block
+	if metal>=3 and not bypass:barrier=floor(P.mul(barrier,.7)+.0000001)
 	var damage:float=minus(value,0.0 if bypass else barrier)
 	var order:int=f.pick
 	var hp:Array=f.hp.duplicate()

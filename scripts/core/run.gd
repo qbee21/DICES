@@ -14,6 +14,8 @@ const Risk=preload("res://scripts/core/risk.gd")
 const Combat=preload("res://scripts/core/combat.gd")
 const Boss=Combat.Boss
 const E=preload("res://scripts/core/encounters.gd")
+const Actions19=preload("res://scripts/core/actions19.gd")
+const Forge19=preload("res://scripts/core/forge19.gd")
 const Rooms=preload("res://scripts/core/rooms.gd")
 enum State {RoundStart,AwaitingRoll,Rolling,Evaluating,SelectingDice,AwaitingDecision,BankingScore,HotDiceAvailable,Bust,RoundWon,RoundLost,Transition}
 var s: Dictionary
@@ -36,6 +38,12 @@ func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) 
 	K.init(s)
 	G.setup(s,kit,mode)
 	s.seals={}
+	s.charge19=1
+	s.stats.skills19=[0,0,0,0,0,0]
+	s.stats.res19=[0,0,0,0,0,0]
+	s.stats.tiers19=[0,0,0,0,0,0]
+	s.stats.top19=[]
+	s.stats.forged19=0
 	s.stats.phases=0
 	s.stats.counters={"ice17":0,"hex17":0}
 	s.stats.hex_hits=0
@@ -95,9 +103,12 @@ func start(index: int,alternate:bool=false,hidden:String="") -> bool:
 		node=R.rival(node)
 		if not node:return false
 		s.stats.rivals[s.stage]=node.art
+	return begin_fight19(node,index)
+
+func begin_fight19(node:Dictionary,index:int=-1)->bool:
 	s.state=State.RoundStart
 	s.route=node
-	s.trail.append(index)
+	if not node.get("wave19",false):s.trail.append(index)
 	s.phase="round"
 	C.init(s)
 	s.rule=s.route.challenge
@@ -105,6 +116,7 @@ func start(index: int,alternate:bool=false,hidden:String="") -> bool:
 	s.limit=s.route.limit
 	s.muted=R.victim(s,s.route)
 	s.target=R.target(s,s.route,s.stage)
+	if node.get("wave19",false):s.target=Rooms.wave_target19(s)
 	if s.route.type=="cache":
 		s.tries=G.tries(s)+int(19 in D.relics(s))-int(s.rule==10)
 		s.stats.caches+=1
@@ -189,6 +201,20 @@ func exchange(i:int)->bool:
 	s.state=State.SelectingDice if s.held else (State.HotDiceAvailable if preview.hot else State.AwaitingDecision)
 	return true
 
+func power_preview(group:int,slot:int)->Dictionary:
+	if not choosing():return {}
+	return Actions19.change(s,group,slot)
+
+func power(group:int,slot:int)->bool:
+	var option:=power_preview(group,slot)
+	if not option:return false
+	s.charge19=0
+	s.stats.skills19[group]+=1
+	s.values=option.values
+	preview=option.hand
+	s.state=State.SelectingDice if s.held else (State.HotDiceAvailable if preview.hot else State.AwaitingDecision)
+	return true
+
 func recalc() -> void:
 	preview=S.evaluate(s) if s.values.size()>0 else {}
 
@@ -258,10 +284,12 @@ func can_roll(hot: bool=false) -> bool:
 func roll(hot: bool=false,forced: Array=[]) -> bool:
 	if not can_roll(hot): return false
 	var again:=choosing()
+	var energy:=S.Res19.prepare(s,preview)
 	s.risk=0 if hot else next_risk()
 	var insurance:bool=not hot and insured()
 	var previous:Dictionary={}
 	if insurance:
+		previous.fight=s.fight.duplicate()
 		for key in ["faces","values","held","locked","risk","series","streak","doubles","joker","pulse"]:
 			previous[key]=s[key].duplicate() if s[key] is Array else s[key]
 	s.state=State.Rolling
@@ -293,8 +321,13 @@ func roll(hot: bool=false,forced: Array=[]) -> bool:
 			s.streak+=int(D.balance.risk[s.risk])
 			if s.risk==4:s.doubles+=1
 		if hot: s.hot+=1
+	S.Res19.charge(s,energy)
 	recalc()
 	if preview.reach<s.risk:
+		if S.Res19.rescue(s,energy):
+			last={"event":"rescue"}
+			recalc()
+			return true
 		if insurance:
 			s.merge(previous,true)
 			s.rescued=true
@@ -378,6 +411,7 @@ func bank() -> bool:
 	if hit.cracked:T.record(s,74)
 	if hit.bounty:earn(hit.bounty)
 	last={"event":"bank","score":value,"attack":hit,"preview":preview,"values":s.values.duplicate()}
+	Actions19.record(s,preview,value)
 	s.stats.best=maxf(s.stats.best,value)
 	s.stats.mult=maxf(s.stats.mult,preview.mult)
 	s.stats.hands[preview.id]+=1
@@ -389,6 +423,7 @@ func bank() -> bool:
 	s.chips-=strike_fee()
 	var benefits:=K.on_bank(s,preview)
 	earn(benefits.chips+G.banking(s,preview))
+	earn(S.Res19.craft(s,preview))
 	s.bolts=hit.marks
 	s.defer=0.0
 	s.involved|=preview.mask
@@ -420,6 +455,10 @@ func push(keep_playing:bool)->bool:
 
 func finish_attempt() -> void:
 	C.update(s)
+	if s.route.get("wave19",false) and (s.bank>=s.target or s.tries<=0):
+		Rooms.finish_wave19(s)
+		s.state=State.Transition
+		return
 	if s.bank>=s.target:
 		if C.can_push(s):
 			s.phase="push"
@@ -427,6 +466,7 @@ func finish_attempt() -> void:
 			return
 		s.state=State.RoundWon
 		var ids:=D.relics(s)
+		if s.route.type=="boss":s.charge19=1
 		if s.route.type=="boss":s.flips+=1+int(s.route.get("hidden",false))
 		if E.unlocked(s):Boss.unlock(s)
 		s.paid_out=maxi(0,R.payout(s,s.route)-int(s.fight.tax))+int(s.fight.prize)+s.tries*(2 if 24 in ids else 1)

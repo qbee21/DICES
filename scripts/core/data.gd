@@ -5,6 +5,12 @@ static var balance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string
 static var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resources/items.json"))
 static var specs: Dictionary = {}
 
+# The primary material sets the family. Forge effects never add a second one.
+const FAMILIES=[0,1,1,2,2,1,2,3,2,2,4,4,3,3,2,3,2,2,4,4,4,5,3,4,5,5]
+
+static func family(trait_id:int)->int:
+	return FAMILIES[trait_id] if trait_id>=0 and trait_id<FAMILIES.size() else 0
+
 static func effects(key: String) -> Array:
 	if not specs.has(key):
 		var parsed := []

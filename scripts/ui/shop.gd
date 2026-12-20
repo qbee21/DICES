@@ -123,13 +123,23 @@ func shop_page() -> void:
 			if g.get("lead",false):banner=t("build16")
 			if g.has("rank"):banner=t("rankBoost13")+"   +%d%%"%int((g.rank-1)*D.balance.rank_pct)
 			elif g.get("partner",false) and not D.items[key].get("cursed",false):banner=t("partner13")
+			var synergy:=partner19(g.id) if g.kind=="r" else 0
+			if synergy and not g.has("rank"):banner=t("link19")+"   /   "+item("y"+str(synergy))
+			if g.kind=="m":
+				var family:=S.family(g.id)
+				var matches:int=group_counts19()[family]
+				banner=t("fam18"+str(family))+"   ·   "+str(matches)+" / 5"
 			item_card(key,x,337,340,413,M.cache_hand(s,i),banner)
+			if synergy and not g.sold:
+				var sy:="y"+str(synergy)
+				tip(pic(sy,x+11,410,58,58),info(sy))
 		else:
 			panel(x,337,340,413,PANEL,TEAL,20,7)
 			pic(key,x+91,368,157,157)
 			label(t(key),x+18,541,304,58,32)
 			label(t(key+"info"),x+22,600,296,130,25,LOW,1,true,true)
 		var txt:=t("buy")+"   /   "+str(g.price) if g.price else t("take" if instant else "details")
+		if not g.price and not s.free:txt=t("free19")
 		if g.has("rank"):txt=t("forge13")+"  /  "+str(g.price)
 		if g.sold:
 			txt=t("sold")
@@ -143,6 +153,8 @@ func shop_page() -> void:
 		claim.add_theme_stylebox_override("focus",skin(Color.TRANSPARENT,CREAM,13))
 		claim.set_meta("slot",i)
 		if g.get("claimed",false) and s.free:claim.add_theme_color_override("font_disabled_color",MINT)
+	if not s.free and s.get("counterfeit",false):
+		label(item("r117")+"   ·   "+item("r117","desc"),90,860,1220,42,21,SUN,0)
 	row_dice(79,909,94,false)
 	button(hand_title(),653,918,298,78,"combos")
 	var price:=M.refresh_price(s)
@@ -193,7 +205,11 @@ func offer_page() -> void:
 	if consumable or kind=="use": key="u"+str(g.id)
 	elif kind in ["r","m"]: key+=str(g.id)
 	elif kind=="etch":key="f"+str(g.id)
-	header(item(key) if key in D.items else t(key),true,true)
+	header(item(key) if key in D.items else t(key),true,true,800 if kind in Preview.SUPPORTED else 905)
+	if kind in Preview.SUPPORTED:
+		var changed_die:=Preview.change(s,g,di,fi,value,choice)
+		var peek:=button(t("compare18") if changed_die else t("nodiff18"),692,906,415,80,"preview18",0,TEAL,not changed_die.is_empty(),30)
+		peek.set_meta("preview18",true)
 	if kind in ["bag","kit"]:
 		for i in 3:
 			var id:String=("r" if kind=="bag" else "m")+str(g.choices[i])
@@ -267,7 +283,7 @@ func offer_page() -> void:
 		var old:int=s.dice[di].etch[fi]
 		label((item("f"+str(old))+"   ›   " if old else "")+item(key),771,675,1010,56,35,SUN)
 		if old:label(t("replaceface"),771,738,1010,59,25,LOW)
-	if not consumable and not s.free and s.mode!=3 and 60 in s.active and s.debt==0:
+	if not consumable and not s.free and g.price and s.mode!=3 and 60 in s.active and s.debt==0:
 		button(t("credit"),120,909,534,79,"credit",0,RED)
 	if not consumable and s.free=="black":label(t("debt"),114,902,856,84,29,RED,0)
 	var txt:=t("use") if consumable else (t("buy")+"   /   "+str(g.price) if g.price else t("take"))

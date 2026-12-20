@@ -74,8 +74,21 @@ static func paths_open(s:Dictionary)->bool:
 		if rid in s.owned:return false
 	return true
 
+# The shop locks in the coin at entry. Neither moving the relic into reserve
+# nor refreshing the shelves can reset the one free purchase.
+static func coin_price(s:Dictionary,price:int)->int:
+	if not s.get("counterfeit",false):return price
+	return 0 if s.stats.buys==s.shop_start else price+3
+
+static func price_shelf(s:Dictionary)->void:
+	if not s.get("counterfeit",false):return
+	for g in s.goods:
+		if g.sold:continue
+		if not g.has("ticket"):g.ticket=g.price
+		g.price=coin_price(s,g.ticket)
+
 static func path_price(s:Dictionary,rid:int)->int:
-	var price:=int(D.balance.path_price)
+	var price:=coin_price(s,int(D.balance.path_price))
 	for offer in s.goods:
 		if offer.kind=="r" and offer.id==rid:price=mini(price,offer.price)
 	return price
@@ -92,6 +105,7 @@ static func buy_path(s:Dictionary,rid:int)->bool:
 		if g.kind=="r" and g.id==rid:
 			g.sold=true
 			g.claimed=true
+	price_shelf(s)
 	return true
 
 static func shop_price(s:Dictionary,kind:String,base:int=0)->int:
@@ -125,7 +139,7 @@ static func order_board(s:Dictionary)->Array:
 		if not pick:continue
 		var base:int=D.balance.prices[int(D.items["r"+str(pick)].tier)][0]
 		var cost:=maxi(3,base-int(D.balance.partner_discount)) if partner else base+int(D.balance.order_fee)
-		result.append({"id":pick,"price":shop_price(s,"r",cost),"partner":partner,"family":i})
+		result.append({"id":pick,"price":coin_price(s,shop_price(s,"r",cost)),"partner":partner,"family":i})
 	return result
 
 static func order(s:Dictionary,slot:int,rid:int)->bool:
@@ -137,6 +151,7 @@ static func order(s:Dictionary,slot:int,rid:int)->bool:
 	s.chips-=price
 	s.stats.buys+=1
 	s.stats.orders+=1
+	price_shelf(s)
 	return true
 
 static func skipping(s:Dictionary)->bool:
@@ -153,7 +168,9 @@ static func close_shop(s:Dictionary)->void:
 
 static func generate(s: Dictionary,free: String="") -> void:
 	s.goods=[]
+	if free:s.counterfeit=false
 	if not free and not s.refresh:
+		s.counterfeit=117 in D.relics(s)
 		s.shop_start=s.stats.buys
 		s.order_taken=false
 	if not free and s.stage<5 and not s.stats.path_shop:s.stats.path_shop=s.stage
@@ -238,6 +255,7 @@ static func generate(s: Dictionary,free: String="") -> void:
 			s.goods[4]={"kind":"r","id":rid,"price":shop_price(s,"r",int(D.balance.rank_cost)+int(D.balance.rank_step)*(next-2)),"choices":[],"sold":false,"rank":next}
 	s.free=free
 	s.phase="shop"
+	price_shelf(s)
 
 static func refresh_price(s: Dictionary) -> int:
 	return 0 if s.market_credit or 17 in s.active and s.refresh==0 else mini(int(D.balance.refresh_cap),int(D.balance.refresh)+s.refresh)
@@ -303,7 +321,8 @@ static func buy(s: Dictionary,index: int,di: int=0,f: int=0,v: int=1,hand: int=2
 	if s.free=="black":s.debt=1
 	if credit:s.debt=1
 	else:s.chips-=g.price
-	if g.price: s.stats.buys+=1
+	if g.price or not s.free:s.stats.buys+=1
+	price_shelf(s)
 	if s.free:
 		for item in s.goods: item.sold=true
 	return true

@@ -1,5 +1,6 @@
 extends "res://scripts/ui/juice.gd"
 
+const ComboFX=preload("res://scripts/ui/combo_fx.gd")
 const Mixer=preload("res://scripts/audio/mixer.gd")
 const Post=preload("res://assets/shaders/print.gdshader")
 var post:ColorRect
@@ -12,20 +13,17 @@ var pan:Tween
 var animation_timer:SceneTreeTimer
 var skip_animation:=false
 var shelf_pending:=false
+var lens_return:Array=[]
 
 func _ready() -> void:
+	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
+	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
 	test_mode=OS.has_feature("debug") and "--qa" in OS.get_cmdline_user_args()
-	Save.prefix="user://qa17_" if test_mode else "user://v17_"
+	Save.prefix="user://qa19_" if test_mode else "user://v19_"
 	profile.merge({"days":[],"ach":[]})
 	var loaded:=Save.read("profile.dat")
 	if not loaded and not test_mode:
-		for legacy in [16,15,14,13,12,10,9,8,7]:
-			for suffix in ["",".bak"]:
-				loaded=Save.read_file("user://v%d_profile.dat"%legacy+suffix,legacy)
-				if loaded:
-					loaded.version=int(D.balance.version)
-					break
-			if loaded:break
+		loaded=Save.legacy_profile()
 	profile.merge(loaded,true)
 	prefs.merge(profile.get("prefs",{}),true)
 	restored=Save.read("run.dat")
@@ -154,6 +152,10 @@ func render() -> void:
 	input=null
 	backdrop()
 	match page:
+		"arsenal19":arsenal19()
+		"report19":report19(profile.history[index] if stack and stack.back()[0]=="record" else s)
+		"replace19":confirm_replay19()
+		"powers19":powers_page19()
 		"hall":hall_tour()
 		"menu": menu()
 		"new": setup_run()
@@ -170,7 +172,7 @@ func render() -> void:
 		"relic": relic_page()
 		"offer","consume": offer_page()
 		"combos": hands_page()
-		"dice": dice_page()
+		"dice","gallery18": dice_page()
 		"journal": journal()
 		"record": end_screen(profile.history[index])
 		"lost","victory": end_screen(summary(s))
@@ -216,7 +218,13 @@ func toast(txt:String) -> void:
 	await get_tree().create_timer(2.2).timeout
 	if is_inside_tree() and toast_serial==id and is_instance_valid(notice):notice.hide()
 
+func go_lens()->void:
+	stack.append([page,tab,offset,index])
+	page="dice"
+	render()
+
 func go(dest:String) -> void:
+	if dest=="dice":inspect_die(0)
 	if dest=="pause" and not pause_at:
 		persist()
 		pause_at=Time.get_ticks_msec()
@@ -241,6 +249,13 @@ func back() -> void:
 			pause_at=0
 			last_time=Time.get_ticks_msec()
 		var old:Array=stack.pop_back()
+		if page=="gallery18" and old[0]=="dice" and lens_return:
+			lens_die=lens_return[0]
+			lens_face=lens_return[1]
+			lens_zoom=lens_return[2]
+			lens_return=[]
+		if page=="dice":lens_copy={}
+		rotate_from=null
 		page=old[0]
 		tab=old[1]
 		offset=old[2]
@@ -297,6 +312,11 @@ func persist() -> void:
 	if not Save.save("run.dat",restored if restored else {"version":int(D.balance.version),"finished":true}):toast(t("error"))
 
 func launch(game:Run) -> void:
+	detour_lane19=-1
+	op19=0
+	offer19=0
+	di=0
+	fi=0
 	sacrifice=0
 	second=0
 	r=game
@@ -305,6 +325,7 @@ func launch(game:Run) -> void:
 	last_time=Time.get_ticks_msec()
 	stack.clear()
 	page=s.phase
+	if smith19():default_forge19()
 	alt_stage=-1
 	hidden_stage=-1
 	offset=0
@@ -320,6 +341,7 @@ func changed() -> void:
 	Run.K.discover(s)
 	if s.synergies.size()>before:celebration.append(t("synergy")+"   "+item("y"+str(s.synergies.back())))
 	page=s.phase
+	if smith19():default_forge19()
 	stack.clear()
 	offset=0
 	persist()
@@ -332,6 +354,7 @@ func setting(key:String,direction:int=1) -> void:
 		return
 	match key:
 		"master","music","sound":prefs[key]=clampi(prefs[key]+direction*5,0,100)
+		"materials":prefs.materials=(prefs.materials+1)%3
 		"look":prefs.look=(prefs.look+1)%(profile.unlocked+1)
 		"scale":prefs.scale=snappedf(clampf(prefs.scale+direction*0.05,0.85,1.15),0.05)
 		"speed","mode","size","lang":prefs[key]=(prefs[key]+1)%int({"speed":3,"mode":3,"size":4,"lang":2}[key])
@@ -425,11 +448,64 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				sacrifice=second
 				second=0
 			elif second==arg:second=0
-			elif not sacrifice or s.free=="pawn":sacrifice=arg
+			elif not sacrifice or s.free in ["pawn","casino19"]:sacrifice=arg
 			else:second=arg
 			render()
+		"arsenal19":
+			if page in ["round","map","shop"] and s and tutorial<0:go(key)
+		"report19":
+			if page in ["arsenal19","record","lost","victory"]:go(key)
+		"retry19":
+			if page in ["record","lost","victory"]:
+				replay19=profile.history[index] if page=="record" else summary(s)
+				if restored:
+					go("replace19")
+					return
+			elif page!="replace19" or not arg:return
+			if not replay19:return
+			var rec:=replay19
+			replay19={}
+			pause_at=0
+			launch(Run.new(rec.key,rec.diff,{},rec.kit,0 if rec.mode==1 else rec.mode))
+		"detour19":
+			if page=="map":toggle_detour19()
+		"visit19":
+			if page=="room" and Run.Rooms.visit19(s):
+				sounds.play("buy")
+				changed()
+		"wave19":
+			if page=="room" and Run.Rooms.wave19(r):changed()
+		"powers19":
+			if page!="round" or tutorial>=0 or not r.choosing():return
+			var groups:=Run.Actions19.available(s)
+			if not groups:return
+			choose_power19(groups[0])
+			go("powers19")
+		"family19":
+			if page=="powers19" and arg in Run.Actions19.available(s):
+				choose_power19(arg)
+				render()
+		"target19":
+			if page=="powers19" and r.power_preview(focus19,arg):
+				target19=arg
+				render()
+		"cast19":
+			if page=="powers19" and r.power(focus19,target19):
+				sounds.play("relic")
+				changed()
+		"smith19":
+			if smith19() and arg in range(4):
+				op19=arg
+				offer19=0
+				render()
+		"option19":
+			if smith19():
+				offer19=arg
+				render()
 		"action":
-			if Run.Rooms.act(s,sacrifice,second,di,arg):
+			if page!="room":return
+			var acted:=Forge.apply(s,op19,di,fi,offer19) if smith19() else Run.Rooms.act(s,sacrifice,second,di,arg)
+			if acted:
 				sounds.play("buy")
 				changed()
 			else:toast(t("failed"))
@@ -451,7 +527,46 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"options","pause","combos","dice","map":
 			if page==key:back()
 			else:go(key)
-		"inspect":go("dice")
+		"inspect":
+			inspect_die(arg)
+			go_lens()
+		"preview18":
+			if page not in ["offer","consume","room"]:return
+			var offer:Dictionary={"kind":"forge"} if page=="room" else current_offer()
+			var copy:=Forge.compare(s,op19,di,fi,offer19) if smith19() else Preview.change(s,offer,di,fi,value,choice)
+			if not copy:return
+			inspect_die(di,copy)
+			if offer.kind in ["value","multi"]:
+				for step in s.dice.size():
+					var slot:int=(di+step)%s.dice.size()
+					var side:=Preview.sides(copy,slot).find(value)
+					if side>=0:
+						lens_die=slot
+						lens_face=side
+						break
+			go_lens()
+		"gallery18":
+			if page=="dice":lens_return=[lens_die,lens_face,lens.zoom]
+			lens_die=clampi(arg,0,24)
+			lens_mark=0
+			lens_face=4
+			lens_zoom=1.
+			rotate_from=null
+			go("gallery18")
+		"lens_face":
+			choose_face18(arg)
+			render()
+		"lens_die":
+			switch_die(arg)
+			render()
+		"sample_mark":
+			lens_mark=(lens_mark+1)%12
+			render()
+		"zoom18":lens.adjust(lens.zoom+arg)
+		"after18":
+			lens_after=arg
+			lens_zoom=lens.zoom
+			render()
 		"copy":
 			DisplayServer.clipboard_set(s.key)
 			toast(s.key)
@@ -495,6 +610,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"node":
 			if r.start(arg,alt_stage==s.stage,hidden_id if hidden_stage==s.stage else ""):
+				apply_detour19()
 				hidden_stage=-1
 				alt_stage=-1
 				changed()
@@ -509,6 +625,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"toggle":toggle_die(arg)
 		"advance":
 			if r.advance():
+				op19=0
+				offer19=0
+				fi=0
 				sacrifice=0
 				second=0
 				di=0
@@ -661,6 +780,7 @@ func resolve(action:String) -> void:
 	var target:int=s.fight.get("pick",0)
 	var previous_shield:float=s.fight.get("block",0.)
 	var was_duel:bool=banking and tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var before_hot:Dictionary=r.preview if action=="hot" else {}
 	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
 	if not ok:return
 	last_action=Time.get_ticks_msec()
@@ -675,7 +795,11 @@ func resolve(action:String) -> void:
 		speed*=1.23 if prefs.speed==0 else 1.
 		if r.preview.get("id",-1)>=7:speed*=1.10
 		var vals:Array=r.preview.get("resolved",r.last.get("values",s.values))
-		toss.throw_dice(s.stats.rolls,vals.size(),held)
+		if before_hot and speed>0 and prefs.particles and prefs.flash:
+			var burst:=ComboFX.new()
+			layer.add_child(burst)
+			burst.start(before_hot,toss.centers,s.dice,true,speed*.73)
+		toss.throw_dice(s.stats.rolls,vals.size(),held,s.dice)
 		sounds.roll(toss.contacts,speed)
 		for i in die_nodes.size():
 			if held&(1<<i):continue
@@ -690,7 +814,7 @@ func resolve(action:String) -> void:
 				var move:=func(t:float):
 					var pos:=toss.position(i,t)
 					node.position=Vector2(pos.x,pos.y-pos.z*31.)-node.size*.5
-					node.rotation=toss.yaw[i]*.66+pow(1.-t,1.65)*toss.flights[i].spin
+					node.rotation=toss.yaw[i]*.66+toss.spin_2d(i,t)
 					node.scale=Vector2.ONE*(.74+.05*pos.z)
 				if speed>0:
 					move.call(0.)
@@ -706,6 +830,11 @@ func resolve(action:String) -> void:
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
 			if heavy:speed*=1.32
+			if r.last.preview.id==8 and prefs.speed==0:speed*=1.07
+			if prefs.particles:
+				var links:=ComboFX.new()
+				layer.add_child(links)
+				links.start(r.last.preview,toss.centers,s.dice,false,speed*.85)
 			tally15(old_bank,power,was_duel,heavy,speed)
 			bank_fx(r.last.preview,speed)
 			if was_duel and (amount>0 or r.last.attack.effect):impact8(target,r.last.preview,speed,previous_shield>0 and not r.last.attack.pierce)
@@ -753,6 +882,19 @@ func _input(event:InputEvent) -> void:
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()
+			return
+		if page in ["dice","gallery18"]:
+			var code18:int=event.keycode
+			if code18 in [KEY_LEFT,KEY_RIGHT]:dispatch("lens_die",lens_die+(1 if code18==KEY_RIGHT else -1))
+			elif code18 in [KEY_EQUAL,KEY_PLUS,KEY_MINUS,KEY_KP_ADD,KEY_KP_SUBTRACT]:dispatch("zoom18",-.1 if code18 in [KEY_MINUS,KEY_KP_SUBTRACT] else .1)
+			elif code18>=KEY_1 and code18<=KEY_6:dispatch("lens_face",code18-KEY_1)
+			elif code18==KEY_SPACE and page=="gallery18":dispatch("sample_mark")
+			elif code18==KEY_SPACE and lens_copy:dispatch("after18",not lens_after)
+			elif code18==prefs.keys.dice:back()
+			else:
+				if code18==KEY_DOWN and stack and stack.back()[0]=="round":back()
+				else:return
+			get_viewport().set_input_as_handled()
 			return
 		if rebind:
 			for k in prefs.keys:
@@ -803,6 +945,44 @@ func _input(event:InputEvent) -> void:
 		if page=="bet14" and event.keycode in [KEY_1,KEY_2]:
 			get_viewport().set_input_as_handled()
 			dispatch("gamble14",event.keycode-KEY_1)
+			return
+		if event.keycode==KEY_K and tutorial<0 and page in ["round","map","shop","arsenal19"] and (page!="round" or KEY_K not in prefs.keys.values()):
+			get_viewport().set_input_as_handled()
+			if page=="arsenal19":back()
+			else:dispatch("arsenal19")
+			return
+		if smith19() and op19 in [2,3] and event.keycode in [KEY_Q,KEY_E]:
+			get_viewport().set_input_as_handled()
+			dispatch("fi",posmod(fi+(1 if event.keycode==KEY_E else -1),6))
+			return
+		if smith19() and (event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER] or (event.keycode>=KEY_1 and event.keycode<=KEY_5)):
+			get_viewport().set_input_as_handled()
+			if event.keycode==KEY_SPACE:dispatch("preview18")
+			elif event.keycode in [KEY_ENTER,KEY_KP_ENTER]:dispatch("action",0)
+			elif event.keycode in [KEY_LEFT,KEY_RIGHT]:dispatch("option19",posmod(offer19+(1 if event.keycode==KEY_RIGHT else -1),Forge.options(s,op19).size()))
+			elif event.keycode in [KEY_UP,KEY_DOWN]:dispatch("smith19",posmod(op19+(1 if event.keycode==KEY_DOWN else -1),4))
+			else:dispatch("di",event.keycode-KEY_1)
+			return
+		if page=="map" and event.keycode==KEY_B and s.phase=="map":
+			get_viewport().set_input_as_handled()
+			dispatch("detour19")
+			return
+		if page=="room" and room_key19(event.keycode):
+			get_viewport().set_input_as_handled()
+			return
+		if page=="powers19":
+			get_viewport().set_input_as_handled()
+			var groups:=Run.Actions19.available(s)
+			if event.keycode in [KEY_LEFT,KEY_RIGHT] and groups:
+				var pos:=groups.find(focus19)+(1 if event.keycode==KEY_RIGHT else -1)
+				dispatch("family19",groups[posmod(pos,groups.size())])
+			elif event.keycode>=KEY_1 and event.keycode<=KEY_5:dispatch("target19",event.keycode-KEY_1)
+			elif event.keycode in [KEY_ENTER,KEY_KP_ENTER]:dispatch("cast19")
+			elif event.keycode==KEY_A:back()
+			return
+		if page=="round" and event.keycode==KEY_A and KEY_A not in prefs.keys.values() and tutorial<0:
+			get_viewport().set_input_as_handled()
+			dispatch("powers19")
 			return
 		if page=="room" and Run.E.special(s.free) and event.keycode in [KEY_1,KEY_2,KEY_ENTER,KEY_KP_ENTER]:
 			if event.keycode in [KEY_1,KEY_2]:
@@ -928,7 +1108,8 @@ func _input(event:InputEvent) -> void:
 		var hit:=get_viewport().gui_get_hovered_control()
 
 		if event.pressed and hit and hit.has_meta("die") and event.button_index==MOUSE_BUTTON_RIGHT:
-			go("dice")
+			get_viewport().set_input_as_handled()
+			dispatch("inspect",hit.get_meta("die"))
 			return
 		if event.button_index!=MOUSE_BUTTON_LEFT:return
 		if event.pressed and hit:

@@ -2,7 +2,8 @@ extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 const SETS=[[4,15,38],[36,37],[45,50,48],[64,79],[68,80],[67,82],[84,85],[66,86],[89,88],[90,91],
-	[94,95],[96,97],[98,99],[100,101],[102,103],[104,105],[106,107],[108,109],[110,111],[112,113]]
+	[94,95],[96,97],[98,99],[100,101],[102,103],[104,105],[106,107],[108,109],[110,111],[112,113],
+	[114,115],[116,117],[118,119],[120,121],[122,123],[124,125],[126,127],[128,129],[130,131],[132,133]]
 
 static func init(s:Dictionary)->void:
 	s.path=[0,0,0,0,0,0,0,0,0]
@@ -58,6 +59,13 @@ static func after_roll(s:Dictionary,again:bool,hot:bool)->void:
 			3:s.values[i]=raw[(i+1)%raw.size()]
 			8:d.bonus[f]+=6
 	s.frozen={}
+	# Only an opening roll can attract a die. The risk table describes rerolls.
+	if not again and s.rule!=7 and 114 in ids:
+		var anchor:=0
+		for i in free:
+			if D.family(s.dice[i].trait_id)!=2:continue
+			if not anchor:anchor=s.values[i]
+			elif D.rand(s,"items",2)==0:s.values[i]=anchor
 	if 58 in ids and not s.twins and again and not hot and free:
 		for i in raw.size():
 			if s.locked&(1<<i):

@@ -43,14 +43,14 @@ func _initialize()->void:
 	await key(KEY_J)
 	verify(ui.page=="shop","one order per shop")
 	ui.dispatch("links")
-	for i in 4:await key(KEY_RIGHT)
-	verify(ui.offset==15,"last synergy page")
+	for i in 6:await key(KEY_RIGHT)
+	verify(ui.offset==25,"last synergy page")
 	await snap("links_en")
 	ui.prefs.lang=0
 	ui.prefs.scale=1.
 	await key(KEY_LEFT)
 	await snap("links")
-	verify(ui.offset==10,"third synergy page")
+	verify(ui.offset==20,"fifth synergy page")
 	await key(KEY_ESCAPE)
 	r=game(20,"boss",[94,95,98,99,112])
 	r.roll(false,[5,5,5,5,5])

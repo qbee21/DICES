@@ -12,7 +12,8 @@ func menu() -> void:
 		var x:=127 if big or i==6 else 127+int((i-2)%2)*327
 		var y:=393+110*i if big else 632+int((i-2)/2.0)*97
 		button(t(key),x,y,631 if big or i==6 else 304,87 if big else 75,key,0,col,i!=0 or not restored.is_empty(),36 if big else 29)
-	label("D I C E S    /    0.17.0     •     A L P H A",128,964,621,46,22,LOW)
+	label("D I C E S    /    0.19.0     •     A L P H A",128,964,621,46,22,LOW)
+	button(t("gallery18"),861,944,381,72,"gallery18",22,TEAL,true,27)
 	if hall_image:button("L   ·   "+t("hall15"),1269,944,354,72,"hall",0,SUN)
 	button("RU  /  EN",1650,944,205,72,"setting","lang")
 	if error: label(t(error),94,314,704,67,23,RED)
@@ -93,10 +94,13 @@ func end_screen(data:Dictionary) -> void:
 		for f in 6: pic("d"+str(d.faces[f]),1016+70*f,559+j*65,58,58)
 		label(item("m"+str(d.trait_id)) if d.trait_id else t("plain"),1461,559+j*65,345,58,25,LOW,0)
 	if page!="record":
-		button(t("menu"),78,947,546,82,"finish")
-		button(t("dice"),669,947,529,82,"dice")
-		if s.phase=="victory": button(t("endless"),1239,947,603,82,"advance",0,MINT)
-		else: button(t("startover"),1239,947,603,82,"again",0,MINT)
+		button(t("menu"),76,947,236,82,"finish")
+		button(t("dice"),329,947,244,82,"dice")
+		if s.phase=="victory":button(t("endless"),1425,947,416,82,"advance",0,MINT)
+		else:button(t("startover"),1425,947,416,82,"again",0,MINT)
+	button(t("analysis19"),591,947,387,82,"report19")
+	var replay:=button(t("replay19"),995,947,412,82,"retry19",false,SUN)
+	if data.mode==1:tip(replay,t("daily19"))
 
 func journal() -> void:
 	header(t("journal" if tab<5 else "stats"))
@@ -139,15 +143,15 @@ func journal() -> void:
 		button("›",1116,973,145,67,"offset",offset+8,TEAL,offset+8<count,40)
 
 func settings() -> void:
-	header(t("options"))
+	header(t("options"),true,false,296)
 	button(t("tray3d")+"   /   "+t("on" if prefs.tray3d else "off"),681,41,306,64,"setting","tray3d",TEAL,true,24)
 	var themes:=button(t("look")+"   /   "+t("look"+str(prefs.look)),1004,41,575,64,"setting","look",TEAL,profile.unlocked>0)
 	if not profile.unlocked:tip(themes,t("locked"))
-	var list:=["lang","master","music","sound","speed","reduced","crt","grain","chroma","particles","flash","shake","mode","size","vsync","fps","scale","keys"]
+	var list:=["lang","master","music","sound","speed","reduced","crt","grain","chroma","particles","flash","shake","mode","size","vsync","fps","scale","keys","materials","reflections"]
 	for i in list.size():
 		var k:String=list[i]
 		var x:=82+888*(i%2)
-		var y:=156+96*int(i/2.0)
+		var y:=136+92*int(i/2.0)
 		panel(x,y,856,82,PANEL)
 		var title:String={"lang":"language","mode":"window","vsync":"VSync","crt":"CRT","fps":"FPS"}.get(k,k)
 		label(t(title),x+27,y+4,380,72,29,LOW,0)
@@ -157,6 +161,7 @@ func settings() -> void:
 			"speed": txt=t(["slow","fast","instant"][prefs.speed])
 			"mode": txt=t(["window","full","border"][prefs.mode])
 			"size": txt=["1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"][prefs.size]
+			"materials":txt=t(["low18","mid18","high18"][prefs.materials])
 			"keys": txt="›"
 			"music","master","sound","scale":
 				txt=str(roundi(prefs[k]*(100 if k=="scale" else 1)))+"%"
@@ -166,7 +171,9 @@ func settings() -> void:
 				continue
 			_:
 				if prefs[k] is bool: txt=t("on" if prefs[k] else "off")
-		button(txt,x+427,y+10,410,58,"setting",k,TEAL,true,27)
+		var soft:bool=k=="reflections" and prefs.materials==0
+		var setting_btn:=button(t("off") if soft else txt,x+427,y+10,410,58,"setting",k,TEAL,not soft,27)
+		if k=="materials" or soft:tip(setting_btn,t("mathelp18"))
 
 func controls() -> void:
 	header(t("keys"))

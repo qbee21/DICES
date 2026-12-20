@@ -10,7 +10,12 @@ const EDGE:=1.17
 const Toss=preload('res://scripts/ui/toss.gd')
 var toss:Toss
 const TOPS:=[Vector3.ZERO,Vector3.UP,Vector3.BACK,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]
-const IVORY=preload("res://assets/shaders/ivory.gdshader")
+const Art=preload("res://scripts/ui/die_art.gd")
+var quality:int=2
+var animated:bool=true
+var reflections:bool=true
+var ticking:bool=false
+var since:=0.
 const CONTACT=preload("res://assets/shaders/contact.gdshader")
 var bodies:Array[MeshInstance3D]=[]
 var shadows:Array[MeshInstance3D]=[]
@@ -37,18 +42,15 @@ func _ready()->void:
 		light.light_energy=.86 if not i else .37
 		light.light_color=Color("fff6df") if not i else Color("94e5ff")
 		add_child(light)
-	var cube:=BoxMesh.new()
-	cube.subdivide_depth=11
-	cube.subdivide_height=11
-	cube.subdivide_width=11
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(2.34,2.34)
 	for i in 5:
 		for is_body in [true,false]:
 			var node:=MeshInstance3D.new()
-			node.mesh=cube if is_body else plane
+			node.mesh=Art.shell(0,quality) if is_body else plane
+			node.visible=false
 			var mat:=ShaderMaterial.new()
-			mat.shader=IVORY if is_body else CONTACT
+			mat.shader=Art.SKIN if is_body else CONTACT
 			node.material_override=mat
 			add_child(node)
 			if is_body:bodies.append(node)
@@ -71,7 +73,18 @@ func pose(i:int,ground:Vector2,rot:Basis,lift:float)->void:
 func redraw()->void:
 	if get_viewport() is SubViewport:get_viewport().render_target_update_mode=SubViewport.UPDATE_ONCE
 
+func _process(delta:float)->void:
+	if not ticking or not idle:return
+	since+=delta
+	if since>=1./30.:
+		since=0.
+		redraw()
+
 func stop()->void:
+	ticking=false
+	_cancel()
+
+func _cancel()->void:
 	if motion and motion.is_valid():motion.kill()
 	idle=true
 
@@ -81,7 +94,7 @@ func present(values:Array,held:int,state:Dictionary,active:bool)->void:
 		bodies[i].visible=i<values.size()
 		shadows[i].visible=i<values.size()
 		if i>=values.size():continue
-		var trait_id:int=state.dice[i].trait_id
+		var die:Dictionary=state.dice[i]
 		var faces:=[1,2,3,4,5,6]
 		tops[i]=values[i]
 		if active and i<state.faces.size():
@@ -89,13 +102,8 @@ func present(values:Array,held:int,state:Dictionary,active:bool)->void:
 			for j in 6:faces[j]=D.face(state,i,j)
 			tops[i]=state.faces[i]+1
 			faces[tops[i]-1]=values[i]
-		var tint:=Color("fff1cb")
-		if trait_id:tint=tint.lerp(Color.from_hsv(fmod(trait_id*.618,1.),.63,1.),.63)
-		var mat:ShaderMaterial=bodies[i].material_override
-		mat.set_shader_parameter("faces_a",Vector3(faces[0],faces[1],faces[2]))
-		mat.set_shader_parameter("faces_b",Vector3(faces[3],faces[4],faces[5]))
-		mat.set_shader_parameter("enamel",tint)
-		mat.set_shader_parameter("ink_strength",1. if active else .48)
+		Art.decorate(bodies[i],die,faces,quality,animated,active,reflections)
+		ticking=ticking or Art.live(die,quality,animated)
 		pose(i,toss.centers[i],attitude(i,tops[i]),0.)
 		var shade:=shadows[i]
 		shade.rotation.y=toss.yaw[i]
@@ -103,7 +111,7 @@ func present(values:Array,held:int,state:Dictionary,active:bool)->void:
 	redraw()
 
 func play(values:Array,held:int,seconds:float)->void:
-	stop()
+	_cancel()
 	if seconds<=0:return
 	idle=false
 	frame(0.,values,held)
@@ -120,7 +128,7 @@ func frame(t:float,values:Array,held:int)->void:
 	redraw()
 
 func lift_die(i:int,seconds:float)->void:
-	stop()
+	_cancel()
 	if seconds<=0:return
 	idle=false
 	var travel:=func(t:float):

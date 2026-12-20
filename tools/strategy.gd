@@ -11,6 +11,10 @@ func measure(group:String,id:int)->void:
 	var counts:Dictionary=metrics[group]
 	counts[id]=counts.get(id,0)+1
 
+var powers19:=false
+var abilities19:=false
+var shop19:=false
+var material_policy:=0
 var order_trial:=false
 var secret_trial:=false
 var chapter_trial:=false
@@ -25,6 +29,7 @@ func play(number:int,style:int) -> Dictionary:
 	trial_turns=0
 	trial_offer=false
 	random.seed=number
+	var resonated:=false
 	var r:=Run.new("SIM"+str(number))
 	var s:=r.s
 	for step in 3000:
@@ -55,11 +60,22 @@ func play(number:int,style:int) -> Dictionary:
 					challenge=s.seals[s.stage].back()
 					alt=false
 				if not r.start(index,alt,challenge):return {}
+				if powers19 and (number+s.stage)%2==0 and s.phase=="round":Run.Rooms.detour19(s)
 			"round":
 				var before:int=s.banks
 				turn(r)
 				if metrics and s.banks>before:
 					metrics.banks+=1
+					if metrics.has("resonance") and r.last.preview.has("resonance"):
+						var combo:Dictionary=r.last.preview.resonance
+						var tally:Dictionary=metrics.resonance
+						tally.banks+=1
+						tally.tiers[combo.count]=tally.tiers.get(combo.count,0)+1
+						tally.families[combo.family]=tally.families.get(combo.family,0)+1
+						if not resonated:
+							resonated=true
+							tally.runs+=1
+							tally.first[s.stage]=tally.first.get(s.stage,0)+1
 					for event in r.last.preview.log:
 						if event[0].begins_with("r"):measure("activated",int(event[0].substr(1)))
 						if event[0].begins_with("y"):measure("sets",int(event[0].substr(1)))
@@ -79,7 +95,18 @@ func play(number:int,style:int) -> Dictionary:
 				if Run.E.special(s.free):
 					var pick:int=1 if mode in [0,6] else 0
 					if not Run.E.act(s,pick):Run.E.act(s,1-pick)
-				if s.free in ["arcade","casino","forge"]:Run.Rooms.act(s,0,0,0,1)
+				if powers19:
+					if s.free=="arena19" and Run.Rooms.wave19(r):continue
+					if s.free in ["forge","grandforge"]:
+						var slot:=0
+						for j in 5:
+							if not s.dice[j].trait_id:
+								slot=j
+								break
+						Run.Forge19.apply(s,1,slot,0,0)
+					else:Run.Rooms.auto19(s)
+				if shop19 and s.chips>=8 and Run.Rooms.visit19(s):continue
+				if s.free in ["arcade","casino","forge"] and not s.event.done:Run.Rooms.act(s,0,0,0,1)
 				r.advance()
 			"shop":
 				if chapter_trial and M.paths_open(s):
@@ -123,6 +150,16 @@ func turn(r:Run) -> void:
 				best=option.hit.bank
 				candidate=i
 		if candidate>=0 and (best>=s.target or s.tries==1):r.exchange(candidate)
+	if (powers19 or abilities19) and s.charge19 and (s.tries==1 or s.route.type=="boss") and r.forecast().bank<s.target:
+		var best:float=r.forecast().bank
+		var candidate:=Vector2i(-1,-1)
+		for family in Run.Actions19.available(s):
+			for i in s.values.size():
+				var opt:=r.power_preview(family,i)
+				if opt and opt.hit.bank>best:
+					best=opt.hit.bank
+					candidate=Vector2i(family,i)
+		if candidate.x>0:r.power(candidate.x,candidate.y)
 	var current:float=r.forecast().damage
 	var won:bool=P.add(current,s.bank)>=s.target
 	var threshold:float=[0.35,1.4,0.5,0.7,1.1,1.2,0.82,0.85][mode]
@@ -156,6 +193,30 @@ func turn(r:Run) -> void:
 		return
 	if not r.roll(): r.bank()
 
+# Optional study. Prefer a new slot, then minimize or maximize the number
+# of matching pairs of primary materials using only the visible kit choices.
+func choose_material(dice:Array,stock:Dictionary)->Vector2i:
+	var counts:=[0,0,0,0,0,0]
+	for die in dice:counts[Run.S.family(die.trait_id)]+=1
+	var options:Array=stock.choices if stock.kind=="kit" else [stock.id]
+	var best:=-99
+	var result:=Vector2i.ZERO
+	for slot in dice.size():
+		var old:int=dice[slot].trait_id
+		var group:=Run.S.family(old)
+		if counts[0] and group:continue
+		for option in options.size():
+			var trait_id:int=options[option]
+			if trait_id==old:continue
+			var new_group:=Run.S.family(trait_id)
+			var gained:int=counts[new_group]-int(new_group==group)
+			var lost:int=counts[group]-1 if group else 0
+			var score:=material_policy*(gained-lost)
+			if score>best:
+				best=score
+				result=Vector2i(slot,option)
+	return result
+
 func shop(r:Run) -> void:
 	var s:=r.s
 	var order: Array=range(s.goods.size())
@@ -184,7 +245,12 @@ func shop(r:Run) -> void:
 		if face<0:face=s.dice[di].faces.find(3)
 		if face<0:face=s.dice[di].faces.find(4)
 		var hand:int=2 if mode in [0,3,5] else (8 if mode==4 else s.stats.hands.find(s.stats.hands.max()))
-		M.buy(s,i,di,maxi(0,face) if g.kind=="face" else 0,1,hand)
+		var choice:=0
+		if material_policy and g.kind in ["m","kit"]:
+			var pick:=choose_material(s.dice,g)
+			di=pick.x
+			choice=pick.y
+		M.buy(s,i,di,maxi(0,face) if g.kind=="face" else 0,1,hand,choice)
 		if Run.G.evo(s,hand):r.evolve(hand,1 if mode!=6 else 2)
 	for i in range(s.uses.size()-1,-1,-1):
 		if s.uses[i][0] in [3,4,5,6]:r.use_item(i,0,1,1,2)

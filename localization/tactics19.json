@@ -1,0 +1,286 @@
+{
+ "forgeOp0": [
+  "Слияние",
+  "Fuse"
+ ],
+ "forgeOp1": [
+  "Переплавка",
+  "Recast"
+ ],
+ "forgeOp2": [
+  "Гравировка",
+  "Engrave"
+ ],
+ "forgeOp3": [
+  "Очистка",
+  "Cleanse"
+ ],
+ "forgeHelp0": [
+  "Добавьте кубику с материалом второе свойство. Группа останется прежней.",
+  "Add a secondary trait to a modified die. Its group stays the same."
+ ],
+ "forgeHelp1": [
+  "Выберите новый основной материал. Рост прежнего материала сбросится.",
+  "Choose a new primary material. Growth of the previous material resets."
+ ],
+ "forgeHelp2": [
+  "Выберите грань и новую гравировку. Старая гравировка этой грани исчезнет.",
+  "Select a face and an engraving. Replaces any engraving on that face."
+ ],
+ "forgeHelp3": [
+  "Удалите одно свойство. Перед очисткой основы снимите второе свойство.",
+  "Remove one property. Remove the secondary trait before clearing the primary."
+ ],
+ "clean190": [
+  "Второе свойство",
+  "Secondary trait"
+ ],
+ "clean191": [
+  "Гравировка",
+  "Engraving"
+ ],
+ "clean192": [
+  "Материал",
+  "Material"
+ ],
+ "one19": [
+  "Одно действие за визит",
+  "One action per visit"
+ ],
+ "confirm19": [
+  "Применить",
+  "Apply"
+ ],
+ "free19": [
+  "Бесплатно",
+  "Free"
+ ],
+ "forgeBlock19": [
+  "Для этого кубика выберите другой вариант или действие.",
+  "Pick another option or action for this die."
+ ],
+ "result19": [
+  "Результат",
+  "Result"
+ ],
+ "arsenal19": [
+  "Сборка",
+  "Build"
+ ],
+ "cast19": [
+  "Приём",
+  "Power"
+ ],
+ "power19": [
+  "Способности кубиков",
+  "Dice powers"
+ ],
+ "pay19": [
+  "Один заряд на главу. Восстанавливается после победы над боссом.",
+  "One charge per chapter. Defeat a boss to recharge."
+ ],
+ "select19": [
+  "←  →   Выберите способность     /     1–5   Выберите свободный кубик",
+  "←  →   Select power     /     1–5   Select a free die"
+ ],
+ "charge19": [
+  "Заряд",
+  "Charge"
+ ],
+ "scope19": [
+  "После применения",
+  "After use"
+ ],
+ "invalid19": [
+  "Выберите другую способность или свободный кубик. Нужна зачётная рука.",
+  "Select another power or free die. The result must score."
+ ],
+ "pname191": [
+  "Подгонка",
+  "Fine cut"
+ ],
+ "pname192": [
+  "Притяжение",
+  "Magnet"
+ ],
+ "pname193": [
+  "Преломление",
+  "Refraction"
+ ],
+ "pname194": [
+  "Импульс",
+  "Pulse"
+ ],
+ "pname195": [
+  "Сингулярность",
+  "Singularity"
+ ],
+ "power191": [
+  "Добавляет 1 к значению. Шестёрка становится единицей.",
+  "Adds 1 to the value. A six becomes a one."
+ ],
+ "power192": [
+  "Копирует самое частое число на остальных кубиках. При равенстве берёт большее.",
+  "Copies the most frequent value among the other dice. Ties use the higher value."
+ ],
+ "power193": [
+  "Переворачивает значение на противоположное. Например, 2 становится 5.",
+  "Flips the value to its opposite. For example, 2 becomes 5."
+ ],
+ "power194": [
+  "Устанавливает на свободном кубике пятёрку.",
+  "Sets a free die to five."
+ ],
+ "power195": [
+  "Сжимает значение свободного кубика до единицы.",
+  "Collapses a free die to one."
+ ],
+ "res191": [
+  "3+  За удар +1 фишка.   5  Ещё +30 очков случайной грани.",
+  "3+  Gain 1 chip on strike.   5  Also add 30 points to a random face."
+ ],
+ "res192": [
+  "3+  Пробивает 30% щита.   5  Полностью игнорирует щит.",
+  "3+  Pierce 30% of the shield.   5  Ignore the entire shield."
+ ],
+ "res193": [
+  "3+  База ×1,25.   5  База ×2.",
+  "3+  Base ×1.25.   5  Base ×2."
+ ],
+ "res194": [
+  "3+  Следующая рука после переброса получает +3 к множителю.   5  Один возврат при болте за бой.",
+  "3+  Add 3 to the next hand’s multiplier on reroll.   5  Recover one failed reroll per battle."
+ ],
+ "res195": [
+  "3+  Повтор свойства первого космического кубика.   5  Повтор всех пяти свойств.",
+  "3+  Repeat the first cosmic die’s effect.   5  Repeat all five effects."
+ ],
+ "threshold19": [
+  "До бонуса",
+  "To bonus"
+ ],
+ "match19": [
+  "Сочетание",
+  "Match"
+ ],
+ "effects19": [
+  "Свойства и связки",
+  "Traits and sets"
+ ],
+ "full19": [
+  "Полный набор",
+  "Full set"
+ ],
+ "analysis19": [
+  "Разбор забега",
+  "Run report"
+ ],
+ "top19": [
+  "Сильнейшие удары",
+  "Strongest strikes"
+ ],
+ "replay19": [
+  "Повторить ключ",
+  "Replay seed"
+ ],
+ "daily19": [
+  "Тренировка в классике. Результат дня не изменится.",
+  "Practice in Classic. Your daily result stays intact."
+ ],
+ "swap19": [
+  "Заменить текущий забег?",
+  "Replace the current run?"
+ ],
+ "nocount19": [
+  "В старых записях нет истории ударов.",
+  "Older records have no strike history."
+ ],
+ "hcount19": [
+  "Удары",
+  "Strikes"
+ ],
+ "forges19": [
+  "Кузница",
+  "Forge"
+ ],
+ "spells19": [
+  "Приёмы",
+  "Powers"
+ ],
+ "statsres19": [
+  "Удары с резонансом",
+  "Resonant strikes"
+ ],
+ "rescounts19": [
+  "В сборке",
+  "In build"
+ ],
+ "used19": [
+  "Заряд потрачен",
+  "Charge spent"
+ ],
+ "none19": [
+  "Найдите материал в магазине или кузнице.",
+  "Find materials in a shop or forge."
+ ],
+ "noattack19": [
+  "Нанесите первый удар, чтобы увидеть его здесь.",
+  "Land a strike to see it here."
+ ],
+ "powerhint19": [
+  "Меняет значение до следующего броска этого кубика. Грань и гравировка сохраняются.",
+  "Changes the value until this die rolls again. Keeps the physical face and engraving."
+ ],
+ "fusehint19": [
+  "Сначала выберите кубик с основным материалом без второго свойства.",
+  "First pick a die with a primary material and no secondary trait."
+ ],
+ "mitigated19": [
+  "Неудачный переброс вернёт эту руку. Один раз за бой.",
+  "A failed reroll restores this hand. Once per battle."
+ ],
+ "active19": [
+  "Действующие бонусы",
+  "Active bonuses"
+ ],
+ "nobonus19": [
+  "Сейчас нет активных реликвий и трофеев.",
+  "No active relics or trophies yet."
+ ],
+ "itemdetail19": [
+  "Наведите на значок, чтобы увидеть эффект.",
+  "Hover over an icon to read its effect."
+ ],
+ "sethint19": [
+  "Множитель зависит от числа кубиков одной группы в зачётной комбинации.",
+  "The multiplier depends on matching dice in the scoring hand."
+ ],
+ "nocharge19": [
+  "Вы уже применили способность в этой главе. Победите босса для перезарядки.",
+  "You already used a power this chapter. Defeat a boss to recharge."
+ ],
+ "show19": [
+  "К выбору",
+  "Select"
+ ],
+ "rollprompt19": [
+  "Сначала бросьте кубики.",
+  "Roll the dice first."
+ ],
+ "link19": [
+  "Связка",
+  "Synergy"
+ ],
+ "absorbed19": [
+  "Удар отражён",
+  "Blocked"
+ ],
+ "remove19": [
+  "Будет удалено",
+  "Will remove"
+ ],
+ "smithhelp19": [
+  "↑ ↓  Действие    /    1–5  Кубик\n← →  Вариант    /    Q, E  Грань\nПробел  Сравнить    /    Enter  Применить",
+  "↑ ↓  Action    /    1–5  Die\n← →  Choice    /    Q, E  Face\nSpace  Compare    /    Enter  Apply"
+ ]
+}

@@ -22,7 +22,7 @@ const DIM=Color("122d2b")
 const HANDS=[[1],[5],[2,2],[2,2,4,4],[3,3,3],[1,2,3,4,5],[2,2,3,3,3],[4,4,4,4],[6,6,6,6,6]]
 var words: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://localization/text.json"))
 var profile: Dictionary={"version":int(D.balance.version),"unlocked":0,"history":[],"found":[],"wins":0,"runs":0,"best":0.0}
-var prefs: Dictionary={"tray3d":true,"lang":0,"look":0,"master":80,"sound":85,"music":25,"speed":0,"reduced":false,"grain":true,"crt":true,"chroma":false,"shake":true,"particles":true,"flash":true,"mode":0,"size":0,"vsync":true,"fps":120,"scale":1.0,"keys":{"roll":KEY_SPACE,"bank":KEY_ENTER,"hot":KEY_H,"combos":KEY_C,"dice":KEY_I,"map":KEY_M}}
+var prefs: Dictionary={"materials":2,"reflections":true,"tray3d":true,"lang":0,"look":0,"master":80,"sound":85,"music":25,"speed":0,"reduced":false,"grain":true,"crt":true,"chroma":false,"shake":true,"particles":true,"flash":true,"mode":0,"size":0,"vsync":true,"fps":120,"scale":1.0,"keys":{"roll":KEY_SPACE,"bank":KEY_ENTER,"hot":KEY_H,"combos":KEY_C,"dice":KEY_I,"map":KEY_M}}
 var page:="menu"
 var stack: Array=[]
 var r: Run
@@ -242,6 +242,8 @@ func item_card(key:String,x:float,y:float,w:float,h:float,training:int=-1,banner
 func dispatch(_key:String,_arg:Variant=0) -> void: pass
 
 func inventory(y:float,x:float=470) -> void:
+	if tutorial<0 and page in ["map","shop","round"]:
+		button(t("arsenal19")+("   K" if page!="round" or KEY_K not in prefs.keys.values() else ""),x+411,y-5,237,39,"arsenal19",0,TEAL,true,22)
 	for section in 3:
 		var list:Array=[s.active,s.reserve,s.uses][section]
 		var count:int=[M.capacity(s),3,2][section]

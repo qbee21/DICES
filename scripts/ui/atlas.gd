@@ -1,5 +1,20 @@
 extends "res://scripts/ui/canvas.gd"
 
+var detour_lane19:=-1
+var detour_stage19:=-1
+
+func toggle_detour19()->void:
+	if page!="map" or s.phase!="map" or view_stage!=s.stage or not R.accessible(s,view_lane):return
+	var node:Dictionary=s.map[view_stage-1][view_lane]
+	if not node.has("detour19"):return
+	detour_lane19=-1 if detour_stage19==view_stage and detour_lane19==view_lane else view_lane
+	detour_stage19=view_stage
+	dispatch("select_node",[view_stage-1,view_lane])
+
+func apply_detour19()->void:
+	if detour_stage19==s.stage and detour_lane19==s.route.lane:Run.Rooms.detour19(s)
+	detour_lane19=-1
+
 var view_stage:=0
 var alt_stage:=-1
 var hidden_stage:=-1
@@ -138,12 +153,16 @@ func show_map()->void:
 				label(str(j+1),pt.x-68,pt.y-54,28,30,19,SUN if chosen else MINT)
 			if viable and not passed and entry.type!="cache":
 				pic(entry.room,pt.x+37,pt.y-52,33,33)
+				if entry.has("detour19"):
+					pic(entry.detour19,pt.x+37,pt.y-16,33,33)
 			if entry.has("secret") and not passed and viable:
 				pic(entry.secret,pt.x-71,pt.y+1,36,36)
 			if passed:label("✓",pt.x+33,pt.y-57,37,35,25,MINT)
 	if boss and playable:gate_choices(node)
 	if boss and not s.seals.has(view_stage):
 		label(t("sealplan17"),77,786,1207,42,22,LOW)
+	elif node.has("detour19") and not node.has("secret"):
+		label(t(node.detour19)+"   /   "+t(node.detour19+"info"),77,786,1207,42,22,SUN,1,true)
 	elif node.has("secret"):
 		label(t("seal17")+"   /   "+t(Run.Boss.HIDDEN[node.secret])+"      ·      "+t(node.secret+"hint"),77,786,1207,42,22,SUN)
 	else:label(t("path8"),77,786,1207,42,22,LOW,1,true)
@@ -197,11 +216,26 @@ func show_map()->void:
 		label(t("swap14")+"   /   R",1475,610,337,39,22,MINT,0)
 		label(t(other),1475,648,337,49,28,CREAM,0)
 		tip(swap_btn,t("rivalRule14")+"\n"+t(other+"info"))
+	elif node.has("detour19") and (playable or view_stage!=s.stage):
+		var alt:bool=playable and view_stage==detour_stage19 and view_lane==detour_lane19
+		for i in 2:
+			var room_id:String=node.detour19 if i else node.room
+			var y:=604+i*56
+			var selected:=alt==bool(i)
+			var active_color:=SUN if selected else TEAL
+			var b:=button("",1366,y,470,52,"detour19",0,active_color,playable and view_stage==s.stage and view_lane in open and not selected)
+			if selected:b.add_theme_stylebox_override("disabled",skin(INK,SUN,12,2))
+			pic(room_id,1373,y+1,50,48)
+			label(("✓   " if selected else "")+t(room_id),1438,y,316,52,24,SUN if selected else CREAM,0)
+			label("B" if not selected and view_stage==s.stage and playable else "",1760,y,64,52,23,MINT)
+			if i:tip(b,t(room_id+"info"))
+			elif Run.E.special(room_id):tip(b,t(room_id+"info"))
 	else:
-		pic(node.room,1386,618,77,77)
+		pic(s.route.room if view_stage==s.stage and not playable and s.route.lane==view_lane else node.room,1386,618,77,77)
 		label(t("paid8"),1474,612,342,39,22,LOW,0)
-		var room_label:=label((t("bonus8")+" + " if node.elite else "")+t(node.room),1474,647,342,48,26,SUN,0)
-		if Run.E.special(node.room):tip(room_label,t(node.room+"info"))
+		var active_room:String=s.route.room if view_stage==s.stage and not playable and s.route.lane==view_lane else node.room
+		var room_label:=label((t("bonus8")+" + " if node.elite else "")+t(active_room),1474,647,342,48,26,SUN,0)
+		if Run.E.special(active_room) or active_room in Run.Rooms.PLACES19:tip(room_label,t(active_room+"info"))
 	if ready:
 		button(t("challengeconflict" if conflict else ("free8" if free else "go8"))+("   ·   "+t("vault") if boss else "")+"   ›",1366,730,470,74,"node",view_lane,col,not conflict,31)
 	else:button(t("here" if playable else "return8"),1366,730,470,74,"atlas_home" if playable else "back",0,TEAL)
