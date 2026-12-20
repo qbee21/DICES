@@ -2,6 +2,7 @@ extends Node2D
 
 # Read-only choreography. Derive the action and each actor's pose from the
 # already committed attack, including spillover and healing on the same turn.
+const Finish=preload("res://scripts/ui/finish21.gd")
 const Stage=preload("res://scripts/ui/stage20.gd")
 const P=preload("res://scripts/core/numbers.gd")
 const C=preload("res://scripts/core/combat.gd")
@@ -9,6 +10,7 @@ const ICE=Color("82ebff")
 const GOLD=Color("ffcd68")
 const HEAL=Color("6af8a8")
 const ROSE=Color("ff6996")
+const VENOM=Color("cbff6a")
 const VIOLET=Color("db9aff")
 const DARK=Color("071d26")
 var actors:Array[Dictionary]=[]
@@ -33,6 +35,9 @@ var reply:Dictionary
 var art:String
 var on_contact:Callable
 var touched:=false
+var break_kind:=-1
+var slow_finish:=false
+var excess:=false
 
 func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->void:
 	heavy=large
@@ -45,19 +50,23 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 	shielded=old.block>0. and not retaliate_only
 	pierce=hit.pierce
 	var team:bool=old.hp.size()==2
+	excess=Finish.overkill(old,hit)
+	slow_finish=full and Finish.dramatic(kind,old,hit)
 	for i in old.hp.size():
 		var ally:bool=i==0 and team
-		var restore:float=hit.heal if i==1 else 0.
+		var revived:bool=hit.get("revived21",-1)==i
+		var restore:float=hit.hp[i] if revived else (hit.heal if i==1 else 0.)
 		var low:=C.minus(hit.hp[i],restore)
 		var dealt:=C.minus(old.hp[i],low)
 		var dead:bool=old.hp[i]>0. and hit.hp[i]<=0.
+		if dead and (i==picked or break_kind<0):break_kind=Finish.break_kind(kind,i,team)
 		var phase:bool=hit.second and not old.second
 		var action:=""
 		var col:=GOLD
 		if hit.hp[i]>0.:
 			if hit.effect:
 				action=hit.effect
-				col=ICE if action=="ice17" else ROSE
+				col=ICE if action=="ice17" else (VENOM if action=="poison21" else ROSE)
 			elif ally and hit.heal:
 				action="heal"
 				col=HEAL
@@ -76,11 +85,11 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 		if retaliate_only:at=2.
 		var blocked:bool=i==picked and shielded and not pierce and hit.damage<=0.
 		actors.append({"origin":pos,"dest":dest if full else pos,"size":61. if team else 69.,
-			"time":at,"alive":old.hp[i]>0.,"dead":dead,"phase":phase,"blocked":blocked,
+			"time":at,"alive":old.hp[i]>0. or revived,"dead":dead,"revived":revived,"absent":old.hp[i]<=0.,"phase":phase,"blocked":blocked,
 			"action":action,"color":col,"low":low,"restore":restore,"dealt":dealt})
 		if action:text_color=col
 	if hit.heal:text_color=HEAL
-	elif hit.effect:text_color=ICE if hit.effect=="ice17" else ROSE
+	elif hit.effect:text_color=ICE if hit.effect=="ice17" else (VENOM if hit.effect=="poison21" else ROSE)
 	elif hit.tax:text_color=GOLD
 
 func begin(sec:float)->void:
@@ -100,7 +109,7 @@ func location(a:Dictionary)->Vector2:
 	return a.origin.lerp(a.dest,zoom_for(a))
 
 func sample(v:float)->void:
-	beat=v
+	beat=Finish.clock(v) if slow_finish and particles else v
 	if beat>=.32 and not touched:
 		touched=true
 		if on_contact.is_valid():on_contact.call()
@@ -110,7 +119,7 @@ func sample(v:float)->void:
 		var point:=location(a)
 		var z:=zoom_for(a)
 		if stage:
-			stage.pose(i,point,z,v,a,heavy)
+			stage.pose(i,point,z,beat,a,heavy,particles and full,excess)
 		else:
 			var img:TextureRect=portraits[i]
 			var recoil:=sin(PI*smoothstep(0.,.32,beat-a.time))
@@ -121,6 +130,12 @@ func sample(v:float)->void:
 			img.rotation=.25*recoil-.24*counter+fall*2.7
 			img.scale=Vector2.ONE*(1.+z*(.68 if actors.size()==2 else .98))*(1.-fall*.78)
 			img.modulate.a=1.-fall
+			if a.revived:
+				var factor:=Finish.rise(beat,a.absent)
+				img.scale*=factor
+				img.modulate.a=factor
+			elif a.dead and particles and full:
+				img.modulate.a*=1.-smoothstep(.075,.19,beat-a.time)
 		meter(i,a)
 	if banner:
 		banner.modulate.a=smoothstep(.34,.55,v)
@@ -169,7 +184,9 @@ func _draw()->void:
 		for j in 24:
 			var dir:=Vector2.from_angle(j*PI/12.+beat*.51)
 			draw_line(center+dir*(radius-13.),center+dir*(radius+(5. if j%3==0 else -6.)),Color(col,.72*fade),3.,true)
-		if reply.effect:
+		if a.dead:
+			Finish.emblem(self,center,(beat-a.time)/(1.-a.time),art,excess)
+		elif reply.effect:
 			crest(center,radius,col,fade)
 		elif a.phase:
 			for j in 12:
@@ -197,6 +214,9 @@ func crest(center:Vector2,radius:float,col:Color,alpha:float)->void:
 			draw_line(p-d*43.,p+d*25.,hue,5.,true)
 			for side in [-1,1]:
 				draw_line(p-d*14.,p+axis*side*20.+d*7.,hue,4.,true)
+		elif reply.effect=="poison21":
+			draw_arc(p,10.+6.*(k%2),0.,TAU,24,hue,4.,true)
+			draw_circle(p-Vector2(3,3),3.,hue)
 		else:
 			draw_colored_polygon(PackedVector2Array([p+d*26.,p+axis*14.,p-d*21.,p-axis*14.]),hue)
 			draw_circle(p,7.,DARK)
@@ -264,12 +284,20 @@ func foreground()->void:
 					var w:=axis.orthogonal()*(9.-7.*u)
 					ink.draw_colored_polygon(PackedVector2Array([tail,mid+w,tip,mid-w]),Color(tint,.78*(1.-u)))
 					ink.draw_line(mid-axis*45.,mid+axis*45.,Color(Color.WHITE,1.-u),3.,true)
+		if a.dead and full:
+			var crack:float=a.time+.075
+			Finish.scatter(ink,pt,(beat-crack)/(1.-crack),art,excess,stage==null,actors.size()>1)
 		if beat<=.48 or a.dead:continue
 		var v:=smoothstep(.48,.88,beat)
 		var radius:=(103. if full else 56.)*v
 		if reply.block and (actors.size()==1 or i==1):
 			var col:=ICE if not reply.echo else VIOLET
 			barrier(pt+Vector2(0,40 if full else 19),radius*.86,col,f*v,0.)
+		if a.action=="interrupt21":
+			var mark:=pt+Vector2(0,-radius*.82)
+			for side in [-1,1]:
+				var arm:=Vector2(1.,side)*radius*.21
+				ink.draw_line(mark-arm,mark+arm,Color(HEAL,v*f),7.,true)
 		if a.action=="fuse":
 			for j in 6:
 				var dir:=Vector2.from_angle(j*PI/3.+beat*2.)

@@ -16,10 +16,12 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
+	for catalog in ["intents21","elites21"]:
+		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
 	test_mode=OS.has_feature("debug") and "--qa" in OS.get_cmdline_user_args()
-	Save.prefix="user://qa20_" if test_mode else "user://v20_"
+	Save.prefix="user://qa21_" if test_mode else "user://v21_"
 	profile.merge({"days":[],"ach":[]})
 	var loaded:=Save.read("profile.dat")
 	if not loaded and not test_mode:
@@ -77,7 +79,7 @@ func backdrop()->void:
 	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
-		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse"}.get(s.route.art,"fight"),"guard"]
+		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight"),"guard"]
 	elif page=="round":ids=[]
 	var chapter_index:=posmod(floori((s.get("stage",1)-1)/5.),4)
 	if page=="hall" and preview_chapter>=0:
@@ -893,6 +895,7 @@ func resolve(action:String) -> void:
 			if was_duel:
 				if prefs.speed==3:speed=1.30 if heavy else 1.06
 				elif prefs.speed==0 and (r.last.attack.effect or foe_before.hp.size()==2):speed=maxf(speed,.54)
+				speed=Clash.Finish.duration(speed,prefs.speed,foe_art,foe_before,r.last.attack,prefs.particles)
 			if prefs.particles:
 				var links:=ComboFX.new()
 				layer.add_child(links)
@@ -908,7 +911,7 @@ func resolve(action:String) -> void:
 			if tray_image:tray_image.hide()
 			var reply_time:=speed*.45
 			var answer:Dictionary=r.last.get("attack",{})
-			if live and answer and (answer.block or answer.tax or (answer.second and not foe_before.second)):
+			if live and answer and (answer.block or answer.tax or answer.effect or (answer.second and not foe_before.second)):
 				if prefs.speed==3:reply_time=.59
 				impact8(foe_before,foe_art,{},reply_time,false)
 			shatter(reply_time*.97)

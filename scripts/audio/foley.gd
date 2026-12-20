@@ -150,3 +150,54 @@ func contact(kind:int)->AudioStreamWAV:
 	clip.data=pcm
 	contact_cache[kind]=clip
 	return clip
+
+# Short filtered noise bursts at the moment of fracture. Independent of dice RNG.
+enum Break { WOOD, METAL, ICE }
+var break_cache:Dictionary={}
+
+func fracture(kind:int)->AudioStreamWAV:
+	if break_cache.has(kind):return break_cache[kind]
+	var rng_fx:=RandomNumberGenerator.new()
+	rng_fx.seed=6124+kind
+	var samples:=PackedFloat32Array()
+	samples.resize(roundi(.24*RATE))
+	var offsets:Array=[
+		[.0,.021,.036,.091,.132],
+		[.0,.013,.046,.078,.147],
+		[.0,.009,.023,.039,.065,.09,.124,.153,.178]
+	][kind]
+	for j in offsets.size():
+		var at:=roundi(float(offsets[j])*RATE)
+		var decay:=rng_fx.randf_range(.006,.018)
+		var strength:=1./(1.+.27*j)
+		var rate:=rng_fx.randf_range(.15,.23) if kind==Break.WOOD else rng_fx.randf_range(.37,.6)
+		var low:=0.
+		var body:=0.
+		var prev:=0.
+		var prev2:=0.
+		var damp:=.934 if kind==Break.METAL else .84
+		var pole:=2.*damp*cos(rng_fx.randf_range(.21,.56))
+		for i in mini(roundi(decay*5.*RATE),samples.size()-at):
+			low=lerpf(low,rng_fx.randf_range(-1.,1.),rate)
+			body=lerpf(body,low,.11)
+			var value:=low-body
+			match kind:
+				Break.WOOD:value=value*1.6+body*1.7
+				Break.ICE:value-=body*.65
+				Break.METAL:
+					var resonant:=value+pole*prev-damp*damp*prev2
+					prev2=prev
+					prev=resonant
+					value=.17*resonant+.6*value
+			samples[at+i]+=value*strength*minf(1.,i/17.)*exp(-i/(decay*RATE))
+	var pcm:=PackedByteArray()
+	pcm.resize(samples.size()*2)
+	for i in samples.size():
+		var edge:=minf(1.,(samples.size()-i-1)/180.)
+		pcm.encode_s16(i*2,roundi(tanh(samples[i])*edge*7900.))
+	var clip:=AudioStreamWAV.new()
+	clip.mix_rate=RATE
+	clip.format=AudioStreamWAV.FORMAT_16_BITS
+	clip.data=pcm
+	break_cache[kind]=clip
+	return clip

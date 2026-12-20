@@ -74,7 +74,8 @@ func play(key:String)->void:
 	else:
 		voice(load("res://assets/sfx/"+key+".wav"),foley.rng.randf_range(.92,1.08))
 
-func impact(heavy:bool,shield:bool)->void:
+func impact(heavy:bool,shield:bool,break_kind:int=-1)->void:
 	if quiet():return
 	var sound_kind:=Foley.Contact.SHIELD if shield else (Foley.Contact.HEAVY if heavy else Foley.Contact.HIT)
 	voice(foley.contact(sound_kind),1.)
+	if break_kind>=0:voice(foley.fracture(break_kind),1.)

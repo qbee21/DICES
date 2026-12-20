@@ -45,7 +45,7 @@ func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) 
 	s.stats.top19=[]
 	s.stats.forged19=0
 	s.stats.phases=0
-	s.stats.counters={"ice17":0,"hex17":0}
+	s.stats.counters={"ice17":0,"hex17":0,"poison21":0}
 	s.stats.hex_hits=0
 	s.stats.hidden={}
 	s.trail=[]
@@ -167,7 +167,7 @@ func forecast()->Dictionary:
 	return Combat.preview(s,total(),preview)
 
 func iced(i:int)->bool:
-	return s.fight.get("effect","")=="ice17" and s.fight.marked==i
+	return Combat.Intents.iced(s.fight,i)
 
 func can_exchange()->bool:
 	return choosing() and s.route.type=="boss" and s.bank<s.target and s.fight.trades<T.exchanges(s)

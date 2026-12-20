@@ -7,6 +7,8 @@ const AREA:=Vector2i(956,768)
 const Pawn=preload("res://scripts/ui/figurine.gd")
 var actors:Array[Pawn]=[]
 var source:Node3D
+const Finish=preload("res://scripts/ui/finish21.gd")
+var breaks:Dictionary={}
 
 func _ready()->void:
 	size=AREA
@@ -45,6 +47,8 @@ func take(hall:Node3D)->void:
 
 func release()->void:
 	render_target_update_mode=UPDATE_DISABLED
+	for burst in breaks.values():burst.reset()
+	breaks.clear()
 	for actor in actors:
 		actor.reparent(source,false)
 		actor.visible=true
@@ -53,10 +57,27 @@ func release()->void:
 	actors.clear()
 	source=null
 
-func pose(slot:int,point:Vector2,zoom:float,beat:float,role:Dictionary,heavy:bool)->void:
+func pose(slot:int,point:Vector2,zoom:float,beat:float,role:Dictionary,heavy:bool,split:bool=false,excess:bool=false)->void:
 	var pos:=point-CORNER-Vector2(AREA)*.5
 	var yaw:=lerpf(-.08,.24 if slot==0 else -.24,zoom)
 	var scale_factor:=lerpf(36.,role.size,zoom)
 	var orientation:=Basis.from_euler(Vector3(-.12,yaw,0)).scaled(Vector3.ONE*scale_factor)
 	var base:=Transform3D(orientation,Vector3(pos.x,-pos.y,0))
-	actors[slot].perform20(base,beat,role.time,role.action,heavy,role.dead,role.blocked,role.phase)
+	var pawn:=actors[slot]
+	if role.revived:
+		var factor:=Finish.rise(beat,role.absent)
+		pawn.visible=factor>.01
+		scale_factor*=maxf(.01,factor)
+		base.basis=Basis.from_euler(Vector3(-.12,yaw,0)).scaled(Vector3.ONE*scale_factor)
+	var crack:float=role.time+.075
+	if split and role.dead and beat>=crack:
+		if not breaks.has(slot):
+			pawn.perform20(base,crack,role.time,role.action,heavy,true,role.blocked,role.phase)
+			# Keep the fracture's gravity in table space rather than on the tumbling actor.
+			pawn.transform=base
+			var burst:=Finish.new()
+			burst.split(pawn,actors.size()>1,excess)
+			breaks[slot]=burst
+		breaks[slot].pose((beat-crack)/(1.-crack))
+		return
+	pawn.perform20(base,beat,role.time,role.action,heavy,role.dead,role.blocked,role.phase)

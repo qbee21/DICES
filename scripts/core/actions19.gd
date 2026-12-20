@@ -16,7 +16,7 @@ static func available(s:Dictionary)->Array:
 static func change(s:Dictionary,group:int,slot:int)->Dictionary:
 	if not s.charge19 or slot<0 or slot>=s.values.size() or group not in available(s):return {}
 	if (s.held|s.locked)&(1<<slot):return {}
-	if s.fight.get("effect","")=="ice17" and s.fight.marked==slot:return {}
+	if C.Intents.iced(s.fight,slot):return {}
 	var v:int=s.values[slot]
 	match group:
 		1:v=v%6+1

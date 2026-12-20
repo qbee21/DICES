@@ -4,6 +4,7 @@ const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 
 const E=preload("res://scripts/core/encounters.gd")
+const Elites21=preload("res://scripts/core/elites21.gd")
 const Rooms=preload("res://scripts/core/rooms.gd")
 
 # Each chapter fans out by half a row, then converges to a single gate.
@@ -56,6 +57,7 @@ static func extend(s: Dictionary) -> void:
 			if encounter=="boss":art="boss"+str(1+int((depth-1)/5.0)%4)
 			var node:={"type":encounter,"art":art,"kind":2 if elite else 0,"elite":elite,"lane":i,"room":room,"challenge":c,"limit":D.rand(s,"challenge",9),"shift":1+D.rand(s,"challenge",5),"victim":D.rand(s,"challenge",840),"exits":links(n,width(depth+1,s.goal),i)}
 			E.decorate(s,node,depth)
+			Elites21.decorate(s,node,depth)
 			Rooms.decorate19(node,depth,s.goal)
 			nodes.append(node)
 		s.map.append(nodes)
@@ -113,6 +115,7 @@ static func payout(s: Dictionary,node: Dictionary) -> int:
 	if node.get("rival",false):pay+=int(D.balance.rival_pay)
 	if node.challenge==3 and (s.phase=="map" or s.rule==3): pay=3
 	if node.get("elite",false):pay+=3
+	if node.get("elite",false) and node.get("affix21","")=="greed21":pay+=Elites21.GREED_REWARD
 	if s.kit==9 or s.mode==3:pay*=2
 	var result:=pay*(2 if 43 in D.relics(s) else 1)+(2 if 16 in D.relics(s) else 0)+(5 if node.kind==2 and 34 in D.relics(s) else 0)
 	return maxi(0,result-3*int(93 in D.relics(s)))

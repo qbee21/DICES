@@ -132,6 +132,9 @@ func board() -> void:
 	elif r.last.get("event")=="bank":
 		title="+"+form(r.last.score)
 		tint=MINT
+	if duel and choosing and Intent.poisoned(s.fight,p):
+		title+="   /   "+t("poisonLoss21")
+		tint=ACID21
 	var summary_line:=t("streak")+"  +"+str(s.streak)+("   ×"+form(P.power(2,s.doubles)) if s.doubles else "")+"     "+t("temp")+"  "+form(s.temp)+"     "+t("safe")+"  "+form(s.defer)
 	if duel:
 		arena(prediction)
@@ -297,8 +300,8 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 				panel(at.x+6,at.y+65,23,16,INK,Color.TRANSPARENT,4)
 				panel(at.x+15,at.y+69,5,8,SUN)
 			if held and scoring:panel(at.x-29,at.y+87,58,4,MINT)
-		if duel and s.fight.marked==i:
-			var tone:=BLUE if r.iced(i) else Color("ff91b5")
+		if duel and (s.fight.marked==i or s.fight.get("extra21",-1)==i):
+			var tone:=BLUE if r.iced(i) else (ACID21 if s.fight.effect=="poison21" else Color("ff91b5"))
 			panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
 			panel(at.x-51,y-2,102,40,INK,tone,14)
 			pic(s.fight.effect,at.x-44,y-6,46,46)

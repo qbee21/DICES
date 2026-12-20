@@ -69,5 +69,6 @@ static func slot(s:Dictionary)->int:
 	return (s.fight.turn+maxi(0,s.fight.aim-1)+s.stage)%(4 if s.rule==2 else s.dice.size())
 
 static func clear_mark(f:Dictionary)->void:
+	f.erase("extra21")
 	f.marked=-1
 	f.effect=""
