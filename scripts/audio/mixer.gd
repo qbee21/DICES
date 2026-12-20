@@ -79,3 +79,7 @@ func impact(heavy:bool,shield:bool,break_kind:int=-1)->void:
 	var sound_kind:=Foley.Contact.SHIELD if shield else (Foley.Contact.HEAVY if heavy else Foley.Contact.HIT)
 	voice(foley.contact(sound_kind),1.)
 	if break_kind>=0:voice(foley.fracture(break_kind),1.)
+
+func reveal(step:int)->AudioStreamPlayer:
+	if quiet():return null
+	return voice(foley.reveal(),[1.,1.12246,1.25992,1.49831][mini(step,3)])

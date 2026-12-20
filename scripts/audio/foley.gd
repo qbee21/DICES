@@ -201,3 +201,29 @@ func fracture(kind:int)->AudioStreamWAV:
 	clip.data=pcm
 	break_cache[kind]=clip
 	return clip
+
+# A struck low note, then a glassy fifth on the score pop.
+var chime:AudioStreamWAV
+
+func reveal()->AudioStreamWAV:
+	if chime:return chime
+	var pcm:=PackedByteArray()
+	var length:=roundi(RATE*.42)
+	pcm.resize(length*2)
+	for i in length:
+		var t:=float(i)/RATE
+		var hit:=sin(TAU*(146.*t+.94*(1.-exp(-t*48.))))*exp(-t*30.)
+		var tone:=hit*.68
+		for note in 2:
+			var age:=t-.092*note
+			if age<0.:continue
+			var phase:=TAU*age*(784. if note else 523.25)
+			var body:=sin(phase)+.29*sin(phase*2.01)+.12*sin(phase*3.97)
+			tone+=body*minf(1.,age*430.)*exp(-age*(14. if note else 22.))*.54
+		var edge:=minf(1.,(length-i-1)/320.)
+		pcm.encode_s16(i*2,roundi(tanh(tone)*edge*14300.))
+	chime=AudioStreamWAV.new()
+	chime.format=AudioStreamWAV.FORMAT_16_BITS
+	chime.mix_rate=RATE
+	chime.data=pcm
+	return chime

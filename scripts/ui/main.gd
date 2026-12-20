@@ -847,6 +847,7 @@ func resolve(action:String) -> void:
 			r=original
 			s=r.s
 		return
+	skip_reveal()
 	last_action=Time.get_ticks_msec()
 	busy=true
 	skip_animation=false
@@ -961,6 +962,9 @@ func _input(event:InputEvent) -> void:
 		return
 	if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:end_pan()
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_TAB and page=="round" and skip_reveal():
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()

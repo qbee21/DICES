@@ -1,9 +1,9 @@
 extends "res://scripts/ui/expansion.gd"
 
-func burst(center:Vector2,color:Color,n:int,seconds:float)->void:
+func burst(center:Vector2,color:Color,n:int,seconds:float,secondary:Color=CREAM)->void:
 	if not prefs.particles or prefs.reduced or seconds<=0:return
 	for i in n:
-		var dot:=panel(center.x,center.y,randf_range(5,12),randf_range(10,25),color if i%2 else CREAM,Color.TRANSPARENT,3)
+		var dot:=panel(center.x,center.y,randf_range(5,12),randf_range(10,25),color if i%2 else secondary,Color.TRANSPARENT,3)
 		dot.z_index=20
 		dot.rotation=randf_range(0,TAU)
 		var dest:=center+Vector2.from_angle(i*2.4)*randf_range(66,184)
@@ -125,16 +125,25 @@ func land(seconds:float)->void:
 		var die:TextureRect=die_nodes[i]
 		var tw:=die.create_tween()
 		tw.tween_property(die,"scale",die.scale,seconds*0.44).from(die.scale*Vector2(1.07,0.9)).set_trans(Tween.TRANS_BACK)
+	if r.last.get("event")=="rescue":return
+	var hands:=S.reveal_hands(s,r.preview)
+	if not hands:return
+	var reveal:=HandReveal.new()
+	reveal.name="HandReveal"
+	layer.add_child(reveal)
+	# Keep die numbers, lock badges and enemy marks above the outline.
+	layer.move_child(reveal,ornaments[0][0].get_index())
+	reveal.start(self,hands)
 	if r.preview.id==8 and r.preview.resolved[0]==1:
-		burst(Vector2(1130,400),SUN,46,seconds*1.7)
-		var text:=label(t("thousand").to_upper(),682,356,935,182,117,SUN)
-		text.add_theme_color_override("font_outline_color",INK)
-		text.add_theme_constant_override("outline_size",20)
-		text.pivot_offset=text.size/2
-		var tw:=text.create_tween()
-		tw.tween_property(text,"scale",Vector2.ONE,seconds*0.48).from(Vector2(.4,.4)).set_trans(Tween.TRANS_BACK)
-		tw.tween_property(text,"modulate:a",0.0,seconds)
-		tw.tween_callback(text.queue_free)
+		burst(Vector2(1130,400),HandReveal.PINK,46,reveal.seconds,HandReveal.CYAN)
+
+const HandReveal=preload("res://scripts/ui/hand_reveal.gd")
+
+func skip_reveal()->bool:
+	var reveal:=layer.get_node_or_null("HandReveal") as HandReveal
+	if not reveal or reveal.is_queued_for_deletion():return false
+	reveal.cancel()
+	return true
 
 func celebrate_link(key:String,seconds:float)->void:
 	if seconds<=0:return

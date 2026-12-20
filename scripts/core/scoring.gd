@@ -91,48 +91,83 @@ static func evaluate(s: Dictionary) -> Dictionary:
 	var reach := -1
 	var hot := false
 	for mask in range(1,1<<n):
-		var counts := [0,0,0,0,0,0,0]
-		var indices := []
-		var same := 0
-		var unique := 0
-		for i in n:
-			if mask & (1<<i):
-				var v: int = s.values[i]
-				counts[v]+=1
-				if counts[v]==1: unique+=1
-				same=maxi(same,counts[v])
-				indices.append(i)
-		var id := -1
-		match indices.size():
-			1:
-				if counts[1] and s.rule!=1: id=0
-				elif counts[5]: id=1
-			2:
-				if same==2: id=2
-			3:
-				if same==3: id=4
-			4:
-				if same==4: id=7
-				elif unique==2 and same==2: id=3
-			5:
-				if same==5: id=8
-				elif unique==2 and same==3: id=6
-				elif unique==5 and (counts[1]==0 or counts[6]==0 or s.path[5]==1): id=5
-		if id<0: continue
+		var result:=score_mask(s,ids,mask)
+		if not result:continue
 		valid |= mask
+		var id:int=result.id
+		var full:=mask==(1<<n)-1
 		if mask & ~s.locked:
-			var grade:=4 if indices.size()==n else (3 if id>=4 else maxi(0,id-1))
+			var grade:=4 if full else (3 if id>=4 else maxi(0,id-1))
 			reach=maxi(grade,reach)
-		if indices.size()==n: hot=true
-		var result := calculate(s, id, indices, counts, ids)
+		if full:hot=true
 		if result.score>best.score or (result.score==best.score and id>best.id):
 			best=result
-			best.mask=mask
 	best.resolved=s.values.duplicate()
 	best.reach=reach
 	best.valid=valid
 	best.hot=hot
 	return best
+
+static func score_mask(s:Dictionary,ids:Array,mask:int)->Dictionary:
+	var counts := [0,0,0,0,0,0,0]
+	var indices := []
+	var same := 0
+	var unique := 0
+	for i in s.values.size():
+		if mask & (1<<i):
+			var v: int = s.values[i]
+			counts[v]+=1
+			if counts[v]==1: unique+=1
+			same=maxi(same,counts[v])
+			indices.append(i)
+	var id := -1
+	match indices.size():
+		1:
+			if counts[1] and s.rule!=1: id=0
+			elif counts[5]: id=1
+		2:
+			if same==2: id=2
+		3:
+			if same==3: id=4
+		4:
+			if same==4: id=7
+			elif unique==2 and same==2: id=3
+		5:
+			if same==5: id=8
+			elif unique==2 and same==3: id=6
+			elif unique==5 and (counts[1]==0 or counts[6]==0 or s.path[5]==1): id=5
+	if id<0:return {}
+	var result:=calculate(s,id,indices,counts,ids)
+	result.mask=mask
+	return result
+
+# Reveal complete groups on the faces the player actually sees. Never reroll a
+# wildcard for a secondary hand or enumerate sub-pairs of a triple or a four.
+static func reveal_hands(s:Dictionary,best:Dictionary)->Array:
+	if best.get("id",-1)<0:return []
+	if best.id==5:return [best]
+	var state:=s.duplicate()
+	state.values=best.resolved
+	var ids:=D.relics(s)
+	var groups:={}
+	for i in state.values.size():
+		var v:int=state.values[i]
+		groups[v]=groups.get(v,0)|(1<<i)
+	var hands:=[]
+	var combined:=0
+	var masks:=groups.values()
+	for mask in masks:
+		if (mask & (mask-1))!=0:combined|=mask
+	# Two pairs and full houses also have a score as a whole. A heavily
+	# upgraded component can beat it, so always use the real winner last.
+	if groups.size()==5:combined=31
+	if combined and combined not in masks:masks.append(combined)
+	for mask in masks:
+		if mask==best.mask:continue
+		var hand:=score_mask(state,ids,mask)
+		if hand:hands.append(hand)
+	hands.append(best)
+	return hands
 
 static func combo(s: Dictionary,id: int, value: int=0) -> Array:
 	var row: Array = D.balance.combos[id]

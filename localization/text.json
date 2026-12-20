@@ -326,6 +326,8 @@
 "take2":["Выберите два предмета", "Pick two items"],
 "fused":["Ковка", "Fusion"],
 "removed":["Гравировка разбилась", "Engraving shattered"],
+"handOption":["Вариант", "Option"],
+"handWinner":["В зачёт", "Scoring"],
 "thousand":["Тысяча", "Thousand"],
 "newset":["Новый набор", "New set"],
 "follow":["Дальше", "Next"],
