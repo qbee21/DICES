@@ -741,5 +741,9 @@
 "mute18":["Без резонанса", "No resonance"],
 "rolls18":["До смены значений", "Before value changes"],
 "facestamp18":["Пример гравировки", "Sample engraving"],
-"shine18":["Нужна средняя или высокая детализация", "Requires medium or high detail"]
+"shine18":["Нужна средняя или высокая детализация", "Requires medium or high detail"],
+"hour200":["Рассвет", "Daybreak"],
+"hour201":["Час заката", "Sunset"],
+"hour202":["Янтарный сад", "Amber garden"],
+"hour203":["Звёздная ночь", "Starlight"]
 }

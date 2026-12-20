@@ -19,7 +19,7 @@ func _ready() -> void:
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
 	test_mode=OS.has_feature("debug") and "--qa" in OS.get_cmdline_user_args()
-	Save.prefix="user://qa19_" if test_mode else "user://v19_"
+	Save.prefix="user://qa20_" if test_mode else "user://v20_"
 	profile.merge({"days":[],"ach":[]})
 	var loaded:=Save.read("profile.dat")
 	if not loaded and not test_mode:
@@ -54,6 +54,7 @@ func display() -> void:
 
 const VIEWS=["hall","shelf10","trophies","round","combos"]
 var inspect_index:=0
+var preview_chapter:=-1
 var travel:=0.
 
 func backdrop()->void:
@@ -77,11 +78,16 @@ func backdrop()->void:
 	if s and s.get("fight",{}):
 		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse"}.get(s.route.art,"fight"),"guard"]
 	elif page=="round":ids=[]
+	var chapter_index:=posmod(floori((s.get("stage",1)-1)/5.),4)
+	if page=="hall" and preview_chapter>=0:
+		chapter_index=preview_chapter
+		ids=["boss"+str(chapter_index+1)]
+	hall.chapter(chapter_index)
 	if previous_page and hall.is_processing() and hall.eyes_on and hall.eyes_on!=shot and duration()>0:
 		travel=duration()*(1.08 if page=="hall" else .68)
 	hall.set_cast(ids)
 	hall.station(shot,travel,duration()>0,prefs.particles)
-	if shot=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
+	if page=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
 	hall_image=TextureRect.new()
 	hall_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hall_image.texture=hall_view.get_texture()
@@ -96,6 +102,12 @@ func backdrop()->void:
 		panel(0,0,1920,1080,Color("031616a9"),Color.TRANSPARENT,0)
 
 func hall_tour()->void:
+	panel(62,42,488,161,DIM,SUN,22,6)
+	var chapter_index:int=hall.chapter20
+	label(t("chapter")+" "+str(chapter_index+1)+"   /   "+t("hour20"+str(chapter_index)),82,53,448,53,29,CREAM)
+	for i in 4:
+		var b:=button(str(i+1),83+i*113,118,100,60,"chapter20",i,SUN if i==chapter_index else TEAL,true,29)
+		tip(b,t("hour20"+str(i))+"    ·    "+t("boss"+str(i+1)))
 	panel(180,917,1560,118,DIM,SUN,26,8)
 	var keys:=["view15","shop15","wall15","table15","left15"]
 	for i in VIEWS.size():
@@ -367,7 +379,13 @@ func setting(key:String,direction:int=1) -> void:
 func dispatch(key:String,arg:Variant=0) -> void:
 	if busy:return
 	match key:
+		"chapter20":
+			if page=="hall" and arg in range(4):
+				preview_chapter=arg
+				inspect_index=0
+				render()
 		"hall":
+			preview_chapter=-1
 			inspect_index=0
 			go("hall")
 		"view15":
@@ -904,6 +922,10 @@ func _input(event:InputEvent) -> void:
 			save_profile()
 			render()
 			get_viewport().set_input_as_handled()
+			return
+		if page=="hall" and event.keycode>=KEY_1 and event.keycode<=KEY_4:
+			get_viewport().set_input_as_handled()
+			dispatch("chapter20",event.keycode-KEY_1)
 			return
 		if page=="hall" and event.keycode in [KEY_L,KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP]:
 			get_viewport().set_input_as_handled()

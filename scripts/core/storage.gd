@@ -41,7 +41,7 @@ static func read(name: String) -> Dictionary:
 
 # Import profile metadata only. The previous run remains playable in its own version.
 static func legacy_profile(base:String="user://v")->Dictionary:
-	for version in [18,17,16,15,14,13,12,10,9,8,7]:
+	for version in [19,18,17,16,15,14,13,12,10,9,8,7]:
 		for suffix in ["",".bak"]:
 			var loaded:=read_file(base+str(version)+"_profile.dat"+suffix,version)
 			if loaded:

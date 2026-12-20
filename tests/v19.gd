@@ -108,7 +108,7 @@ func test_migration()->void:
 	var profile:={"version":18,"wins":5,"history":[{"key":"FROM18"}],"prefs":{"scale":1.1}}
 	check(store.save("profile.dat",profile) and store.save("run.dat",{"version":18,"stage":7}),"mock 18")
 	var migrated:=store.legacy_profile(base)
-	check(migrated.version==19 and migrated.history[0].key=="FROM18" and migrated.prefs.scale==1.1,"profile import")
+	check(migrated.version==int(Run.D.balance.version) and migrated.history[0].key=="FROM18" and migrated.prefs.scale==1.1,"profile import")
 	check(store.read_file(base+"18_profile.dat",18)==profile and not store.read("run.dat"),"preserve 18, no run import")
 	store.prefix="user://qa19_migration_"
 	check(store.save("profile.dat",migrated) and store.read("profile.dat")==migrated,"store 19")

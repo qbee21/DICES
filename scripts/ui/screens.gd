@@ -12,7 +12,7 @@ func menu() -> void:
 		var x:=127 if big or i==6 else 127+int((i-2)%2)*327
 		var y:=393+110*i if big else 632+int((i-2)/2.0)*97
 		button(t(key),x,y,631 if big or i==6 else 304,87 if big else 75,key,0,col,i!=0 or not restored.is_empty(),36 if big else 29)
-	label("D I C E S    /    0.19.0     •     A L P H A",128,964,621,46,22,LOW)
+	label("D I C E S    /    0.20.0     •     D E V",128,964,621,46,22,LOW)
 	button(t("gallery18"),861,944,381,72,"gallery18",22,TEAL,true,27)
 	if hall_image:button("L   ·   "+t("hall15"),1269,944,354,72,"hall",0,SUN)
 	button("RU  /  EN",1650,944,205,72,"setting","lang")

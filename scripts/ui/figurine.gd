@@ -23,6 +23,62 @@ var dying:=false
 var casting:=false
 var cold:=false
 
+# Each keeper has a different silhouette, visible even at table scale.
+func clockmaker20(coat:String,edge:String)->void:
+	wheel(Vector3(0,1.08,0),2.88,.17,DARK,FLAT,Vector3.ZERO,12)
+	wheel(Vector3(0,1.2,0),2.11,.22,COPPER,METAL)
+	piece("c12",Vector3(0,1.72,0),Vector3(2.,1.02,1.94),coat)
+	wheel(Vector3(0,2.24,0),2.23,.16,BRASS,METAL,Vector3.ZERO,12)
+	wheel(Vector3(0,1.37,0),2.05,.14,edge,LIT,Vector3.ZERO,12)
+	for i in 12:
+		var a:=i*PI/6.
+		var dir:=Vector3(sin(a),cos(a),0)
+		box(Vector3(0,1.82,1.)+dir*.56,Vector3(.17,.24,.14),COPPER,METAL,Vector3(0,0,-a))
+	wheel(Vector3(0,1.82,1.05),1.10,.14,BRASS,METAL,FRONT)
+	wheel(Vector3(0,1.82,1.14),.89,.09,DARK,FLAT,FRONT)
+	wheel(Vector3(0,1.82,1.2),.67,.08,edge,LIT,FRONT)
+	wheel(Vector3(0,1.82,1.26),.29,.08,BRASS,METAL,FRONT)
+	for side in [-1,1]:
+		var x:=float(side)
+		wheel(Vector3(x*1.12,.28,0),1.18,.36,BRASS,METAL,Vector3(0,0,PI*.5),12)
+		wheel(Vector3(x*1.32,.28,0),.78,.11,DARK,FLAT,Vector3(0,0,PI*.5),12)
+
+func merchant20(coat:String,edge:String)->void:
+	wheel(Vector3(0,1.12,0),2.73,.34,coat,FLAT,Vector3.ZERO,12)
+	for j in 3:
+		var h:=1.28+.21*j
+		wheel(Vector3(.09*j,h,0),2.47-j*.18,.28,coat if j!=1 else GREEN,FLAT,Vector3(0,0,.08*(j-1)),12)
+		wheel(Vector3(.09*j,h+.10,0),2.49-j*.18,.055,edge,METAL,Vector3(0,0,.08*(j-1)),12)
+	for j in 3:
+		var a:=.28+j*.27
+		var pen:=Vector3(-.5,1.51,.66)+Vector3(-sin(a),cos(a),0)*.62
+		box(pen,Vector3(.32,1.22-.14*j,.095),[LIGHT,GEM,BLUE][j],ROUND,Vector3(0,0,a))
+		box(pen+Vector3.BACK*.06,Vector3(.042,1.03-.14*j,.04),DARK,FLAT,Vector3(0,0,a))
+	box(Vector3(-.52,1.42,1.2),Vector3(.62,.62,.18),edge,METAL,Vector3(0,0,PI/4))
+	box(Vector3(-.52,1.42,1.32),Vector3(.4,.4,.11),GEM,LIT,Vector3(0,0,PI/4))
+	for j in 5:
+		var tx:=(j-2.)*.43
+		wheel(Vector3(tx,-.73+.16*absf(tx),1.22),.29,.08,BRASS,METAL,FRONT,10)
+
+func mirror20(coat:String,edge:String)->void:
+	for side in [-1,1]:
+		var x:=float(side)
+		for j in 3:
+			var a:=-x*(.58+j*.42)
+			var pos:=Vector3(x*(1.12+j*.12),.76-.43*j,-.58)
+			piece("p4",pos,Vector3(.56,1.73,.62),edge if j==0 else coat,METAL,Vector3(0,.78,a))
+			piece("p4",pos+Vector3.BACK*.12,Vector3(.21,1.37,.67),GEM if j==0 else edge,LIT,Vector3(0,.78,a))
+	wheel(Vector3(0,1.06,0),2.32,.24,coat,FLAT,Vector3.ZERO,8)
+	wheel(Vector3(0,1.21,0),2.38,.096,edge,METAL,Vector3.ZERO,8)
+	for j in range(-2,3):
+		var h:=1.54 if j==0 else (1.08 if abs(j)==2 else .68)
+		var rot:=Vector3(0,.785,-.19*j)
+		var pos:=Vector3(.51*j,1.13+h*.5,0)
+		piece("p4",pos,Vector3(.89,h,.99),edge if j%2==0 else coat,METAL,rot)
+		piece("p4",pos+Vector3.BACK*.15,Vector3(.32,h*.8,.92),GEM,LIT,rot)
+	box(Vector3(0,1.27,1.13),Vector3(.63,.63,.17),DARK,ROUND,Vector3(0,0,.785))
+	box(Vector3(0,1.27,1.24),Vector3(.43,.43,.09),edge,LIT,Vector3(0,0,.785))
+
 func build(id:String)->void:
 	kind=id
 	var colors:Array=PALETTES.get(id,["186061",GEM])
@@ -71,6 +127,9 @@ func build(id:String)->void:
 		box(Vector3(0,1.19,1.19),Vector3(1.09,1.09,.18),BRASS,METAL,Vector3(0,0,.785))
 		wheel(Vector3(0,1.18,1.31),.83,.18,edge,LIT,FRONT)
 		wheel(Vector3(0,1.18,1.42),.34,.12,INK,FLAT,FRONT)
+	elif id=="boss2":clockmaker20(coat,edge)
+	elif id=="boss3":merchant20(coat,edge)
+	elif id=="boss4":mirror20(coat,edge)
 	elif royal:
 		wheel(Vector3(0,1.01,0),2.25,.25,COPPER,METAL)
 		wheel(Vector3(0,1.17,0),2.28,.22,BRASS,METAL)
