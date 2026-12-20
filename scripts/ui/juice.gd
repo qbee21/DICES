@@ -29,7 +29,8 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 	if heavy and hand.id<7 and duel:caption=t("crush15")
 	var formula:=form(hand.base)+" × "+form(hand.mult)+"   ›   "+form(hand.score)
 	if power!=hand.score:formula+="   ›   "+form(power)
-	var ribbon:=panel(829,405,666,167,Color("071f20f8"),accent,21,9)
+	var closeup:bool=duel and prefs.speed in [0,3]
+	var ribbon:=panel(1157 if closeup else 829,464 if closeup else 405,666,167,Color("071f20f8"),accent,21,9)
 	ribbon.name="Tally"
 	ribbon.z_index=19
 	ribbon.pivot_offset=ribbon.size*.5
@@ -43,7 +44,7 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 	var pop:=result.create_tween().set_parallel()
 	pop.tween_property(result,"modulate:a",1.,seconds*.10).from(0.).set_delay(seconds*.26)
 	pop.tween_property(result,"scale",Vector2.ONE,seconds*.25).from(Vector2(.64,.64)).set_delay(seconds*.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if heavy and prefs.particles:
+	if heavy and prefs.particles and not closeup:
 		for side in [-1,1]:
 			var center:=Vector2(1162+side*332,488)
 			for i in 7:

@@ -146,6 +146,7 @@ func pan_to_page()->void:
 		pan.tween_property(child,"position",dest,seconds).from(dest+delta*amount)
 
 func render() -> void:
+	if stage20:stage20.release()
 	end_pan()
 	if is_instance_valid(layer):
 		remove_child(layer)
@@ -369,7 +370,7 @@ func setting(key:String,direction:int=1) -> void:
 		"materials":prefs.materials=(prefs.materials+1)%3
 		"look":prefs.look=(prefs.look+1)%(profile.unlocked+1)
 		"scale":prefs.scale=snappedf(clampf(prefs.scale+direction*0.05,0.85,1.15),0.05)
-		"speed","mode","size","lang":prefs[key]=(prefs[key]+1)%int({"speed":3,"mode":3,"size":4,"lang":2}[key])
+		"speed","mode","size","lang":prefs[key]=(prefs[key]+1)%int({"speed":4,"mode":3,"size":4,"lang":2}[key])
 		"fps":prefs.fps={60:90,90:120,120:144,144:240,240:60}[prefs.fps]
 		_:prefs[key]=not prefs[key]
 	if key in ["mode","size","vsync","fps"]:display()
@@ -759,7 +760,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if OS.has_feature("debug") and dbg:dbg.execute(self,arg)
 
 func duration() -> float:
-	return 0.0 if prefs.reduced else [0.42,0.19,0.0][prefs.speed]
+	return 0.0 if prefs.reduced else [0.42,0.19,0.0,0.42][prefs.speed]
 
 func toggle_die(i:int) -> void:
 	if tutorial>=0 and (tutorial not in [1,2] or i>1):return
@@ -795,9 +796,10 @@ func resolve(action:String) -> void:
 	var held:int=0 if action=="hot" else s.held
 	var old_bank:float=s.bank
 	var power:float=r.total() if banking else 0.
-	var target:int=s.fight.get("pick",0)
-	var previous_shield:float=s.fight.get("block",0.)
-	var was_duel:bool=banking and tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var live:bool=tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var was_duel:bool=banking and live
+	var foe_before:Dictionary=s.fight.duplicate() if live else {}
+	var foe_art:String=s.route.art if live else ""
 	var before_hot:Dictionary=r.preview if action=="hot" else {}
 	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
 	if not ok:return
@@ -844,26 +846,35 @@ func resolve(action:String) -> void:
 	else:
 		var amount:float=r.last.score
 		var trace:Array=r.last.preview.log
-		if trace or was_duel:sounds.play("relic")
+		if not was_duel and trace:sounds.play("relic")
+		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
 			if heavy:speed*=1.32
 			if r.last.preview.id==8 and prefs.speed==0:speed*=1.07
+			if was_duel:
+				if prefs.speed==3:speed=1.30 if heavy else 1.06
+				elif prefs.speed==0 and (r.last.attack.effect or foe_before.hp.size()==2):speed=maxf(speed,.54)
 			if prefs.particles:
 				var links:=ComboFX.new()
 				layer.add_child(links)
 				links.start(r.last.preview,toss.centers,s.dice,false,speed*.85)
 			tally15(old_bank,power,was_duel,heavy,speed)
 			bank_fx(r.last.preview,speed)
-			if was_duel and (amount>0 or r.last.attack.effect):impact8(target,r.last.preview,speed,previous_shield>0 and not r.last.attack.pierce)
+			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy)
 	if speed>0:
 		animation_timer=get_tree().create_timer(speed+0.02)
 		await animation_timer.timeout
 		if not is_inside_tree():return
 		if not skip_animation and r.last.get("event")=="bust":
 			if tray_image:tray_image.hide()
-			shatter(speed*0.44)
-			animation_timer=get_tree().create_timer(speed*0.45)
+			var reply_time:=speed*.45
+			var answer:Dictionary=r.last.get("attack",{})
+			if live and answer and (answer.block or answer.tax or (answer.second and not foe_before.second)):
+				if prefs.speed==3:reply_time=.59
+				impact8(foe_before,foe_art,{},reply_time,false)
+			shatter(reply_time*.97)
+			animation_timer=get_tree().create_timer(reply_time)
 			await animation_timer.timeout
 			if not is_inside_tree():return
 	animation_timer=null

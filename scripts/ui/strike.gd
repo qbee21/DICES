@@ -2,7 +2,9 @@ extends Node2D
 # A transient overlay. The attack and its reply were already resolved in DiceRun.
 enum Kind { STANDARD, FIRE, ARC, STEEL, GOLD, VOID, PRECISION, TRICK, WIND }
 const PALETTE=["ffe7a7","ff7137","67edff","a7c7f5","ffc13b","c578ff","69ffb5","ff7acc","7dbbff"]
-const SETS={"y4":Kind.WIND,"y5":Kind.ARC,"y6":Kind.GOLD,"y7":Kind.FIRE,"y8":Kind.PRECISION,"y9":Kind.TRICK,"y10":Kind.VOID,"y11":Kind.FIRE,"y12":Kind.GOLD,"y13":Kind.VOID,"y14":Kind.TRICK,"y15":Kind.ARC,"y16":Kind.WIND,"y17":Kind.TRICK,"y18":Kind.STEEL,"y19":Kind.PRECISION,"y20":Kind.GOLD}
+const SETS={"y4":Kind.WIND,"y5":Kind.ARC,"y6":Kind.GOLD,"y7":Kind.FIRE,"y8":Kind.PRECISION,"y9":Kind.TRICK,"y10":Kind.VOID,"y11":Kind.FIRE,"y12":Kind.GOLD,"y13":Kind.VOID,"y14":Kind.TRICK,"y15":Kind.ARC,"y16":Kind.WIND,"y17":Kind.TRICK,"y18":Kind.STEEL,"y19":Kind.PRECISION,"y20":Kind.GOLD,
+	"y21":Kind.VOID,"y22":Kind.GOLD,"y23":Kind.FIRE,"y24":Kind.STEEL,"y25":Kind.WIND,
+	"y26":Kind.PRECISION,"y27":Kind.ARC,"y28":Kind.VOID,"y29":Kind.STEEL,"y30":Kind.TRICK}
 const RELICS={"r64":Kind.WIND,"r78":Kind.WIND,"r79":Kind.WIND,"r80":Kind.ARC,"r82":Kind.GOLD,"r84":Kind.FIRE,"r85":Kind.FIRE,"r86":Kind.PRECISION,"r88":Kind.TRICK,"r90":Kind.VOID,"r91":Kind.VOID}
 
 var kind:=Kind.STANDARD

@@ -349,6 +349,7 @@ func roll(hot: bool=false,forced: Array=[]) -> bool:
 
 func bust() -> void:
 	s.state=State.Bust
+	var response:Dictionary={}
 	var ids:=D.relics(s)
 	var old: float=s.bank
 	var first: bool=s.busts==0
@@ -380,11 +381,13 @@ func bust() -> void:
 			s.fight.turn+=1
 			s.fight.stun=false
 			if s.route.type=="boss" and s.tries>1:Combat.prepare(s)
-		else:Combat.commit(s,Combat.preview(s,0.0,{}))
+		else:
+			response=Combat.preview(s,0.0,{})
+			Combat.commit(s,response)
 		s.tries-=1
 	elif s.bank<old:Combat.penalty(s)
 	s.shield=false
-	last={"event":"bust","risk":s.risk,"loss":old-s.bank,"values":s.values.duplicate(),"temp":s.temp}
+	last={"event":"bust","attack":response,"risk":s.risk,"loss":old-s.bank,"values":s.values.duplicate(),"temp":s.temp}
 	reset()
 	finish_attempt()
 

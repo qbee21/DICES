@@ -158,7 +158,7 @@ func settings() -> void:
 		var txt:=str(prefs[k])
 		match k:
 			"lang": txt=["Русский","English"][prefs.lang]
-			"speed": txt=t(["slow","fast","instant"][prefs.speed])
+			"speed": txt=t(["slow","fast","instant","cinema20"][prefs.speed])
 			"mode": txt=t(["window","full","border"][prefs.mode])
 			"size": txt=["1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"][prefs.size]
 			"materials":txt=t(["low18","mid18","high18"][prefs.materials])
@@ -173,6 +173,7 @@ func settings() -> void:
 				if prefs[k] is bool: txt=t("on" if prefs[k] else "off")
 		var soft:bool=k=="reflections" and prefs.materials==0
 		var setting_btn:=button(t("off") if soft else txt,x+427,y+10,410,58,"setting",k,TEAL,not soft,27)
+		if k=="speed":tip(setting_btn,t("cinemaInfo20"))
 		if k=="materials" or soft:tip(setting_btn,t("mathelp18"))
 
 func controls() -> void:

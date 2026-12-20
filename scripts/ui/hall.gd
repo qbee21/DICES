@@ -311,9 +311,6 @@ func place_cast(hostile_index:int,health:Array)->void:
 			var x:=0. if cast.size()==1 else (-1.88 if not i else 1.88)
 			trans=Transform3D(Basis(Vector3.UP,-.22-x*.14),Vector3(x,1.38,-1.44))
 		actor.neutral=trans
-		actor.dying=false
-		actor.casting=false
-		actor.cold=false
 		actor.recoil=0.
 		actor.animate(0.,moving)
 
@@ -381,13 +378,11 @@ func pause_render()->void:
 	set_process(false)
 	get_viewport().render_target_update_mode=SubViewport.UPDATE_DISABLED
 
-func punch(index:int,heavy:bool,fatal:bool,seconds:float,strength:float)->void:
-	if not moving or eyes_on!="round":return
-	if index<cast.size():cast[index].hit(1.38 if heavy else .92,fatal,seconds)
-	if heavy and strength>0.:
+func kick_camera()->void:
+	if moving and eyes_on=="round":
 		kick=.17
-		shake_power=strength
-	redraw()
+		shake_power=1.
+		redraw()
 
 func _process(dt:float)->void:
 	if not moving:return
@@ -404,7 +399,7 @@ func _process(dt:float)->void:
 		camera.h_offset=power*sin(kick*92.)
 		camera.v_offset=power*cos(kick*64.)
 	for pawn in cast:
-		if pawn.visible and pawn.alive:pawn.animate(step,true)
+		if pawn.get_parent()==self and pawn.visible and pawn.alive:pawn.animate(step,true)
 	if dust.visible:
 		for i in dust.multimesh.instance_count:
 			var pos:=Vector3(10.*sin(i*41.7)+sin(elapsed*.34+i)*.3,fmod(i*1.81+elapsed*.19,8.),4.-fmod(i*1.788,12.))

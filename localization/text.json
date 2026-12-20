@@ -745,5 +745,9 @@
 "hour200":["Рассвет", "Daybreak"],
 "hour201":["Час заката", "Sunset"],
 "hour202":["Янтарный сад", "Amber garden"],
-"hour203":["Звёздная ночь", "Starlight"]
+"hour203":["Звёздная ночь", "Starlight"],
+"cinema20":["Кинематографические", "Cinematic"],
+"cinemaInfo20":["В кинематографическом режиме бой показан крупным планом с замедлением. Tab пропускает анимацию.", "Cinematic mode slows down combat close-ups. Press Tab to skip."],
+"hitstop20":["Блок", "Blocked"],
+"spill20":["Перенос урона", "Spillover"]
 }

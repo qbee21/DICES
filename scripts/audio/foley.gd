@@ -111,3 +111,42 @@ func mix(contacts:Array[Vector4],seconds:float)->AudioStreamWAV:
 	stream.stereo=true
 	stream.data=pcm
 	return stream
+
+# Short non-tonal transients. Cache the three sounds outside the roll mixer.
+enum Contact { HIT, HEAVY, SHIELD }
+var contact_cache:Dictionary={}
+
+func contact(kind:int)->AudioStreamWAV:
+	if contact_cache.has(kind):return contact_cache[kind]
+	var random:=RandomNumberGenerator.new()
+	random.seed=8305+kind
+	var shield:=kind==Contact.SHIELD
+	var deep:=kind==Contact.HEAVY
+	var length:=roundi(RATE*(.19 if deep else .13))
+	var pcm:=PackedByteArray()
+	pcm.resize(length*2)
+	var low:=0.
+	var fast:=0.
+	var body:=0.
+	var rate:=.046 if deep else (.137 if shield else .077)
+	for i in length:
+		var t:=float(i)/RATE
+		var noise:=random.randf_range(-1.,1.)
+		low=lerpf(low,noise,rate)
+		body=lerpf(body,low,.057)
+		fast=lerpf(fast,noise,.36)
+		var pulse:=(low-body)*3.1*exp(-t*42.)
+		var air:=(fast-low)*.44*exp(-t*85.)
+		var weight:=body*(5. if deep else 2.8)*exp(-t*22.)
+		if shield:
+			var snap:=maxf(0.,1.-absf(t-.034)*56.)
+			air+=(fast-low)*snap*.57
+			pulse+=low*snap*.97
+		var edge:=minf(1.,i/22.)*minf(1.,(length-i-1)/179.)
+		pcm.encode_s16(i*2,roundi(tanh(pulse+air+weight)*edge*(11400. if deep else 9300.)))
+	var clip:=AudioStreamWAV.new()
+	clip.mix_rate=RATE
+	clip.format=AudioStreamWAV.FORMAT_16_BITS
+	clip.data=pcm
+	contact_cache[kind]=clip
+	return clip
