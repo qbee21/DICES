@@ -93,13 +93,14 @@ static func target(s: Dictionary,node: Dictionary,stage: int) -> float:
 	if s.mode==2:base=b.targets[mini(19,int((stage-1)*1.6))]
 	if s.mode==3:base*=0.58
 	if stage>20: base=P.mul(base,P.power(b.endless,stage-20))
-	var factor: float=[1.0,b.hard,b.challenge+s.diff*0.06][node.kind]
+	var level:=D.difficulty_index(s.diff)
+	var factor: float=[1.0,b.hard,b.challenge+level*0.06][node.kind]
 	if node.challenge==2: factor=b.four
 	if node.challenge==10: factor=b.short
 	if node.get("hidden",false):factor*=float(b.hidden_hp)
 	if node.get("rival",false):factor*=float(b.rival_hp)
 	if node.get("elite",false):factor*=float(b.elite)
-	return floor(P.mul(base,factor*b.difficulty[s.diff]*Scaling.at(s,stage))+0.00001)
+	return floor(P.mul(base,factor*b.difficulty[level]*Scaling.at(s,stage))+0.00001)
 
 static func victim(s: Dictionary,node: Dictionary) -> int:
 	if node.challenge!=6 or s.active.is_empty(): return 0

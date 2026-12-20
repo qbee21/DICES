@@ -111,7 +111,7 @@ static func buy_path(s:Dictionary,rid:int)->bool:
 static func shop_price(s:Dictionary,kind:String,base:int=0)->int:
 	if not base:base=int(D.balance.upgrades[kind])
 	var surcharge:=2*int(s.kit==7 and kind in ["face","m","kit","etch","body","multi","value","points"])
-	return base+int(s.diff/2.0)+surcharge
+	return base+int(D.difficulty_index(s.diff)/2.0)+surcharge
 
 # Each family offers one exact item. Inspecting the board never samples a run stream.
 const FAMILIES=[[94,95,96,97],[98,99,100,101],[102,103,104,105],[106,107,108,109],[110,111,112,113]]

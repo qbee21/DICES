@@ -71,7 +71,9 @@ func end_screen(data:Dictionary) -> void:
 	if page!="record":trophy_button(1590,42)
 	elif st.has("trophies"):
 		button(t("trophies12")+"   "+str(st.trophies.size())+"    T",619,42,246,62,"trophies",0,TEAL,true,24)
-	label(t("mode"+str(data.mode))+"   /   "+t("set"+str(data.kit))+"   /   "+t("mission")+"  "+str(st.contracts),882,42,692,63,26,SUN,2)
+	var mode_title:=t("mode"+str(data.mode))
+	if data.get("diff",0)==D.TEST_DIFFICULTY:mode_title+=" · "+t("testDifficulty")
+	label(mode_title+"   /   "+t("set"+str(data.kit))+"   /   "+t("mission")+"  "+str(st.contracts),882,42,692,63,26,SUN,2)
 	panel(75,158,871,752,DIM,TEAL)
 	var vals:=[str(data.stage),form(st.best),str(st.rolls),str(st.busts),str(st.hot),form(st.mult),str(st.earned),t("h"+str(st.hands.find(st.hands.max()))) if st.hands.max() else "—","%02d:%02d"%[int(data.elapsed/60.0),int(data.elapsed)%60],data.key]
 	for i in vals.size():
@@ -109,7 +111,7 @@ func journal() -> void:
 	var tabs:=["relics","mods","combos","challenges","difficulty","history","records"]
 	for i in tabs.size():
 		button(t(tabs[i]),70+i*256,149,239,65,"tab",i,MINT if tab==i else TEAL,true,24)
-	var count:int=[Run.Builds.LAST,25,9,10,5,profile.history.size(),0][tab]
+	var count:int=[Run.Builds.LAST,25,9,10,D.balance.difficulty.size()+1,profile.history.size(),0][tab]
 	if tab==6:
 		for i in 3:
 			panel(116+i*579,342,538,418,PANEL,TEAL)
@@ -124,10 +126,14 @@ func journal() -> void:
 		panel(x,y,872,151,PANEL,TEAL)
 		if tab==5:
 			var rec:Dictionary=profile.history[id]
-			button(t("stage")+" "+str(rec.stage)+"    /    "+rec.key+"   ›",x+22,y+21,828,104,"record",id,TEAL)
+			var prefix:=t("testDifficulty")+"   /   " if rec.get("diff",0)==D.TEST_DIFFICULTY else ""
+			button(prefix+t("stage")+" "+str(rec.stage)+"    /    "+rec.key+"   ›",x+22,y+21,828,104,"record",id,TEAL)
 		elif tab==4:
-			label(t("difficulty")+"   "+str(id+1),x+27,y+13,777,54,30,MINT,0)
-			label("×"+str(D.balance.difficulty[id])+"    "+(t("locked") if id>profile.unlocked else "✓"),x+27,y+75,782,50,26,LOW,0)
+			var test:=id==D.TEST_DIFFICULTY
+			var title:=t("testDifficulty") if test else t("difficulty")+"   "+str(id+1)
+			var status:=t("testRules") if test else (t("locked") if id>profile.unlocked else "✓")
+			label(title,x+27,y+13,777,54,30,MINT,0)
+			label("×"+str(D.balance.difficulty[D.difficulty_index(id)])+"    "+status,x+27,y+75,782,50,26,LOW,0)
 		elif tab==2:
 			for j in HANDS[id].size(): pic("d"+str(HANDS[id][j]),x+16+69*j,y+41,63,63)
 			var c:Array=D.balance.combos[id]

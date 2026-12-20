@@ -5,6 +5,12 @@ static var balance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string
 static var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://resources/items.json"))
 static var specs: Dictionary = {}
 
+# Keep the test selection distinct in saves and history. All gameplay uses
+# the same zero-based difficulty index as a regular level 4 run.
+const TEST_DIFFICULTY:=5
+static func difficulty_index(selection:int)->int:
+	return 3 if selection==TEST_DIFFICULTY else selection
+
 # The primary material sets the family. Forge effects never add a second one.
 const FAMILIES=[0,1,1,2,2,1,2,3,2,2,4,4,3,3,2,3,2,2,4,4,4,5,3,4,5,5]
 

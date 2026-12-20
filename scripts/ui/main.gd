@@ -298,7 +298,8 @@ func to_menu() -> void:
 
 func record_progress() -> void:
 	if s.debug or tutorial>=0: return
-	if s.phase=="victory" and s.mode==0: profile.unlocked=maxi(profile.unlocked,mini(4,s.diff+1))
+	if s.phase=="victory" and s.mode==0 and s.diff!=D.TEST_DIFFICULTY:
+		profile.unlocked=maxi(profile.unlocked,mini(4,s.diff+1))
 	if s.phase in ["victory","lost"]:
 		var rec:=summary(s).duplicate(true)
 		if s.get("recorded",false) and profile.history.size():
@@ -436,11 +437,13 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"continue":
 			if restored:launch(Run.new("",0,restored))
 		"start":
-			if mode==1:
-				if today() in profile.days:return
-				profile.days.append(today())
+			var run_key:=today() if mode==1 else seed_text.strip_edges()
+			if mode==1 and diff!=D.TEST_DIFFICULTY:
+				if run_key in profile.days:return
+				profile.days.append(run_key)
 				save_profile()
-			launch(Run.new(today() if mode==1 else seed_text.strip_edges(),diff,{},starter,mode))
+			# As with a daily replay, practice uses the day’s key in classic mode.
+			launch(Run.new(run_key,diff,{},starter,0 if daily_practice() else mode))
 		"mode":
 			mode=arg
 			if mode==1:
@@ -562,6 +565,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			seed_text=Crypto.new().generate_random_bytes(5).hex_encode().to_upper()
 			render()
 		"diff":
+			if not difficulty_available(arg):return
 			diff=arg
 			render()
 		"journal","stats":

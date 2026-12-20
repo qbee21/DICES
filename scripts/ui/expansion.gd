@@ -17,6 +17,12 @@ func show_special()->void:
 		"tricks":tricks()
 		"collection":collection()
 
+func daily_practice()->bool:
+	return mode==1 and diff==D.TEST_DIFFICULTY
+
+func difficulty_available(id:int)->bool:
+	return id==D.TEST_DIFFICULTY or (id>=0 and id<=profile.unlocked and (mode!=1 or id==0))
+
 func setup_run()->void:
 	header(t("new"))
 	for i in 4:
@@ -39,11 +45,15 @@ func setup_run()->void:
 	pic("set"+str(starter),1129,294,104,104)
 	label(t("set"+str(starter)),1250,297,535,65,41,SUN,0)
 	label(t("kit"+str(starter)),1250,361,527,78,23,CREAM,0,true,true)
-	label(t("rules"+str(mode)),1140,443,638,85,24,LOW,0,true,true)
-	label(t("difficulty").to_upper(),1140,536,480,39,23,MINT,0)
+	label(t("dailyPractice" if daily_practice() else "rules"+str(mode)),1140,443,638,85,24,LOW,0,true,true)
+	label(t("difficulty").to_upper(),1140,536,260,39,23,MINT,0)
+	if diff==D.TEST_DIFFICULTY:
+		label(t("testRules"),1400,536,376,39,21,SUN,2,true)
 	for i in 5:
-		var b:=button(str(i+1),1138+132*i,583,117,65,"diff",i,MINT if i==diff else TEAL,i<=profile.unlocked and mode!=1,30)
+		var b:=button(str(i+1),1138+88*i,583,76,65,"diff",i,MINT if i==diff else TEAL,difficulty_available(i),30)
 		if i>profile.unlocked:tip(b,t("locked"))
+	var test:=button(t("testDifficulty"),1578,583,198,65,"diff",D.TEST_DIFFICULTY,MINT if diff==D.TEST_DIFFICULTY else TEAL,true,26)
+	tip(test,t("testHelp"))
 	label("SEED",1137,672,520,36,23,LOW,0)
 	if mode==1:label(today(),1140,711,640,68,31,CREAM,0)
 	else:
@@ -51,7 +61,7 @@ func setup_run()->void:
 		input.placeholder_text=t("random")
 		input.text_changed.connect(func(v):seed_text=v)
 		button(t("random"),1558,716,219,63,"random",0,TEAL,true,24)
-	var allowed:bool=mode!=1 or today() not in profile.days
+	var allowed:bool=mode!=1 or daily_practice() or today() not in profile.days
 	button(t("start")+"   ›" if allowed else t("dayused"),1138,826,638,82,"start",0,MINT,allowed,34)
 	if restored:label(t("replace"),1100,960,727,61,23,SUN)
 
