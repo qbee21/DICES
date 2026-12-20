@@ -22,6 +22,7 @@ var hidden_id:=""
 var guide_id:=""
 var view_lane:=0
 const ATLAS_COLORS={"fight":MINT,"pack":BLUE,"elite":RED,"cache":SUN,"boss":Color("d4afff")}
+const AFFIX_ICONS21={"armor21":"u8","greed21":"chip","rage21":"fire14","curse21":"hex17","immortal21":"r68"}
 
 func atlas_limit()->int:
 	return s.map.size() if s.endless else s.goal
@@ -148,7 +149,13 @@ func show_map()->void:
 			if chosen:art=node.art
 			var img:=pic(art,pt.x-41,pt.y-54,82,80)
 			if not viable and not passed and not chosen:img.modulate.a=.26
-			label(t(entry.type),pt.x-69,pt.y+21,138,33,23,tint if viable or chosen else LOW)
+			var badge:String=entry.get("affix21","")
+			if badge:
+				pic(AFFIX_ICONS21[badge],pt.x-60,pt.y+19,34,34)
+				label(t(entry.type),pt.x-23,pt.y+21,86,33,23,tint if viable or chosen else LOW)
+				hit.set_meta("affix21",badge)
+				tip(hit,t(art)+"   ·   "+t(badge)+"\n"+t(badge+"info"))
+			else:label(t(entry.type),pt.x-69,pt.y+21,138,33,23,tint if viable or chosen else LOW)
 			if live and playable:
 				label(str(j+1),pt.x-68,pt.y-54,28,30,19,SUN if chosen else MINT)
 			if viable and not passed and entry.type!="cache":
@@ -156,7 +163,7 @@ func show_map()->void:
 				if entry.has("detour19"):
 					pic(entry.detour19,pt.x+37,pt.y-16,33,33)
 			if entry.has("secret") and not passed and viable:
-				pic(entry.secret,pt.x-71,pt.y+1,36,36)
+				pic(entry.secret,pt.x-71,pt.y-19 if badge else pt.y+1,36,36)
 			if passed:label("✓",pt.x+33,pt.y-57,37,35,25,MINT)
 	if boss and playable:gate_choices(node)
 	if boss and not s.seals.has(view_stage):
@@ -172,9 +179,16 @@ func show_map()->void:
 	panel(1335,141,532,690,DIM,col,28,9)
 	var state:=t("near8") if ready else (t("from8") if not playable and view_stage==s.stage and valid else (t("far8") if valid else t("blocked8")))
 	label("%02d   /   "%view_stage+state.to_upper(),1360,157,482,46,24,col)
-	pic(node.art,1512,205,177,173)
+	var affix:String=node.get("affix21","")
+	if affix:
+		pic(node.art,1357,222,127,126)
+		panel(1491,205,353,167,INK,TEAL,16)
+		pic(AFFIX_ICONS21[affix],1502,211,45,45)
+		label(t(affix),1556,214,278,39,26,SUN,0)
+		label(t(affix+"info"),1507,258,320,103,22,CREAM,0,true,true)
+	else:pic(node.art,1512,205,177,173)
 	if boss:button(t("book17")+"  D",1371,255,124,59,"book17",0,TEAL,true,22)
-	var title:=t(node.art) if node.type in ["boss","pack"] else (t("treasury") if free else (t("basic8") if node.type=="fight" else t(node.type)))
+	var title:=t(node.art) if node.type in ["boss","pack"] or node.art in Run.Combat.Intents.SOLO else (t("treasury") if free else (t("basic8") if node.type=="fight" else t(node.type)))
 	if node.elite:title=(t(node.art) if node.art in Run.E.ELITES else title)+"  ·  "+item("c"+str(node.challenge))
 	label(title,1358,378,486,55,37,CREAM)
 	label(t("peace8") if free else t("hp8")+"  "+form(R.target(s,node,view_stage))+"    /    "+t("reward")+" +"+str(R.payout(s,node)),1358,434,486,43,26,col)

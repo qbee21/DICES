@@ -21,7 +21,7 @@ static func add(a: float, b: float) -> float:
 
 static func mul(a: float, b: float) -> float:
 	if a <= 0 or b <= 0: return 0
-	if a * b < LIMIT: return a * b
+	if maxf(a,b)<LIMIT and a * b < LIMIT: return a * b
 	return from_log(exponent(a) + exponent(b))
 
 static func power(factor: float, count: int) -> float:

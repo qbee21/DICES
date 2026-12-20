@@ -1,6 +1,7 @@
 extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const M=preload("res://scripts/core/market.gd")
+const Intents=preload("res://scripts/core/intents21.gd")
 const STORIES=["spring14","press14","fire14","toll14"]
 const DEALERS=["smith14","dealer14"]
 const SECRETS=["crypt14","tower14"]
@@ -8,6 +9,7 @@ const ELITES=["warden14","moth14","lynx14"]
 const RIVALS=["raven14","glass14","hound14","shade14"]
 
 static func decorate(s:Dictionary,node:Dictionary,depth:int)->void:
+	Intents.decorate(s,node,depth)
 	var slot:=depth%5
 	if node.type=="pack":
 		if slot==2:node.room=STORIES[D.rand(s,"events",STORIES.size())]

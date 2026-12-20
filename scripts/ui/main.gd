@@ -1,4 +1,4 @@
-extends "res://scripts/ui/juice.gd"
+extends "res://scripts/ui/practice20.gd"
 
 const ComboFX=preload("res://scripts/ui/combo_fx.gd")
 const Mixer=preload("res://scripts/audio/mixer.gd")
@@ -16,10 +16,12 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
+	for catalog in ["intents21","elites21"]:
+		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
 	test_mode=OS.has_feature("debug") and "--qa" in OS.get_cmdline_user_args()
-	Save.prefix="user://qa19_" if test_mode else "user://v19_"
+	Save.prefix="user://qa21_" if test_mode else "user://v21_"
 	profile.merge({"days":[],"ach":[]})
 	var loaded:=Save.read("profile.dat")
 	if not loaded and not test_mode:
@@ -54,12 +56,14 @@ func display() -> void:
 
 const VIEWS=["hall","shelf10","trophies","round","combos"]
 var inspect_index:=0
+var preview_chapter:=-1
 var travel:=0.
 
 func backdrop()->void:
 	hall_image=null
 	travel=0.
-	if not prefs.tray3d or tutorial>=0 or (page not in Hall.STATIONS and page not in ["shop","styles","orders"]):
+	var place:="round" if page=="practice20" else page
+	if not prefs.tray3d or tutorial>=0 or (place not in Hall.STATIONS and page not in ["shop","styles","orders"]):
 		if hall:hall.pause_render()
 		pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
 		return
@@ -72,16 +76,21 @@ func backdrop()->void:
 		add_child(hall_view)
 		hall=HallScene.instantiate()
 		hall_view.add_child(hall)
-	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else page)
+	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
-		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse"}.get(s.route.art,"fight"),"guard"]
+		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight"),"guard"]
 	elif page=="round":ids=[]
+	var chapter_index:=posmod(floori((s.get("stage",1)-1)/5.),4)
+	if page=="hall" and preview_chapter>=0:
+		chapter_index=preview_chapter
+		ids=["boss"+str(chapter_index+1)]
+	hall.chapter(chapter_index)
 	if previous_page and hall.is_processing() and hall.eyes_on and hall.eyes_on!=shot and duration()>0:
 		travel=duration()*(1.08 if page=="hall" else .68)
 	hall.set_cast(ids)
 	hall.station(shot,travel,duration()>0,prefs.particles)
-	if shot=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
+	if place=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
 	hall_image=TextureRect.new()
 	hall_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hall_image.texture=hall_view.get_texture()
@@ -89,13 +98,20 @@ func backdrop()->void:
 	if page=="menu":
 		panel(65,49,759,981,Color("071f20f4"),Color("c89846"),32,13)
 		panel(76,60,737,959,Color.TRANSPARENT,TEAL,25)
-	elif page=="round":
+	elif place=="round":
 		panel(461,15,1411,146,Color("061a1bef"),TEAL,24)
 		panel(462,793,1411,250,Color("071e20df"),TEAL,24)
 	elif page!="hall":
 		panel(0,0,1920,1080,Color("031616a9"),Color.TRANSPARENT,0)
 
 func hall_tour()->void:
+	if not s:button("P   ·   "+t("drills20"),1370,57,478,76,"drills20",0,MINT)
+	panel(62,42,488,161,DIM,SUN,22,6)
+	var chapter_index:int=hall.chapter20
+	label(t("chapter")+" "+str(chapter_index+1)+"   /   "+t("hour20"+str(chapter_index)),82,53,448,53,29,CREAM)
+	for i in 4:
+		var b:=button(str(i+1),83+i*113,118,100,60,"chapter20",i,SUN if i==chapter_index else TEAL,true,29)
+		tip(b,t("hour20"+str(i))+"    ·    "+t("boss"+str(i+1)))
 	panel(180,917,1560,118,DIM,SUN,26,8)
 	var keys:=["view15","shop15","wall15","table15","left15"]
 	for i in VIEWS.size():
@@ -134,6 +150,7 @@ func pan_to_page()->void:
 		pan.tween_property(child,"position",dest,seconds).from(dest+delta*amount)
 
 func render() -> void:
+	if stage20:stage20.release()
 	end_pan()
 	if is_instance_valid(layer):
 		remove_child(layer)
@@ -156,6 +173,8 @@ func render() -> void:
 		"report19":report19(profile.history[index] if stack and stack.back()[0]=="record" else s)
 		"replace19":confirm_replay19()
 		"powers19":powers_page19()
+		"drills20":drills20()
+		"practice20":practice20()
 		"hall":hall_tour()
 		"menu": menu()
 		"new": setup_run()
@@ -238,7 +257,12 @@ func go(dest:String) -> void:
 	render()
 
 func back() -> void:
-	if rebind:
+	if page=="practice20":
+		r=null
+		s={}
+		page="drills20"
+		render()
+	elif rebind:
 		rebind=""
 		render()
 	elif tutorial>=0:
@@ -297,7 +321,7 @@ func save_profile() -> void:
 	if not Save.save("profile.dat",profile): toast(t("error"))
 
 func persist() -> void:
-	if not s or tutorial>=0 or s.debug:return
+	if not s or tutorial>=0 or s.debug or page=="practice20":return
 	var now:=Time.get_ticks_msec()
 	if last_time and not pause_at:s.elapsed+=(now-last_time)/1000.0
 	last_time=now
@@ -357,7 +381,7 @@ func setting(key:String,direction:int=1) -> void:
 		"materials":prefs.materials=(prefs.materials+1)%3
 		"look":prefs.look=(prefs.look+1)%(profile.unlocked+1)
 		"scale":prefs.scale=snappedf(clampf(prefs.scale+direction*0.05,0.85,1.15),0.05)
-		"speed","mode","size","lang":prefs[key]=(prefs[key]+1)%int({"speed":3,"mode":3,"size":4,"lang":2}[key])
+		"speed","mode","size","lang":prefs[key]=(prefs[key]+1)%int({"speed":4,"mode":3,"size":4,"lang":2}[key])
 		"fps":prefs.fps={60:90,90:120,120:144,144:240,240:60}[prefs.fps]
 		_:prefs[key]=not prefs[key]
 	if key in ["mode","size","vsync","fps"]:display()
@@ -366,8 +390,33 @@ func setting(key:String,direction:int=1) -> void:
 
 func dispatch(key:String,arg:Variant=0) -> void:
 	if busy:return
+	if page=="practice20":
+		match key:
+			"back":back();return
+			"bank":resolve("bank");return
+			"lesson20":open_lesson20(arg)
+			"tactic":
+				if not r.tactic(arg[0],arg[1]):return
+			"clue20":clue20=not clue20
+			"trade20":
+				if not r.exchange(arg):return
+			_:return
+		render()
+		return
 	match key:
+		"drills20":
+			if page in ["menu","hall"] and not s:go("drills20")
+		"lesson20":
+			if page=="drills20":
+				open_lesson20(arg)
+				render()
+		"chapter20":
+			if page=="hall" and arg in range(4):
+				preview_chapter=arg
+				inspect_index=0
+				render()
 		"hall":
+			preview_chapter=-1
 			inspect_index=0
 			go("hall")
 		"view15":
@@ -741,7 +790,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if OS.has_feature("debug") and dbg:dbg.execute(self,arg)
 
 func duration() -> float:
-	return 0.0 if prefs.reduced else [0.42,0.19,0.0][prefs.speed]
+	return 0.0 if prefs.reduced else [0.42,0.19,0.0,0.42][prefs.speed]
 
 func toggle_die(i:int) -> void:
 	if tutorial>=0 and (tutorial not in [1,2] or i>1):return
@@ -768,7 +817,8 @@ func animate_bag(kind:String) -> void:
 	tw.tween_callback(node.queue_free)
 
 func resolve(action:String) -> void:
-	if page!="round" or Time.get_ticks_msec()-last_action<125:return
+	var practice:=page=="practice20" and action=="bank"
+	if (page!="round" and not practice) or Time.get_ticks_msec()-last_action<125:return
 	var forced: Array=[]
 	if tutorial>=0:
 		if action!={0:"roll",2:"roll",3:"hot",4:"bank"}.get(tutorial,""):return
@@ -777,18 +827,28 @@ func resolve(action:String) -> void:
 	var held:int=0 if action=="hot" else s.held
 	var old_bank:float=s.bank
 	var power:float=r.total() if banking else 0.
-	var target:int=s.fight.get("pick",0)
-	var previous_shield:float=s.fight.get("block",0.)
-	var was_duel:bool=banking and tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var live:bool=tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var was_duel:bool=banking and live
+	var foe_before:Dictionary=s.fight.duplicate() if live else {}
+	var foe_art:String=s.route.art if live else ""
 	var before_hot:Dictionary=r.preview if action=="hot" else {}
+	# Keep the selected hand intact so the player can compare different tactics.
+	var original:Run=r if practice else null
+	if practice:
+		r=Run.new("",0,s.duplicate(true))
+		s=r.s
 	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
-	if not ok:return
+	if not ok:
+		if practice:
+			r=original
+			s=r.s
+		return
 	last_action=Time.get_ticks_msec()
 	busy=true
 	skip_animation=false
 	shelf_pending=false
 	hide_tip()
-	persist()
+	if not practice:persist()
 	if tutorial>=0:tutorial+=1
 	var speed:=duration()
 	if not banking:
@@ -826,31 +886,49 @@ func resolve(action:String) -> void:
 	else:
 		var amount:float=r.last.score
 		var trace:Array=r.last.preview.log
-		if trace or was_duel:sounds.play("relic")
+		if not was_duel and trace:sounds.play("relic")
+		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
 			if heavy:speed*=1.32
 			if r.last.preview.id==8 and prefs.speed==0:speed*=1.07
+			if was_duel:
+				if prefs.speed==3:speed=1.30 if heavy else 1.06
+				elif prefs.speed==0 and (r.last.attack.effect or foe_before.hp.size()==2):speed=maxf(speed,.54)
+				speed=Clash.Finish.duration(speed,prefs.speed,foe_art,foe_before,r.last.attack,prefs.particles)
 			if prefs.particles:
 				var links:=ComboFX.new()
 				layer.add_child(links)
 				links.start(r.last.preview,toss.centers,s.dice,false,speed*.85)
 			tally15(old_bank,power,was_duel,heavy,speed)
 			bank_fx(r.last.preview,speed)
-			if was_duel and (amount>0 or r.last.attack.effect):impact8(target,r.last.preview,speed,previous_shield>0 and not r.last.attack.pierce)
+			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy)
 	if speed>0:
 		animation_timer=get_tree().create_timer(speed+0.02)
 		await animation_timer.timeout
 		if not is_inside_tree():return
 		if not skip_animation and r.last.get("event")=="bust":
 			if tray_image:tray_image.hide()
-			shatter(speed*0.44)
-			animation_timer=get_tree().create_timer(speed*0.45)
+			var reply_time:=speed*.45
+			var answer:Dictionary=r.last.get("attack",{})
+			if live and answer and (answer.block or answer.tax or answer.effect or (answer.second and not foe_before.second)):
+				if prefs.speed==3:reply_time=.59
+				impact8(foe_before,foe_art,{},reply_time,false)
+			shatter(reply_time*.97)
+			animation_timer=get_tree().create_timer(reply_time)
 			await animation_timer.timeout
 			if not is_inside_tree():return
 	animation_timer=null
 	if skip_animation:speed=0.
 	busy=false
+	if practice:
+		last20=r.last.attack
+		r=original
+		s=r.s
+		if Drills.solved(s.route.art,last20):completed20[lesson20]=true
+		shelf_pending=false
+		render()
+		return
 	page=s.phase
 	if shelf_pending and page=="round" and tutorial<0:
 		go("shelf10")
@@ -883,6 +961,13 @@ func _input(event:InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			back()
 			return
+		if page in ["practice20","drills20"]:
+			if practice_key20(event.keycode):get_viewport().set_input_as_handled()
+			return
+		if page in ["menu","hall"] and not s and event.keycode==KEY_P:
+			get_viewport().set_input_as_handled()
+			dispatch("drills20")
+			return
 		if page in ["dice","gallery18"]:
 			var code18:int=event.keycode
 			if code18 in [KEY_LEFT,KEY_RIGHT]:dispatch("lens_die",lens_die+(1 if code18==KEY_RIGHT else -1))
@@ -904,6 +989,10 @@ func _input(event:InputEvent) -> void:
 			save_profile()
 			render()
 			get_viewport().set_input_as_handled()
+			return
+		if page=="hall" and event.keycode>=KEY_1 and event.keycode<=KEY_4:
+			get_viewport().set_input_as_handled()
+			dispatch("chapter20",event.keycode-KEY_1)
 			return
 		if page=="hall" and event.keycode in [KEY_L,KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP]:
 			get_viewport().set_input_as_handled()

@@ -1,4 +1,4 @@
-extends "res://scripts/ui/atlas.gd"
+extends "res://scripts/ui/threats21.gd"
 
 var portraits:Array=[]
 var health_bars:Array=[]
@@ -36,14 +36,15 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	panel(x+142,260,261,13,INK)
 	var bar:=panel(x+142,260,261*current,13,SUN)
 	bar.visible=current>0.
-	health_bars.append([reading,bar,limit])
-	if after:panel(x+142,260,261*after,13,RED)
+	var predicted:=panel(x+142,260,261*after,13,RED) if after else null
+	health_bars.append([reading,bar,limit,current,predicted])
 	var hint:=t("hp8")
 	if f.hp.size()==2:
 		if id==1:hint=t("weak8") if f.turn==0 else t("shield8")
+		elif asset=="necro21":hint=t("revive21") if not f.get("raised21",false) else t("hp8")
 		elif asset=="medic":hint=t("healing9")+"  +"+form(hit.heal)
 		elif asset=="fuse":hint=t("charge9" if f.turn%2==0 else "armed9")
-		else:hint=t("thief")+" −2"
+		else:hint=t("thief")+" −"+str(Intent.theft(s))
 	elif s.route.elite:hint=t(asset+"hint") if asset in Run.E.ELITES else t("elite")
 	elif s.route.type=="boss":
 		hint=t(asset+"hint") if asset in Run.Boss.HIDDEN.values() else (t("boss1stop") if asset=="boss1" else t("boss"))
@@ -56,9 +57,11 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 				if s.tries>1:hint=t("clockOK12") if hit.timed and hit.block else t("clock12")%f.aim
 			"boss3":hint=t("bounty12")+"   "+t("h"+str(Run.Combat.order_hand(s)))+"  +2"
 			"boss4":
-				if f.reflected:hint=t("mirrorDone12")
+				if f.last_hand>=0 and s.tries>1:hint=t("copyGoal21")+"  ·  "+t("h"+str(f.last_hand))
+				elif f.reflected:hint=t("mirrorDone12")
 				elif s.tries>1 and not hit.plan.rank:hint=t("noMirror12")
 				elif s.tries>1:hint=t("mirrorHit12")%form(hit.echo) if hit.echo else t("mirror12")%form(floor(P.mul(s.target,D.balance.echo_cap)))
+	elif asset in Intent.SOLO:hint=t(hit.get("intent21","hp8"))
 	elif f.turn==0:hint=t("fight")
 	if hit.repeated:hint=t("repeat14")
 	if hp==0.0:hint="✓"
@@ -68,6 +71,7 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	var color:=MINT if hit.bounty or hit.timed else (SUN if hit.echo else BLUE if s.route.type=="boss" else LOW)
 	var intent_text:=label(hint,x+141,279,267,39,22,color,0,true)
 	if s.route.type=="boss":tip(intent_text,t("clockHelp12" if asset=="boss2" else asset+"info"))
+	emblem21(id,x,hit)
 
 func boss_badge(hit:Dictionary)->void:
 	var art:String=s.route.art
@@ -87,7 +91,7 @@ func boss_badge(hit:Dictionary)->void:
 func marks17(hit:Dictionary)->String:
 	var text:=""
 	if hit.cursed:text+="   /   "+t("hexhit17")
-	if hit.effect:text+="   /   "+t(hit.effect)+" №"+str(hit.marked+1)
+	if hit.effect:text+="   /   "+t(hit.effect)+marks21(hit)
 	return text
 
 func arena(hit:Dictionary)->void:
@@ -96,9 +100,9 @@ func arena(hit:Dictionary)->void:
 	var f:Dictionary=s.fight
 	var mode8:String=s.route.type
 	var name8:=t(s.route.art)
-	if mode8=="fight":name8=t("foe8")
+	if s.route.art=="fight":name8=t("foe8")
 	if mode8=="pack":
-		var ally:String={"medics":"medic","sappers":"fuse"}.get(s.route.art,"fight")
+		var ally:String={"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight")
 		enemy8(0,484,ally,t("thief" if ally=="fight" else ally),hit)
 		enemy8(1,930,"guard",t("guard"),hit)
 	else:enemy8(0,484,s.route.art,name8,hit)
@@ -110,7 +114,10 @@ func arena(hit:Dictionary)->void:
 	if hit.tax or hit.block or hit.heal:msg=t("reply8")+"   "+msg
 	if hit.hp.max()<=0:msg=t("fatal8")
 	if hit.loss>0 and not hit.cursed:msg=t("curse8")+" −"+form(hit.loss)+"   /   "+msg
-	if hit.effect:msg+="   /   "+t(hit.effect)+" №"+str(hit.marked+1)
+	if hit.effect:msg+="   /   "+t(hit.effect)+marks21(hit)
+	if hit.get("interrupt21",false):msg=t("interrupt21")+("   ·   "+msg if hit.block or hit.effect else "")
+	if hit.has("copy21"):msg=t("copy21")+"   ·   "+msg
+	if hit.has("revived21"):msg=t("raised21")+"   +"+form(hit.hp[hit.revived21])
 	if Run.Combat.final_duel(s):
 		wager_panel(hit)
 	elif mode8=="boss":
@@ -137,7 +144,9 @@ func arena(hit:Dictionary)->void:
 		if hit.effect:tip(reply,t(s.route.art+"stop")+"  "+t(hit.effect+"info"))
 	elif mode8=="pack":
 		panel(1372,167,472,163,DIM,TEAL)
-		var advice:=t("packhint")
+		var advice:=t("snatchGoal21")%Intent.theft(s)
+		if s.route.art=="necro21":advice=t("necroGoal21")
+		if not f.hp[0] or f.get("raised21",false):advice=t("guardOnly21")
 		if s.route.art=="medics":advice=t("medicshint")%form(floor(P.mul(s.target,D.balance.heal_rate)))
 		if s.route.art=="sappers":advice=t("sappershint")%form(floor(P.mul(s.target,D.balance.bomb_rate)))
 		label(advice,1390,175,436,86,24,LOW,0,true,true)
@@ -146,8 +155,17 @@ func arena(hit:Dictionary)->void:
 		panel(930,167,914,163,DIM,TEAL)
 		var secret:String=s.route.get("secret","")
 		var w:=559 if secret else 870
-		label(t(s.route.art+"info" if s.route.art in Run.E.ELITES else mode8+"info"),951,181,w,79,26,LOW,0,true,true)
-		label(msg,951,264,w,48,29,SUN,0)
+		if mode8=="fight":solo21(hit,w)
+		else:
+			var affix:String=s.route.get("affix21","")
+			var rule:=t(s.route.art+"info" if s.route.art in Run.E.ELITES else mode8+"info")
+			if affix:
+				var title:=label(t(affix)+"    ·    "+msg,951,173,w,46,26,SUN,0)
+				tip(title,t(affix+"info"))
+				label(rule+"  "+t(affix+"info"),951,220,w,100,23,CREAM,0,true,true)
+			else:
+				label(rule,951,181,w,79,26,LOW,0,true,true)
+				label(msg,951,264,w,48,29,SUN,0)
 		if secret:
 			var ready:=Run.E.unlocked(s)
 			var mark:=MINT if ready else (RED if secret=="crypt14" else SUN)
@@ -185,64 +203,106 @@ func wager_panel(hit:Dictionary)->void:
 
 const Reply=preload("res://scripts/ui/reply.gd")
 const Strike=preload("res://scripts/ui/strike.gd")
+const Clash=preload("res://scripts/ui/clash20.gd")
+const Stage20=preload("res://scripts/ui/stage20.gd")
+var stage20:Stage20
 
-func impact8(id:int,p:Dictionary,seconds:float,shield_broken:bool)->void:
-	if id>=portraits.size() or not is_instance_valid(portraits[id]):return
-	var enemy:TextureRect=portraits[id]
-	var anchor:=enemy.position+enemy.size*0.5
-	var style:=1 if p.id>=4 else 0
+func response20(fx:Clash)->String:
+	var hit:=fx.reply
+	var parts:=PackedStringArray()
+	if hit.hp.max()<=0:
+		if fx.excess:return t("excess21")
+		return t("ko21" if fx.art in Run.Boss.MOVES else "fatal8")
+	if hit.has("revived21"):return t("raised21")+"   +"+form(hit.hp[hit.revived21])
+	if hit.get("interrupt21",false):parts.append(t("interrupt21"))
+	if hit.has("copy21"):parts.append(t("copy21"))
+	if fx.actors[fx.picked].blocked:parts.append(t("hitstop20"))
+	elif fx.shielded and hit.pierce:parts.append(t("break8"))
+	if fx.actors.size()==2 and fx.actors[1-fx.picked].dealt:parts.append(t("spill20"))
+	if fx.actors[fx.picked].phase:parts.append(t("phase17")+" II")
+	if hit.heal:parts.append(t("healing9")+" +"+form(hit.heal))
+	if hit.effect:parts.append(t(hit.effect)+marks21(hit))
+	if hit.tax:parts.append("−"+str(hit.tax)+" "+t("steal8"))
+	if hit.block:parts.append(t("shield8")+" +"+form(hit.block))
+	if parts.is_empty() and hit.bounty:return "+"+str(hit.bounty)+" "+t("chips")
+	return "   ·   ".join(parts)
+
+func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->void:
+	if portraits.is_empty() or old.hp.size()!=portraits.size():return
 	var hit:Dictionary=r.last.attack
-	var fatal:bool=hit.hp[id]<=0
-	var ice:bool=hit.effect=="ice17" or (fatal and s.route.art in ["boss1","boss2","glass14","hound14","winter17","warden14","pack","medics","sappers"])
-	if hall_image and id<hall.cast.size():
-		hall.cast[id].casting=not hit.effect.is_empty()
-		hall.cast[id].cold=ice
-	if prefs.particles and (fatal or hit.effect):
-		var reply:=Reply.new()
-		layer.add_child(reply)
-		reply.start(anchor,anchor if fatal else die_nodes[hit.marked].position+die_nodes[hit.marked].size*.5,ice,fatal,seconds)
-	if prefs.particles and hit.damage>0:
+	var fx:=Clash.new()
+	fx.name="Clash"
+	fx.z_index=13
+	layer.add_child(fx)
+	fx.plan(old,hit,art,heavy,prefs.speed in [0,3] and not p.is_empty())
+	choreograph21(fx,hit)
+	fx.bars=health_bars
+	fx.portraits=portraits
+	fx.particles=prefs.particles
+	fx.flash=prefs.flash
+	if hall_image and hall.cast.size()==portraits.size():
+		if not stage20:
+			stage20=Stage20.new()
+			add_child(stage20)
+		stage20.take(hall)
+		fx.stage=stage20
+		if fx.full:
+			for i in portraits.size():
+				var icon:TextureRect=portraits[i]
+				panel(icon.position.x,icon.position.y,125,133,INK,TEAL,14).z_index=1
+				icon.z_index=2
+				icon.visible=true
+				icon.modulate=Color(.76,.83,.85,1.) if old.hp[i]>0 else Color(.3,.3,.3,1.)
+		var front:=TextureRect.new()
+		front.texture=stage20.get_texture()
+		put(front,Stage20.CORNER.x,Stage20.CORNER.y,Stage20.AREA.x,Stage20.AREA.y)
+		front.z_index=18
+	var focus:Vector2=fx.actors[old.pick].dest
+	if fx.retaliate_only:
+		fx.begin(seconds)
+		return
+	if prefs.particles:
 		var strike:=Strike.new()
 		layer.add_child(strike)
-		strike.start(s.dice,die_nodes,p,anchor,seconds,shield_broken,prefs.flash)
-		match strike.kind:
-			Strike.Kind.FIRE:style=1
-			Strike.Kind.ARC:style=0
-			Strike.Kind.STEEL:style=2
-	var display:Label=health_bars[id][0]
-	var bar:Panel=health_bars[id][1]
-	var limit:float=health_bars[id][2]
-	var hp:float=r.last.attack.hp[id]
-	var final_reading:=form(hp)+"  /  "+form(limit)
-	var ratio:=clampf(pow(10,P.exponent(hp)-P.exponent(limit)),0,1) if hp else 0.
-	var drain:=bar.create_tween()
-	drain.tween_interval(seconds*.32)
-	drain.tween_callback(func():
-		display.text=final_reading
-		display.add_theme_font_size_override("font_size",fit(HEAD,final_reading,24,263))
-	)
-	drain.tween_property(bar,"size:x",ratio*261.,seconds*.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var tw:=enemy.create_tween()
-	tw.tween_interval(seconds*.32)
-	if hall_image:
-		var heavy:bool=p.id>=7 or r.last.score>=P.mul(.5,s.target)
-		tw.tween_callback(hall.punch.bind(id,heavy,r.last.attack.hp[id]<=0,seconds*.64,1. if prefs.shake else 0.))
-	tw.tween_property(enemy,"rotation",-.22,seconds*.13)
-	tw.parallel().tween_property(enemy,"scale",Vector2(1.2,.82),seconds*.13)
-	if fatal:
-		tw.tween_property(enemy,"rotation",-.9 if ice else 3.8,seconds*.48)
-		tw.parallel().tween_property(enemy,"scale",Vector2(.23,.23),seconds*.48)
-		tw.parallel().tween_property(enemy,"modulate:a",0.,seconds*.48)
-	elif hit.effect:
-		tw.tween_property(enemy,"position",enemy.position+Vector2(24,16),seconds*.16)
-		tw.parallel().tween_property(enemy,"rotation",.21,seconds*.16)
-		tw.tween_property(enemy,"position",enemy.position,seconds*.31)
-		tw.parallel().tween_property(enemy,"rotation",0.,seconds*.31)
-		tw.parallel().tween_property(enemy,"scale",Vector2.ONE,seconds*.31)
-	else:
-		tw.tween_property(enemy,"rotation",0.0,seconds*.45)
-		tw.parallel().tween_property(enemy,"scale",Vector2.ONE,seconds*.45)
-	if not prefs.particles or not prefs.flash:return
+		strike.start(s.dice,die_nodes,p,focus,seconds,fx.shielded and not hit.pierce and hit.damage>0,prefs.flash)
+		fx.tint=Color("87eaff") if fx.actors[old.pick].blocked else strike.hue
+		for a in fx.actors:
+			if a.dead and fx.full:continue
+			if not a.dead and (not hit.effect or not a.alive):continue
+			var ice:bool=hit.effect=="ice17" or (a.dead and art in ["boss1","boss2","glass14","hound14","winter17","warden14","pack","medics","sappers"])
+			var counter:=Reply.new()
+			layer.add_child(counter)
+			var end:Vector2=a.dest if a.dead else die_nodes[hit.marked].position+die_nodes[hit.marked].size*.5
+			var source:Vector2=a.dest
+			if not a.dead and fx.full:
+				source+=Vector2(70,-68)
+				if Rect2(1096,404,786,355).has_point(end):
+					var ribbon:=layer.get_node("Tally") as Panel
+					var fade:=ribbon.create_tween()
+					fade.tween_interval(seconds*.64)
+					fade.tween_property(ribbon,"modulate:a",.09,seconds*.16)
+			counter.start(source,end,ice,a.dead,seconds,a.time)
+			if not a.dead and hit.has("extra21"):
+				var snow:=Reply.new()
+				layer.add_child(snow)
+				var target:TextureRect=die_nodes[hit.extra21]
+				snow.start(source,target.position+target.size*.5,true,false,seconds,a.time)
+	if fx.full:
+		var message:=response20(fx)
+		if message:
+			var badge:=label(message,1160,665,660,62,29,fx.text_color)
+			badge.add_theme_stylebox_override("normal",skin(INK,fx.text_color,14,2))
+			badge.z_index=27
+			fx.banner=badge
+	var style:=2 if fx.shielded else (1 if heavy else 0)
+	var break_kind:int=fx.break_kind
+	fx.on_contact=func():
+		sounds.impact(heavy,old.block>0. and not hit.pierce,break_kind)
+		if hall_image and prefs.shake and heavy and hit.damage>0:hall.kick_camera()
+		if prefs.flash and prefs.particles and hit.damage>0:contact20(style,focus,seconds)
+	fx.begin(seconds)
+
+func contact20(style:int,point:Vector2,seconds:float)->void:
 	var data:Array=SHEETS[style]
 	var sprite:=Sprite2D.new()
 	sprite.texture=data[0]
@@ -250,15 +310,13 @@ func impact8(id:int,p:Dictionary,seconds:float,shield_broken:bool)->void:
 	sprite.vframes=ceili(float(data[4])/data[3])
 	sprite.centered=false
 	sprite.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position=anchor-Vector2(data[5],data[6])*2
-	sprite.scale=Vector2(2,2)
+	sprite.position=point-Vector2(data[5],data[6])*1.5
+	sprite.scale=Vector2(1.5,1.5)
 	sprite.z_index=21
-	sprite.visible=false
 	layer.add_child(sprite)
 	var fx:=sprite.create_tween()
-	fx.tween_interval(seconds*.32)
-	fx.tween_callback(sprite.show)
-	fx.tween_method(func(frame:int):sprite.frame=frame,0,data[4]-1,seconds*.62)
+	fx.tween_method(func(frame:int):sprite.frame=frame,0,data[4]-1,seconds*.38)
+	fx.tween_callback(sprite.queue_free)
 
 func reply_summary(hit:Dictionary)->String:
 	if hit.hp.max()<=0:

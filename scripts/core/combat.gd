@@ -2,6 +2,8 @@ extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 
+const Elites=preload("res://scripts/core/elites21.gd")
+const Intents=preload("res://scripts/core/intents21.gd")
 const Boss=preload("res://scripts/core/bosses.gd")
 const Res19=preload("res://scripts/core/resonance19.gd")
 
@@ -12,6 +14,7 @@ static func enter(s:Dictionary)->void:
 	s.fight={"second":false,"effect":"","marked":-1,"last_hand":-1,"turn":0,"pick":0,"block":0.0,"tax":0,"mask":0,"flip":-1,"cast":[],"aim":0,
 		"hp":[cap,minus(s.target,cap)] if pack else [s.target],"stun":false,"spent":false,"trades":0,"reflected":false,"orders":0,"exchanged":false,"wager":-1,"prize":0,"cleared":0}
 	s.fight.maxhp=s.fight.hp.duplicate()
+	Elites.enter(s)
 	if s.route.type=="boss":
 		s.stats.bosses+=1
 		prepare(s)
@@ -91,7 +94,7 @@ static func guard(s:Dictionary,rank:int)->float:
 		"shade14":rate=.14*rank
 		"boss2":rate+=0.05*rank
 		"boss4":rate+=0.04*rank*mini(3,s.fight.turn+1)
-		"pack","medics","sappers":rate=D.balance.guard_rate
+		"pack","medics","sappers","necro21":rate=D.balance.guard_rate
 	return floor(P.mul(s.target,rate))
 
 static func after_third(s:Dictionary,bank:float,ids:Array)->float:
@@ -105,7 +108,7 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var f:Dictionary=s.fight
 	var ids:=D.relics(s)
 	var plan:=intent(s)
-	var value:=total
+	var value:float=floor(P.mul(total,Intents.POISON_MULT)) if Intents.poisoned(f,p) else total
 	var hand:int=p.get("id",-1)
 	var repeated:bool=s.route.art=="shade14" and hand>=0 and hand==f.last_hand
 	if repeated:value=floor(P.mul(value,.5))
@@ -190,9 +193,9 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 								bank=minus(bank,heal)
 						"sappers":
 							if f.turn%2==1:answer=P.add(answer,floor(P.mul(s.target,D.balance.bomb_rate)))
-						_:tax=2
+						"pack":tax=Intents.theft(s)
 			"fight":
-				if f.turn==0 and p.get("id",-1)<2:tax=1
+				if s.route.art=="fight" and f.turn==0 and hand<2:tax=1
 			"elite":
 				match s.route.art:
 					"warden14":
@@ -212,7 +215,10 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var prize:=int(D.balance.duel_chips) if win and matched==1 else 0
 	var cleared:=1 if win and matched==2 and marks>0 else 0
 	marks-=cleared
-	return {"second":second,"effect":effect,"marked":marked,"cursed":cursed,"hand":hand,"repeated":repeated,"echo":echo,"timed":timed,"bounty":bounty,"cracked":cracked,"barrier":barrier,"matched":matched,"prize":prize,"cleared":cleared,"damage":damage,"bank":bank,"marks":marks,"loss":loss,"heal":heal,"hp":hp,"block":answer,"tax":tax,"plan":plan,"pierce":bypass}
+	var hit:={"second":second,"effect":effect,"marked":marked,"cursed":cursed,"hand":hand,"repeated":repeated,"echo":echo,"timed":timed,"bounty":bounty,"cracked":cracked,"barrier":barrier,"matched":matched,"prize":prize,"cleared":cleared,"damage":damage,"bank":bank,"marks":marks,"loss":loss,"heal":heal,"hp":hp,"block":answer,"tax":tax,"plan":plan,"pierce":bypass}
+	Elites.apply(s,p,hit,no_reply)
+	Intents.apply(s,p,hit,no_reply)
+	return hit
 
 static func commit(s:Dictionary,hit:Dictionary)->void:
 	var f:Dictionary=s.fight
@@ -222,6 +228,8 @@ static func commit(s:Dictionary,hit:Dictionary)->void:
 		s.stats.phases+=1
 	f.effect=hit.effect
 	f.marked=hit.marked
+	Elites.commit(s,hit)
+	Intents.commit(s,hit)
 	if f.effect:s.stats.counters[f.effect]+=1
 	if hit.cursed:s.stats.hex_hits+=1
 	if hit.hand>=0:f.last_hand=hit.hand

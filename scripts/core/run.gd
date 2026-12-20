@@ -45,7 +45,7 @@ func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) 
 	s.stats.top19=[]
 	s.stats.forged19=0
 	s.stats.phases=0
-	s.stats.counters={"ice17":0,"hex17":0}
+	s.stats.counters={"ice17":0,"hex17":0,"poison21":0}
 	s.stats.hex_hits=0
 	s.stats.hidden={}
 	s.trail=[]
@@ -167,7 +167,7 @@ func forecast()->Dictionary:
 	return Combat.preview(s,total(),preview)
 
 func iced(i:int)->bool:
-	return s.fight.get("effect","")=="ice17" and s.fight.marked==i
+	return Combat.Intents.iced(s.fight,i)
 
 func can_exchange()->bool:
 	return choosing() and s.route.type=="boss" and s.bank<s.target and s.fight.trades<T.exchanges(s)
@@ -349,6 +349,7 @@ func roll(hot: bool=false,forced: Array=[]) -> bool:
 
 func bust() -> void:
 	s.state=State.Bust
+	var response:Dictionary={}
 	var ids:=D.relics(s)
 	var old: float=s.bank
 	var first: bool=s.busts==0
@@ -380,11 +381,13 @@ func bust() -> void:
 			s.fight.turn+=1
 			s.fight.stun=false
 			if s.route.type=="boss" and s.tries>1:Combat.prepare(s)
-		else:Combat.commit(s,Combat.preview(s,0.0,{}))
+		else:
+			response=Combat.preview(s,0.0,{})
+			Combat.commit(s,response)
 		s.tries-=1
 	elif s.bank<old:Combat.penalty(s)
 	s.shield=false
-	last={"event":"bust","risk":s.risk,"loss":old-s.bank,"values":s.values.duplicate(),"temp":s.temp}
+	last={"event":"bust","attack":response,"risk":s.risk,"loss":old-s.bank,"values":s.values.duplicate(),"temp":s.temp}
 	reset()
 	finish_attempt()
 

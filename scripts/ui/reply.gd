@@ -4,19 +4,22 @@ var origin:Vector2
 var destination:Vector2
 var frost:bool
 var fatal:bool
+var toxic:bool
 var t:=0.
 var color:Color
 
-func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float)->void:
+func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float,contact:float=.32,poison:bool=false)->void:
 	origin=src
 	destination=dst
 	frost=ice
 	fatal=dead
-	color=Color("82ecff" if ice else "ff76ac")
+	toxic=poison and not dead
+	color=Color("cbff6a" if toxic else ("82ecff" if ice else "ff76ac"))
 	z_index=25
 	var tw:=create_tween()
-	tw.tween_interval(seconds*(.35 if fatal else .46))
-	tw.tween_method(step,0.,1.,seconds*(.64 if fatal else .53))
+	var delay:=contact+.03 if fatal else .55
+	tw.tween_interval(seconds*delay)
+	tw.tween_method(step,0.,1.,seconds*(.99-delay))
 
 func step(v:float)->void:
 	t=v
@@ -54,9 +57,20 @@ func _draw()->void:
 		var strength:=(1.-i/15.)*fade
 		if frost:
 			shard(center+axis.orthogonal()*sin(i*1.7)*15.,axis.angle(),23.*strength,color)
+		elif toxic:
+			var bubble:=center+axis.orthogonal()*sin(v*TAU*3.)*13.
+			draw_circle(bubble,17.*strength,Color(color,.81*strength),true,-1.,true)
+			draw_circle(bubble-Vector2(4,4)*strength,6.*strength,Color.WHITE,true,-1.,true)
 		else:
 			var wave:=axis.orthogonal()*sin(v*TAU*2.)*21.
 			for side in [-1,1]:draw_circle(center+wave*side,10.*strength,color)
+	if t>.53:
+		var flare:=smoothstep(.53,.87,t)
+		var hue:=Color(color,fade*flare)
+		draw_arc(destination,101.-flare*21.,0.,TAU,48,hue,5.,true)
+		for j in (6 if frost else 4):
+			var a:=j*TAU/(6. if frost else 4.)+(.2 if frost else PI*.25)
+			shard(destination+Vector2.from_angle(a)*87.,a,17.*flare*fade,hue)
 	if t>.67:
 		var v:=(t-.67)/.33
 		draw_arc(destination,24.+64.*v,0.,TAU,40,color,7.*fade,true)

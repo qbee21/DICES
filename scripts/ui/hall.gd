@@ -31,6 +31,37 @@ var lamps:Array[MeshInstance3D]=[]
 var dust:MultiMeshInstance3D
 var particles_allowed:=true
 
+const WINDOW=preload("res://assets/shaders/window20.gdshader")
+# Horizon, upper glass, enamel, key light, rim, lantern, felt, ambient.
+const HOURS=[
+	["24c3bb","113353","ffda84","ffe7c0","73ddff","ffac51","176455","c8d9ef"],
+	["fe9655","521c56","ffe488","ffce9d","9ecfff","ff8338","315573","ffcab4"],
+	["abda51","063339","fff59e","ffe59f","52f5bf","f6c443","1c5e40","bfedd6"],
+	["9458dc","161948","84efff","f6ceff","7decff","b678ff","48396e","c0b9f4"]
+]
+var chapter20:=-1
+var glass20:ShaderMaterial
+var lamps20:Array[OmniLight3D]=[]
+var key_light:DirectionalLight3D
+var edge_light:DirectionalLight3D
+
+func chapter(index:int)->void:
+	var slot:=posmod(index,4)
+	if slot==chapter20:return
+	chapter20=slot
+	var colors:Array=HOURS[slot]
+	for i in 3:glass20.set_shader_parameter(["horizon","zenith","jewel"][i],Color(colors[i]))
+	glass20.set_shader_parameter("season",slot)
+	key_light.light_color=Color(colors[3])
+	edge_light.light_color=Color(colors[4])
+	camera.environment.ambient_light_color=Color(colors[7])
+	for light in lamps20:light.light_color=Color(colors[5])
+	for glow in lamps:glow.material_override.set_shader_parameter("tint",Color(colors[5]))
+	mat("196455",FELT).set_shader_parameter("paint",Color(colors[6]))
+	mat("ffdd73",LIT).set_shader_parameter("paint",Color(colors[5]).lightened(.39))
+	mat(GEM,LIT).set_shader_parameter("paint",Color(colors[2]))
+	redraw()
+
 func _ready()->void:
 	camera=Camera3D.new()
 	add_child(camera)
@@ -46,6 +77,7 @@ func _ready()->void:
 	camera.environment=env
 	var sun:=DirectionalLight3D.new()
 	add_child(sun)
+	key_light=sun
 	sun.rotation_degrees=Vector3(-53,-29,0)
 	sun.light_energy=.78
 	sun.light_color=Color("ffe2b1")
@@ -55,17 +87,21 @@ func _ready()->void:
 	sun.shadow_bias=.06
 	var rim:=DirectionalLight3D.new()
 	add_child(rim)
+	edge_light=rim
 	rim.rotation_degrees=Vector3(-23,154,0)
 	rim.light_color=Color("64dcff")
 	rim.light_energy=.51
 	display_root=Node3D.new()
 	add_child(display_root)
+	glass20=mat(BLUE,GLASS)
+	glass20.shader=WINDOW
 	batching=true
 	architecture()
 	table()
 	bake()
 	decorate()
 	spawn_dust()
+	chapter(0)
 	station("hall",0.,true,true)
 	
 func lamp(x:float,y:float,z:float,hanging:bool)->void:
@@ -88,6 +124,7 @@ func lamp(x:float,y:float,z:float,hanging:bool)->void:
 	lamps.append(halo(pos,4.35,"ffac38",.78))
 	var point:=OmniLight3D.new()
 	add_child(point)
+	lamps20.append(point)
 	point.position=pos+Vector3(0,-.51,.22)
 	point.light_color=Color("ff993f")
 	point.light_energy=3.35
@@ -274,9 +311,6 @@ func place_cast(hostile_index:int,health:Array)->void:
 			var x:=0. if cast.size()==1 else (-1.88 if not i else 1.88)
 			trans=Transform3D(Basis(Vector3.UP,-.22-x*.14),Vector3(x,1.38,-1.44))
 		actor.neutral=trans
-		actor.dying=false
-		actor.casting=false
-		actor.cold=false
 		actor.recoil=0.
 		actor.animate(0.,moving)
 
@@ -310,6 +344,7 @@ func settle()->void:
 func station(place:String,seconds:float,motion:bool,particles:bool)->void:
 	set_process(true)
 	moving=motion
+	glass20.set_shader_parameter("time_light",elapsed if motion else 0.)
 	particles_allowed=particles
 	elapsed=elapsed if moving else 0.
 	if flight and flight.is_valid():flight.kill()
@@ -343,13 +378,11 @@ func pause_render()->void:
 	set_process(false)
 	get_viewport().render_target_update_mode=SubViewport.UPDATE_DISABLED
 
-func punch(index:int,heavy:bool,fatal:bool,seconds:float,strength:float)->void:
-	if not moving or eyes_on!="round":return
-	if index<cast.size():cast[index].hit(1.38 if heavy else .92,fatal,seconds)
-	if heavy and strength>0.:
+func kick_camera()->void:
+	if moving and eyes_on=="round":
 		kick=.17
-		shake_power=strength
-	redraw()
+		shake_power=1.
+		redraw()
 
 func _process(dt:float)->void:
 	if not moving:return
@@ -358,6 +391,7 @@ func _process(dt:float)->void:
 	if not animating and not kick and tick<.033 and not cast.any(func(a):return a.recoil>0.):return
 	var step:=tick
 	elapsed+=step
+	glass20.set_shader_parameter("time_light",elapsed)
 	tick=0.
 	if kick>0.:
 		kick=maxf(0.,kick-step)
@@ -365,7 +399,7 @@ func _process(dt:float)->void:
 		camera.h_offset=power*sin(kick*92.)
 		camera.v_offset=power*cos(kick*64.)
 	for pawn in cast:
-		if pawn.visible and pawn.alive:pawn.animate(step,true)
+		if pawn.get_parent()==self and pawn.visible and pawn.alive:pawn.animate(step,true)
 	if dust.visible:
 		for i in dust.multimesh.instance_count:
 			var pos:=Vector3(10.*sin(i*41.7)+sin(elapsed*.34+i)*.3,fmod(i*1.81+elapsed*.19,8.),4.-fmod(i*1.788,12.))

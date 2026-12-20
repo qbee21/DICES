@@ -1,0 +1,12 @@
+{
+"armor21":["Бронированный","Armored"],
+"armor21info":["Начинает бой со щитом на 12% здоровья.","Starts with a shield worth 12% of max HP."],
+"greed21":["Жадный","Greedy"],
+"greed21info":["Базовая награда выше на 5 фишек. Каждый ответ отнимает ещё 2 фишки из награды.","Base reward rises by 5 chips. Each reply takes 2 extra chips from it."],
+"rage21":["Разъярённый","Enraged"],
+"rage21info":["При ответе на урон получает ещё 3% здоровья в щит за каждое попадание, до 9%.","On taking damage, adds 3% of max HP per hit to its shield, up to 9%."],
+"curse21":["Проклятый","Cursed"],
+"curse21info":["Если в зачёте нет единицы, проклинает кубик на попытку. Своя метка врага важнее.","Without a scoring one, hexes a die for one attempt. Native marks take priority."],
+"immortal21":["Бессмертный","Immortal"],
+"immortal21info":["Если может ответить, один раз воскресает с 25% здоровья. На последней попытке не воскресает.","If able to reply, revives once at 25% HP. Cannot revive on the last attempt."]
+}

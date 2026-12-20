@@ -12,7 +12,8 @@ func menu() -> void:
 		var x:=127 if big or i==6 else 127+int((i-2)%2)*327
 		var y:=393+110*i if big else 632+int((i-2)/2.0)*97
 		button(t(key),x,y,631 if big or i==6 else 304,87 if big else 75,key,0,col,i!=0 or not restored.is_empty(),36 if big else 29)
-	label("D I C E S    /    0.19.0     •     A L P H A",128,964,621,46,22,LOW)
+	label("D I C E S    /    0.21.0     •     D E V",128,964,621,46,22,LOW)
+	button("P   ·   "+t("drills20"),1269,851,586,72,"drills20",0,MINT,true,29)
 	button(t("gallery18"),861,944,381,72,"gallery18",22,TEAL,true,27)
 	if hall_image:button("L   ·   "+t("hall15"),1269,944,354,72,"hall",0,SUN)
 	button("RU  /  EN",1650,944,205,72,"setting","lang")
@@ -158,7 +159,7 @@ func settings() -> void:
 		var txt:=str(prefs[k])
 		match k:
 			"lang": txt=["Русский","English"][prefs.lang]
-			"speed": txt=t(["slow","fast","instant"][prefs.speed])
+			"speed": txt=t(["slow","fast","instant","cinema20"][prefs.speed])
 			"mode": txt=t(["window","full","border"][prefs.mode])
 			"size": txt=["1280 × 720","1600 × 900","1920 × 1080","2560 × 1440"][prefs.size]
 			"materials":txt=t(["low18","mid18","high18"][prefs.materials])
@@ -173,6 +174,7 @@ func settings() -> void:
 				if prefs[k] is bool: txt=t("on" if prefs[k] else "off")
 		var soft:bool=k=="reflections" and prefs.materials==0
 		var setting_btn:=button(t("off") if soft else txt,x+427,y+10,410,58,"setting",k,TEAL,not soft,27)
+		if k=="speed":tip(setting_btn,t("cinemaInfo20"))
 		if k=="materials" or soft:tip(setting_btn,t("mathelp18"))
 
 func controls() -> void:
