@@ -25,17 +25,19 @@ func _initialize()->void:
 			ui.r.begin_fight19(node)
 			break
 	ui.r.roll(false,[1,1,2,3,5])
-	ui.s.series=5
 	ui.launch(ui.r)
+	var base_light:float=ui.hall.key_light.light_energy
+	ui.s.series=5
+	ui.render()
 	await create_timer(.48).timeout
 	await snap("power22")
-	verify(ui.hall.key_light.light_energy>1. and ui.r.forecast().elements22.bonus==65,"lit")
+	verify(ui.hall.key_light.light_energy>base_light and ui.r.forecast().elements22.bonus==65,"lit")
 	ui.last_action=-1000
 	ui.dispatch("bank")
 	verify(ui.busy and find_strike().kind==Strike.Kind.ARC,"arc")
 	await key(KEY_TAB)
 	while ui.busy:await process_frame
-	verify(ui.hall.key_light.light_energy<1. and not ui.s.series,"reset")
+	verify(is_equal_approx(ui.hall.key_light.light_energy,base_light) and not ui.s.series,"reset")
 	var rec:Dictionary=ui.summary(ui.s)
 	verify(rec.elements22==ui.s.elements22,"history")
 	ui.to_menu()

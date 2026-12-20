@@ -19,6 +19,12 @@ var camera:Camera3D
 var display_root:Node3D
 var cast:Array[Figurine]=[]
 var cast_key:=""
+var moon:=false
+var boss22:=false
+
+static func spot22(i:int,team:bool,boss:bool)->Vector2:
+	return Vector2((738 if not i else 1182) if team else (720 if boss else 817),225)
+
 var eyes_on:=""
 var flight:Tween
 var animating:=false
@@ -78,6 +84,7 @@ func _ready()->void:
 	var sun:=DirectionalLight3D.new()
 	add_child(sun)
 	key_light=sun
+	sun.layers=3
 	sun.rotation_degrees=Vector3(-53,-29,0)
 	sun.light_energy=.78
 	sun.light_color=Color("ffe2b1")
@@ -88,6 +95,7 @@ func _ready()->void:
 	var rim:=DirectionalLight3D.new()
 	add_child(rim)
 	edge_light=rim
+	rim.layers=3
 	rim.rotation_degrees=Vector3(-23,154,0)
 	rim.light_color=Color("64dcff")
 	rim.light_energy=.51
@@ -290,6 +298,7 @@ func set_cast(ids:Array)->void:
 		var actor:=Figurine.new()
 		add_child(actor)
 		actor.build(id)
+		for mesh in actor.find_children("*","GeometryInstance3D",true,false):mesh.layers=2
 		actor.phase=float(cast.size())*2.
 		cast.append(actor)
 
@@ -302,11 +311,14 @@ func place_cast(hostile_index:int,health:Array)->void:
 		actor.alive=not battle or health.is_empty() or health[i]>0
 		actor.hostile=i==hostile_index
 		if battle:
-			var uv:=Vector2(552+446*i,258)/Vector2(1920,1080)
+			var uv:=(spot22(i,cast.size()==2,boss22) if moon else Vector2(552+446*i,258))/Vector2(1920,1080)
 			var pos:=Vector3((uv.x-.5)*16.*2.*tan(deg_to_rad(15.5))*16./9.,(.5-uv.y)*16.*2.*tan(deg_to_rad(15.5)),-16)
 			trans=pose("round")*Transform3D(Basis.from_euler(Vector3(-.12,-.08,.0)),pos)
 			trans.basis=trans.basis.scaled(Vector3.ONE*(.302 if actor.hostile else .28))
-			if not actor.alive:trans.basis=trans.basis.scaled(Vector3.ONE*.46)
+			if moon:trans.basis=trans.basis.scaled(Vector3.ONE*1.67)
+			if not actor.alive:
+				if moon:actor.visible=false
+				else:trans.basis=trans.basis.scaled(Vector3.ONE*.46)
 		else:
 			var x:=0. if cast.size()==1 else (-1.88 if not i else 1.88)
 			trans=Transform3D(Basis(Vector3.UP,-.22-x*.14),Vector3(x,1.38,-1.44))

@@ -88,7 +88,7 @@ func _initialize()->void:
 	var before:Dictionary=ui.s.duplicate(true)
 	var pawn=ui.hall.cast[0]
 	var point:Vector2=ui.hall.camera.unproject_position(pawn.neutral.origin)
-	verify(point.distance_to(Vector2(552,258)*Vector2(ui.hall_view.size)/Vector2(1920,1080))<1,"3D actor and hit test")
+	verify(point.distance_to(Vector2(720,225)*Vector2(ui.hall_view.size)/Vector2(1920,1080))<1,"3D actor and hit test")
 	await key(KEY_UP)
 	await create_timer(.4).timeout
 	await snap("shelf")

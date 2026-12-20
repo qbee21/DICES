@@ -7,7 +7,8 @@ const CORE:=Color("f1faff")
 const PINK:=Color("ff37bd")
 const CYAN:=Color("00efff")
 const VIOLET:=Color("914cff")
-const CENTER:=Vector2(1165,367)
+var moon:=false
+var center_ui:=Vector2(1165,367)
 
 var cards:Array[Dictionary]=[]
 var outlines:Array[PackedVector2Array]=[]
@@ -22,13 +23,15 @@ var mixer:Node
 var cue:AudioStreamPlayer
 
 func start(ui,hands:Array)->void:
+	moon=ui.moon_table()
+	if moon:center_ui=Vector2(960,404)
 	particles=ui.prefs.particles
 	flash=ui.prefs.flash
 	seconds=.45 if ui.prefs.speed==1 else .7
 	mixer=ui.sounds
 	centers=ui.toss.centers
 	for i in centers.size():
-		var path:=contour(ui.toss.yaw[i],ui.prefs.tray3d)
+		var path:=contour(ui.toss.yaw[i],ui.prefs.tray3d,Tray.MOON_EDGE if moon else Tray.EDGE)
 		outlines.append(path)
 		if particles:
 			var trail:=Curve2D.new()
@@ -75,10 +78,10 @@ func stop_cue()->void:
 
 # Trace the silhouette of the rounded core. In the 3D tray the visible
 # side adds vertical extent and the orthographic camera compresses depth.
-static func contour(yaw:float,spatial:bool)->PackedVector2Array:
+static func contour(yaw:float,spatial:bool,edge:float=Tray.EDGE)->PackedVector2Array:
 	var path:=PackedVector2Array()
-	var half:=Tray.EDGE*35.5 if spatial else 41.
-	var radius:=Tray.EDGE*14.5 if spatial else 18.
+	var half:=edge*35.5 if spatial else 41.
+	var radius:=edge*14.5 if spatial else 18.
 	var angle:=-yaw if spatial else yaw*.66
 	for j in 64:
 		var normal:=Vector2.from_angle((j+.5)*TAU/64.)
@@ -98,8 +101,8 @@ func _draw()->void:
 	for i in centers.size():
 		if card.mask & (1<<i):highlight(i,t,fade,accent)
 	# Keep the static score and the temporary card from reading as two awards.
-	draw_set_transform(CENTER)
-	draw_rect(Rect2(-674,-22,1348,45),Color(INK,smoothstep(0.,.04,t) if step==0 else 1.))
+	draw_set_transform(center_ui)
+	draw_rect(Rect2(-744,-35,1488,69) if moon else Rect2(-674,-22,1348,45),Color(INK,smoothstep(0.,.04,t) if step==0 else 1.))
 	for side in [-1,1]:
 		var x:float=side*645.
 		draw_line(Vector2(x,0),Vector2.ZERO,Color(VIOLET,.85),2.)
@@ -136,7 +139,7 @@ func banner(card:Dictionary,t:float,fade:float,accent:Color)->void:
 	var tag:=166. if cards.size()>1 else 0.
 	var w:=(title_w+points_w+tag)*.5+70.
 	var pop:float=Tween.interpolate_value(.68,.32,minf(t,.24),.24,Tween.TRANS_BACK,Tween.EASE_OUT)
-	var center:=CENTER+Vector2(0,13.*(1.-smoothstep(0.,.16,t))-9.*smoothstep(.8,1.,t))
+	var center:=center_ui+Vector2(0,13.*(1.-smoothstep(0.,.16,t))-9.*smoothstep(.8,1.,t))
 	draw_set_transform(center,0.,Vector2.ONE*pop)
 	var shape:=PackedVector2Array([Vector2(-w,0),Vector2(-w+31,-37),Vector2(w-31,-37),
 		Vector2(w,0),Vector2(w-31,37),Vector2(-w+31,37),Vector2(-w,0)])

@@ -1,4 +1,14 @@
-# DICES · 0.22.0-dev
+# DICES · 0.22.1-dev · Лунный зал
+
+[Запустить игру](build/0.22.1-dev/DICES.exe) · [Архив Windows x64](build/0.22.1-dev/DICES-0.22.1-dev-Windows-x64.zip) · [Посмотреть бой](build/0.22.1-dev/DICES-moon.mp4)
+
+Новый стол виден в обычном бою. Выберите комнату с отрядом, затем щёлкните по фигурке или её табличке. Золотой маркер укажет цель. Зелёное кольцо под кубиком обозначает фиксацию. Номера под кубиками соответствуют клавишам 1–5. Цена удара видна над кнопкой. Боковые карты и флаконы открываются мышью.
+
+![Стол в бою с отрядом](docs/screens/v22_moon.png)
+
+Новый вид доступен в 3D и 2D. Обучение и задачи «Тактика боя» сохранили прежнюю раскладку. Сборка использует тот же профиль и ту же ячейку забега, что и 0.22-dev.
+
+## Предыдущая сборка 0.22.0-dev
 
 [Играть в 0.22-dev](build/0.22-dev/DICES.exe) · [Архив Windows x64](build/0.22-dev/DICES-0.22-dev-Windows-x64.zip) · [Правила стихий и Куража](docs/ELEMENTS22.md)
 
@@ -220,8 +230,8 @@ foreach ($suite in 'screens19','room_ui19') {
 foreach ($i in 3,5,6) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "study_$i" $i orders }
 foreach ($i in 1,2,7) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "hidden_$i" $i secret }
 & $godot --headless -s tools/chapter_study.gd --quit-after 3
-New-Item -ItemType Directory -Force build/0.22-dev
-& $godot --headless --export-release "Windows Desktop" build/0.22-dev/DICES.exe
+New-Item -ItemType Directory -Force build/0.22.1-dev
+& $godot --headless --export-release "Windows Desktop" build/0.22.1-dev/DICES.exe
 ```
 
 При переносе проекта используйте [редактор и шаблоны 4.8](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Положите windows_release_x86_64.exe и windows_debug_x86_64.exe в .tools/templates либо удалите оба пути custom_template из пресета и установите стандартные шаблоны. Для регенерации SVG и WAV используются python tools/art17.py, python tools/art16.py, node tools/art.cjs, node tools/encounters.cjs и node tools/sound.cjs.

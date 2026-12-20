@@ -17,8 +17,9 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 	var hand:Dictionary=r.last.preview
 	var amount:float=r.last.score
 	var accent:=SUN if heavy else MINT
-	panel(81,332,305,66,INK)
+	if not moon_table():panel(81,332,305,66,INK)
 	var score:=label(form(old_bank),84,332,298,66,49,accent,0)
+	if moon_table():score.hide()
 	var count:=score.create_tween()
 	count.tween_interval(seconds*.32)
 	var update:=func(v:float):
@@ -30,13 +31,16 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 	var formula:=form(hand.base)+" × "+form(hand.mult)+"   ›   "+form(hand.score)
 	if power!=hand.score:formula+="   ›   "+form(power)
 	var closeup:bool=duel and prefs.speed in [0,3]
-	var ribbon:=panel(1157 if closeup else 829,464 if closeup else 405,666,167,Color("071f20f8"),accent,21,9)
+	var moon:=moon_table()
+	var width:=520 if moon and closeup else 666
+	var left:=1160 if closeup else (627 if moon else 829)
+	var ribbon:=panel(left,464 if closeup else 405,width,167,Color("18112ff8" if moon else "071f20f8"),accent,21,9)
 	ribbon.name="Tally"
 	ribbon.z_index=19
 	ribbon.pivot_offset=ribbon.size*.5
-	var title:=label(caption.to_upper(),17,8,632,39,28,accent)
-	var detail:=label(formula,17,47,632,39,28,CREAM)
-	var result:=label((t("dam8")+"  " if duel else "+")+form(amount),17,82,632,78,59,accent)
+	var title:=label(caption.to_upper(),17,8,width-34,39,28,accent)
+	var detail:=label(formula,17,47,width-34,39,28,CREAM)
+	var result:=label((t("dam8")+"  " if duel else "+")+form(amount),17,82,width-34,78,59,accent)
 	for child in [title,detail,result]:child.reparent(ribbon,false)
 	var enter:=ribbon.create_tween()
 	enter.tween_property(ribbon,"scale",Vector2.ONE,seconds*.22).from(Vector2(.8,.8)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -46,7 +50,7 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 	pop.tween_property(result,"scale",Vector2.ONE,seconds*.25).from(Vector2(.64,.64)).set_delay(seconds*.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if heavy and prefs.particles and not closeup:
 		for side in [-1,1]:
-			var center:=Vector2(1162+side*332,488)
+			var center:=Vector2(left+333+side*332,488)
 			for i in 7:
 				var ray:=panel(center.x,center.y,86 if i%2 else 54,9,accent,Color.TRANSPARENT,4)
 				ray.z_index=18
@@ -58,7 +62,7 @@ func tally15(old_bank:float,power:float,duel:bool,heavy:bool,seconds:float)->voi
 				fx.tween_callback(ray.show).set_delay(seconds*.29)
 
 func bank_fx(p:Dictionary,seconds:float)->void:
-	var focus:=Vector2(235,367)
+	var focus:=Vector2(960,908) if moon_table() else Vector2(235,367)
 	var stamp:=0
 	for i in die_nodes.size():
 		if not p.mask&(1<<i):continue

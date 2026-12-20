@@ -1,48 +1,20 @@
-extends "res://scripts/ui/threats21.gd"
+extends "res://scripts/ui/moon22.gd"
 
-var portraits:Array=[]
-var health_bars:Array=[]
 const SHEETS=[
 	[preload("res://assets/fx/hit-spark.png"),136,80,4,16,44,64],
 	[preload("res://assets/fx/crit-hit.png"),216,136,5,28,84,106],
 	[preload("res://assets/fx/blunt-hit.png"),128,88,5,28,64,72]
 ]
 
-func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
+func hint22(id:int,asset:String,hit:Dictionary)->String:
 	var f:Dictionary=s.fight
-	var focused:bool=f.pick==id
 	var hp:float=f.hp[id]
-	var limit:float=f.maxhp[id]
-	var tint:Color=ATLAS_COLORS[s.route.type] if s.route.type!="pack" else (SUN if not id else BLUE)
-	var edge:=tint if focused else TEAL
-	if hall_image:panel(x+129,169,296,159,DIM,Color.TRANSPARENT,18)
-	if f.hp.size()>1:
-		var btn:=button("",x,167,427,163,"tactic",["target",id],DIM,hp>0,22)
-		btn.add_theme_stylebox_override("normal",skin(Color.TRANSPARENT if hall_image else DIM,edge,21))
-		btn.add_theme_stylebox_override("hover",skin(Color("8affe71c") if hall_image else PANEL,CREAM,21))
-		tip(btn,t(s.route.art+"info"))
-	else:panel(x,167,427,163,Color.TRANSPARENT if hall_image else DIM,edge,21)
-	var img:=pic(asset,x+9,181,125,133)
-	if hall_image:img.hide()
-	portraits.append(img)
-	if not hp:img.modulate.a=.26
-	label(("› " if focused and f.hp.size()>1 else "")+name8,x+141,177,269,41,29,tint,0)
-	var display:=form(hp)+"  /  "+form(limit)
-	if focused and f.block>0:
-		display+="   ·   "+(t("break8") if hit.pierce else t("shield8")+" "+form(hit.barrier))
-	var reading:=label(display,x+141,220,267,36,24,CREAM,0)
-	var current:=clampf(pow(10,P.exponent(hp)-P.exponent(limit)),0,1) if hp else 0.0
-	var after:=clampf(pow(10,P.exponent(hit.hp[id])-P.exponent(limit)),0,current) if hit.hp[id] else 0.0
-	panel(x+142,260,261,13,INK)
-	var bar:=panel(x+142,260,261*current,13,SUN)
-	bar.visible=current>0.
-	var predicted:=panel(x+142,260,261*after,13,RED) if after else null
-	health_bars.append([reading,bar,limit,current,predicted])
+	var focused:bool=f.pick==id
 	var hint:=t("hp8")
 	if f.hp.size()==2:
 		if id==1:hint=t("weak8") if f.turn==0 else t("shield8")
 		elif asset=="necro21":hint=t("revive21") if not f.get("raised21",false) else t("hp8")
-		elif asset=="medic":hint=t("healing9")+"  +"+form(hit.heal)
+		elif asset=="medic":hint=t("healing9")+("  +"+form(hit.heal) if hit.heal else "")
 		elif asset=="fuse":hint=t("charge9" if f.turn%2==0 else "armed9")
 		else:hint=t("thief")+" −"+str(Intent.theft(s))
 	elif s.route.elite:hint=t(asset+"hint") if asset in Run.E.ELITES else t("elite")
@@ -68,6 +40,42 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	elif not hit.hp[id] and not hit.bounty:hint=t("fatal8")
 	elif hit.bounty:hint="✓   "+hint
 	elif hit.cracked and s.route.type!="boss" and focused:hint=t("shieldHalf12")
+	return hint
+
+func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
+	var f:Dictionary=s.fight
+	var focused:bool=f.pick==id
+	var hp:float=f.hp[id]
+	var limit:float=f.maxhp[id]
+	var hint:=hint22(id,asset,hit)
+	if moon_table():
+		moon_foe(id,asset,name8,hit,hint)
+		return
+	var tint:Color=ATLAS_COLORS[s.route.type] if s.route.type!="pack" else (SUN if not id else BLUE)
+	var edge:=tint if focused else TEAL
+	if hall_image:panel(x+129,169,296,159,DIM,Color.TRANSPARENT,18)
+	if f.hp.size()>1:
+		var btn:=button("",x,167,427,163,"tactic",["target",id],DIM,hp>0,22)
+		btn.add_theme_stylebox_override("normal",skin(Color.TRANSPARENT if hall_image else DIM,edge,21))
+		btn.add_theme_stylebox_override("hover",skin(Color("8affe71c") if hall_image else PANEL,CREAM,21))
+		tip(btn,t(s.route.art+"info"))
+	else:panel(x,167,427,163,Color.TRANSPARENT if hall_image else DIM,edge,21)
+	var img:=pic(asset,x+9,181,125,133)
+	if hall_image:img.hide()
+	portraits.append(img)
+	if not hp:img.modulate.a=.26
+	label(("› " if focused and f.hp.size()>1 else "")+name8,x+141,177,269,41,29,tint,0)
+	var display:=form(hp)+"  /  "+form(limit)
+	if focused and f.block>0:
+		display+="   ·   "+(t("break8") if hit.pierce else t("shield8")+" "+form(hit.barrier))
+	var reading:=label(display,x+141,220,267,36,24,CREAM,0)
+	var current:=clampf(pow(10,P.exponent(hp)-P.exponent(limit)),0,1) if hp else 0.0
+	var after:=clampf(pow(10,P.exponent(hit.hp[id])-P.exponent(limit)),0,current) if hit.hp[id] else 0.0
+	panel(x+142,260,261,13,INK)
+	var bar:=panel(x+142,260,261*current,13,SUN)
+	bar.visible=current>0.
+	var predicted:=panel(x+142,260,261*after,13,RED) if after else null
+	health_bars.append([reading,bar,limit,current,predicted])
 	var color:=MINT if hit.bounty or hit.timed else (SUN if hit.echo else BLUE if s.route.type=="boss" else LOW)
 	var intent_text:=label(hint,x+141,279,267,39,22,color,0,true)
 	if s.route.type=="boss":tip(intent_text,t("clockHelp12" if asset=="boss2" else asset+"info"))
@@ -93,6 +101,15 @@ func marks17(hit:Dictionary)->String:
 	if hit.cursed:text+="   /   "+t("hexhit17")
 	if hit.effect:text+="   /   "+t(hit.effect)+marks21(hit)
 	return text
+
+func pack_advice()->String:
+	var f:Dictionary=s.fight
+	var advice:=t("snatchGoal21")%Intent.theft(s)
+	if s.route.art=="necro21":advice=t("necroGoal21")
+	if s.route.art=="medics":advice=t("medicshint")%form(floor(P.mul(s.target,D.balance.heal_rate)))
+	if s.route.art=="sappers":advice=t("sappershint")%form(floor(P.mul(s.target,D.balance.bomb_rate)))
+	if not f.hp[0] or f.get("raised21",false):advice=t("guardOnly21")
+	return advice
 
 func arena(hit:Dictionary)->void:
 	portraits=[]
@@ -127,7 +144,8 @@ func arena(hit:Dictionary)->void:
 			var marked:bool=f.flip==j if flip else bool(f.mask&(1<<j))
 			var enabled:bool=s.tries>1 and (s.flips>0 if flip else j!=0)
 			var n:=button("",x,169,135,156,"tactic",["flip" if flip else "pin",j],TEAL,enabled)
-			n.add_theme_stylebox_override("normal",skin(PANEL,MINT if marked else TEAL))
+			n.add_theme_stylebox_override("normal",skin(VELVET if moon_table() else PANEL,MINT if marked else (BRASS if moon_table() else TEAL)))
+			if moon_table():n.add_theme_stylebox_override("disabled",skin(VELVET,Color("86629c")))
 			pic("d"+str(f.cast[j]),x+32,177,72,72)
 			var result:=t("fixed8") if j==0 and not flip else t("pinned8") if marked and not flip else "› "+str(hit.plan.out[j])
 			if flip and not marked:result="↻ "+str(7-f.cast[j])
@@ -136,25 +154,26 @@ func arena(hit:Dictionary)->void:
 			tip(n,t("fliphelp8" if flip else "pinhelp8"))
 		var act:=t("flip8")+"  ×"+str(s.flips) if flip else t("pin8")+"  ·  X / V"
 		if s.tries<=1:act=t("last8")
-		panel(1372,167,472,163,DIM,TEAL)
+		panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
 		if s.tries>1:act+="   /   "+t("rank17"+str(hit.plan.rank))
 		label(act,1388,176,437,41,25,MINT)
 		label(t("atk8")+"   +%d%%"%int(round(100*D.balance.focus_rate*hit.plan.charge))+"     /     "+" · ".join(hit.plan.out),1388,221,437,44,26,SUN)
 		var reply:=label(msg,1388,268,437,47,24,SUN if hit.effect or hit.cursed else CREAM)
 		if hit.effect:tip(reply,t(s.route.art+"stop")+"  "+t(hit.effect+"info"))
 	elif mode8=="pack":
-		panel(1372,167,472,163,DIM,TEAL)
-		var advice:=t("snatchGoal21")%Intent.theft(s)
-		if s.route.art=="necro21":advice=t("necroGoal21")
-		if s.route.art=="medics":advice=t("medicshint")%form(floor(P.mul(s.target,D.balance.heal_rate)))
-		if s.route.art=="sappers":advice=t("sappershint")%form(floor(P.mul(s.target,D.balance.bomb_rate)))
-		if not f.hp[0] or f.get("raised21",false):advice=t("guardOnly21")
+		if moon_table():return
+		panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
+		var advice:=pack_advice()
 		label(advice,1390,175,436,86,24,LOW,0,true,true)
 		label(msg,1390,267,436,45,24,SUN,0)
 	else:
-		panel(930,167,914,163,DIM,TEAL)
 		var secret:String=s.route.get("secret","")
 		var w:=559 if secret else 870
+		if moon_table():
+			secret=""
+			w=698
+			gilt("plate",935,142,743,179)
+		else:panel(930,167,914,163,DIM,TEAL)
 		if mode8=="fight":solo21(hit,w)
 		else:
 			var affix:String=s.route.get("affix21","")
@@ -185,12 +204,12 @@ func wager_panel(hit:Dictionary)->void:
 		var matches:=Run.Combat.matches_face(r.preview,f.cast[j])
 		var edge:=MINT if active and matches else (SUN if active else TEAL)
 		var btn:=button("",x,169,135,156,"tactic",["wager",j],TEAL)
-		btn.add_theme_stylebox_override("normal",skin(PANEL,edge))
+		btn.add_theme_stylebox_override("normal",skin(VELVET if moon_table() else PANEL,edge))
 		pic("d"+str(f.cast[j]),x+34,177,67,67)
 		label(t(titles[j]),x+6,248,123,37,22,MINT if matches else CREAM)
 		label(["Z","X","V"][j]+("  ✓" if active else ""),x+7,283,121,36,22,SUN if active else LOW)
 		tip(btn,t("wagerHelp"))
-	panel(1372,167,472,163,DIM,TEAL)
+	panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
 	label(t("wagerTitle"),1389,173,437,43,26,SUN)
 	var msg:=t("wagerPick")
 	if f.wager>=0:
@@ -237,9 +256,16 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 	var hit:Dictionary=r.last.attack
 	var fx:=Clash.new()
 	fx.name="Clash"
+	fx.moon=moon_table()
 	fx.z_index=13
 	layer.add_child(fx)
 	fx.plan(old,hit,art,heavy,prefs.speed in [0,3] and not p.is_empty())
+	if moon_table():
+		for i in fx.actors.size():
+			var actor:Dictionary=fx.actors[i]
+			actor.origin=Hall.spot22(i,fx.actors.size()>1,art in Run.Boss.MOVES)
+			if not fx.full:actor.dest=actor.origin
+			actor.start_size=62.
 	choreograph21(fx,hit)
 	fx.bars=health_bars
 	fx.portraits=portraits
@@ -251,7 +277,7 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 			add_child(stage20)
 		stage20.take(hall)
 		fx.stage=stage20
-		if fx.full:
+		if fx.full and not moon_table():
 			for i in portraits.size():
 				var icon:TextureRect=portraits[i]
 				panel(icon.position.x,icon.position.y,125,133,INK,TEAL,14).z_index=1
@@ -296,8 +322,8 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 	if fx.full:
 		var message:=response20(fx)
 		if message:
-			var badge:=label(message,1160,665,660,62,29,fx.text_color)
-			badge.add_theme_stylebox_override("normal",skin(INK,fx.text_color,14,2))
+			var badge:=label(message,1160,665,520 if moon_table() else 660,62,29,fx.text_color)
+			badge.add_theme_stylebox_override("normal",skin(VELVET if moon_table() else INK,fx.text_color,14,2))
 			badge.z_index=27
 			fx.banner=badge
 	var style:=2 if fx.shielded else (1 if heavy else 0)

@@ -21,6 +21,7 @@ var stage:Stage
 var beat:=0.
 var heavy:bool
 var full:bool
+var moon:=false
 var particles:bool
 var flash:bool
 var retaliate_only:bool
@@ -169,7 +170,7 @@ func meter(i:int,a:Dictionary)->void:
 func _draw()->void:
 	if not full:return
 	var opacity:=smoothstep(0.,.23,beat)*(1.-smoothstep(.86,1.,beat))
-	draw_rect(Rect2(473,394,1388,397),Color(DARK,.63*opacity))
+	draw_rect(Rect2(215,370,1476,436) if moon else Rect2(473,394,1388,397),Color(Color('160d2b') if moon else DARK,.63*opacity))
 	for a in actors:
 		if not a.alive:continue
 		var center:=location(a)

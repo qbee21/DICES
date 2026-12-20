@@ -60,6 +60,11 @@ var tooltip: Panel
 var tiptext: Label
 var input: LineEdit
 
+# Keep the layout fixed until the committed hit finishes animating.
+var moon_active:=false
+func moon_table()->bool:
+	return moon_active
+
 func t(key: String) -> String:
 	return words[key][prefs.lang] if key in words else key
 

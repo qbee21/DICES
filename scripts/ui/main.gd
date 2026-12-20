@@ -62,10 +62,18 @@ var travel:=0.
 func backdrop()->void:
 	hall_image=null
 	travel=0.
+	moon_active=page=="round" and tutorial<0 and not s.get("fight",{}).is_empty() and s.bank<s.target
+	var moon:=moon_table()
+	toss.playfield=Toss.MOON if moon else Toss.AREA
+	if moon:
+		var plate:=TextureRect.new()
+		plate.texture=preload("res://assets/textures/moon22.png")
+		plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		put(plate,0,0,1920,1080)
 	var place:="round" if page=="practice20" else page
 	if not prefs.tray3d or tutorial>=0 or (place not in Hall.STATIONS and page not in ["shop","styles","orders"]):
 		if hall:hall.pause_render()
-		pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
+		if not moon:pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
 		return
 	if not hall:
 		hall_view=SubViewport.new()
@@ -76,6 +84,11 @@ func backdrop()->void:
 		add_child(hall_view)
 		hall=HallScene.instantiate()
 		hall_view.add_child(hall)
+	if moon:
+		var team:bool=s.fight.hp.size()==2
+		for i in s.fight.hp.size():
+			var spot:=Hall.spot22(i,team,s.route.type=="boss")
+			gilt("base",spot.x-130,307,260,55)
 	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
@@ -87,17 +100,29 @@ func backdrop()->void:
 		ids=["boss"+str(chapter_index+1)]
 	hall.chapter(chapter_index)
 	var bright:bool=place=="round" and s.get("series",0)>=4 and duration()>0 and prefs.flash
-	hall.key_light.light_energy=1.13 if bright else .78
+	hall.key_light.shadow_enabled=not moon
+	hall.key_light.rotation_degrees=Vector3(-79,-24,0) if moon else Vector3(-53,-29,0)
+	hall.edge_light.rotation_degrees=Vector3(-12,135,0) if moon else Vector3(-23,154,0)
+	hall.camera.environment.ambient_light_energy=.55 if moon else .42
+	hall.key_light.light_energy=(1.4 if bright else 1.03) if moon else (.98 if bright else .78)
 	hall.edge_light.light_energy=.78 if bright else .51
 	if previous_page and hall.is_processing() and hall.eyes_on and hall.eyes_on!=shot and duration()>0:
 		travel=duration()*(1.08 if page=="hall" else .68)
+	if moon or hall.moon:travel=0.
+	hall_view.transparent_bg=moon
+	hall.moon=moon
+	hall.camera.cull_mask=2 if moon else 3
+	hall.camera.environment.background_mode=Environment.BG_CLEAR_COLOR if moon else Environment.BG_COLOR
 	hall.set_cast(ids)
 	hall.station(shot,travel,duration()>0,prefs.particles)
-	if place=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
+	if place=="round" and s and s.get("fight",{}):
+		hall.boss22=s.route.type=="boss"
+		hall.place_cast(s.fight.pick,s.fight.hp)
 	hall_image=TextureRect.new()
 	hall_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hall_image.texture=hall_view.get_texture()
 	put(hall_image,0,0,1920,1080)
+	if moon:return
 	if page=="menu":
 		panel(65,49,759,981,Color("071f20f4"),Color("c89846"),32,13)
 		panel(76,60,737,959,Color.TRANSPARENT,TEAL,25)

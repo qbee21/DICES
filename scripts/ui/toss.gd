@@ -2,6 +2,8 @@ extends RefCounted
 
 # Cosmetic only. Values, ownership and the run's random streams live in DiceRun.
 const AREA:=Rect2(554,482,1212,211)
+const MOON:=Rect2(338,527,1244,163)
+var playfield:=AREA
 const GAP:=Vector2(171,183)
 const STEPS:=80
 var rng:=RandomNumberGenerator.new()
@@ -55,7 +57,7 @@ func scatter(count:int,held:int)->void:
 		for i in count:
 			if not held&(1<<i):
 				for attempt in 26:
-					var here:=AREA.position+Vector2(rng.randf(),rng.randf())*AREA.size
+					var here:=playfield.position+Vector2(rng.randf(),rng.randf())*playfield.size
 					if not clear_at(here,used):continue
 					proposal[i]=here
 					movement+=minf(195.,here.distance_to(centers[i]))
@@ -74,7 +76,7 @@ func scatter(count:int,held:int)->void:
 		for i in count:order.append(i)
 		for i in count:
 			var lane:int=order.pop_at(rng.randi_range(0,order.size()-1))
-			winners[i]=AREA.position+Vector2((lane+rng.randf_range(.36,.64))*AREA.size.x/count,rng.randf()*AREA.size.y)
+			winners[i]=playfield.position+Vector2((lane+rng.randf_range(.36,.64))*playfield.size.x/count,rng.randf()*playfield.size.y)
 	centers=winners
 	for i in count:
 		if not held&(1<<i):yaw[i]=rng.randf_range(-.52,.52)
@@ -111,7 +113,7 @@ func simulate(count:int,held:int,dice:Array)->void:
 	points.resize(count)
 	direction.resize(count)
 	# Throw from a shared hand. The scatter is an aim, not a destination.
-	var hand:=Vector2(rng.randf_range(928.,1392.),rng.randf_range(1034.,1112.))
+	var hand:=Vector2(playfield.get_center().x+rng.randf_range(-232.,232.),rng.randf_range(1034.,1112.))
 	for i in count:
 		var path:=PackedVector3Array()
 		path.resize(STEPS+1)
@@ -138,7 +140,7 @@ func simulate(count:int,held:int,dice:Array)->void:
 func launch(i:int,hand:Vector2,material:int)->void:
 	var surface:Vector3=Surface.RESPONSE[material]
 	var dest:=centers[i]
-	var start:=hand+Vector2((dest.x-1160.)*.29+rng.randf_range(-69.,69.),rng.randf_range(-81.,81.))
+	var start:=hand+Vector2((dest.x-playfield.get_center().x)*.29+rng.randf_range(-69.,69.),rng.randf_range(-81.,81.))
 	var delay:=rng.randf_range(0.,.079)
 	var land:=rng.randf_range(.40,.51)
 	var bounce:=surface.y*rng.randf_range(.91,1.04)
@@ -185,18 +187,18 @@ func advance(step:int,held:int)->void:
 			if now-DT<=land:v*=d.friction
 			v*=maxf(0.,(1.-now)/(1.-now+DT))
 		var p:=points[i]+v*dt
-		if p.y<=AREA.end.y:d.entered=true
+		if p.y<=playfield.end.y:d.entered=true
 		var bounced:=0.
-		if p.x<AREA.position.x or p.x>AREA.end.x:
-			if (p.x<AREA.position.x)==(v.x<0.):
+		if p.x<playfield.position.x or p.x>playfield.end.x:
+			if (p.x<playfield.position.x)==(v.x<0.):
 				bounced=absf(v.x)
 				v.x*=-RAIL_LOSS
-			p.x=clampf(p.x,AREA.position.x,AREA.end.x)
-		if p.y<AREA.position.y or (d.entered and p.y>AREA.end.y):
-			if (p.y<AREA.position.y)==(v.y<0.):
+			p.x=clampf(p.x,playfield.position.x,playfield.end.x)
+		if p.y<playfield.position.y or (d.entered and p.y>playfield.end.y):
+			if (p.y<playfield.position.y)==(v.y<0.):
 				bounced=maxf(bounced,absf(v.y))
 				v.y*=-RAIL_LOSS
-			p.y=clampf(p.y,AREA.position.y,AREA.end.y)
+			p.y=clampf(p.y,playfield.position.y,playfield.end.y)
 		if bounced>110.:
 			d.rail=true
 			impact(i,now,bounced,p.x)
@@ -260,13 +262,13 @@ func arrange(held:int)->void:
 		var proposal:=centers.duplicate()
 		var score:=0.
 		for index in order:
-			var p:=points[index].clamp(AREA.position,AREA.end)
+			var p:=points[index].clamp(playfield.position,playfield.end)
 			if not clear_at(p,used):
 				var gap:=INF
 				var found:=Vector2.ZERO
 				for anchor in used:
 					for side in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-						var candidate:Vector2=(anchor+side*(GAP+Vector2.ONE)).clamp(AREA.position,AREA.end)
+						var candidate:Vector2=(anchor+side*(GAP+Vector2.ONE)).clamp(playfield.position,playfield.end)
 						if candidate.distance_squared_to(p)<gap and clear_at(candidate,used):
 							gap=candidate.distance_squared_to(p)
 							found=candidate
@@ -295,8 +297,8 @@ func finish(i:int)->void:
 		var p:=path[step]
 		var weight:=smoothstep(onset,1.,step*DT)
 		var xy:=Vector2(p.x,p.y)+weight*adjustment
-		xy.x=clampf(xy.x,AREA.position.x,AREA.end.x)
-		xy.y=maxf(xy.y,AREA.position.y)
+		xy.x=clampf(xy.x,playfield.position.x,playfield.end.x)
+		xy.y=maxf(xy.y,playfield.position.y)
 		path[step]=Vector3(xy.x,xy.y,p.z)
 	path[STEPS]=Vector3(centers[i].x,centers[i].y,0.)
 	# Reconstruct spin backwards from the prescribed final face. Once on
