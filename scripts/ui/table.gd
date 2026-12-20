@@ -1,5 +1,27 @@
 extends "res://scripts/ui/dashboard19.gd"
 
+const Momentum22=preload("res://scripts/ui/momentum22.gd")
+const Gear22=Run.Combat.Elements
+
+func gear_panel22(hit:Dictionary)->void:
+	var gear:Array=s.get("elements22",[])
+	for i in gear.size():
+		var icon:=pic(gear[i],745+i*57,26,54,54)
+		tip(icon,t(gear[i])+"   /   "+t(gear[i]+"info"))
+	var details:Dictionary=hit.get("elements22",{})
+	if not details and not s.series:return
+	var value:int=details.get("bonus",0)
+	var tone:=SUN if s.series>=5 else MINT
+	var body:=t("nerveInfo22")
+	var text:=t("nerve22")+"  "+str(mini(5,s.series))+"/5"
+	if value:text+="   +"+str(value)+"%"
+	var badge:=label(text,67,611,336,43,24,tone)
+	if details:
+		if details.link:body=t(details.link)+"   "+t(details.link+"info")+"\n"+body
+		if details.arc:body=t("arc22")+"  +"+form(details.arc)+"\n"+body
+		if "ember22" in gear:body=t("burn22")+"  "+str(s.fight.get("burn22",0))+"\n"+body
+	tip(badge,body)
+
 const Tray=preload("res://scripts/ui/dice_tray.gd")
 const TrayScene=preload("res://scenes/dice_tray.tscn")
 const Furniture=preload("res://scripts/ui/furniture.gd")
@@ -99,7 +121,9 @@ func board() -> void:
 	label(form(p.base) if choosing else "0",70,500,144,90,41)
 	label("×",213,512,44,63,33)
 	label(form(p.mult) if choosing else "1",256,500,144,90,41)
-	label(t("before8" if duel else "total").to_upper(),64,618,342,36,23,LOW)
+	if duel:gear_panel22(prediction)
+	if not duel or (not prediction.has("elements22") and not s.series):
+		label(t("before8" if duel else "total").to_upper(),64,618,342,36,23,LOW)
 	label(form(r.total()),68,659,332,70,51,SUN if r.total()>=s.target else (BLUE if r.total()>=10000 else MINT))
 	for i in 3:
 		var y:=766+i*83
@@ -108,7 +132,7 @@ func board() -> void:
 		if i==1:
 			var loss:=Run.Risk.loss(s)
 			tip(n,t("burn")+("   −"+form(loss) if loss else ""))
-		if i==1 and duel and choosing and prediction.cursed:
+		if i==1 and duel and choosing and (prediction.cursed or prediction.get("elements22",{}).get("dark",false)):
 			label("%d  ›  %d"%[s.bolts,prediction.marks],243,y,139,68,31,RED,2)
 		else:label([str(s.tries),str(s.bolts)+" / 3",str(s.chips)][i],270,y,112,68,33,[MINT,RED,SUN][i],2)
 	inventory(38,488)
@@ -204,10 +228,13 @@ func board() -> void:
 	if duel and choosing and not prediction.damage and s.fight.block>0:attack=t("blocked10")
 	if duel and choosing and prediction.cursed:
 		attack=t("hit8")+"  "+form(prediction.damage)+"   /   "+(t("curse8")+" −"+form(prediction.loss) if prediction.loss>0 else t("hexhit17"))
-	if choosing and r.strike_fee():attack+="   /   −2 "+t("chips")
+	var fee:int=r.strike_fee()+prediction.get("elements22",{}).get("fee",0)
+	if choosing and fee:attack+="   /   −"+str(fee)+" "+t("chips")
+	if prediction.get("elements22",{}).get("dark",false):
+		attack+="   /   "+(t("shade22")+" −"+form(prediction.loss) if prediction.loss>0 else t("penalty22"))
 	var attack_button:=button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
 	if duel and choosing and prediction.loss>0:
-		tip(attack_button,t("curse8")+"  −"+form(prediction.loss)+"\n"+t("dam8")+"  "+form(prediction.bank))
+		tip(attack_button,t("shade22" if prediction.get("elements22",{}).get("dark",false) else "curse8")+"  −"+form(prediction.loss)+"\n"+t("dam8")+"  "+form(prediction.bank))
 	var actions:=["combos","dice","map","pause"]
 	if not tut:
 		actions.insert(2,"shelf10")
@@ -254,6 +281,12 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 	if prefs.tray3d:
 		var faces:Array=p.resolved if choosing else [1,2,3,4,5].slice(0,4 if s.rule==2 else 5)
 		display_dice(faces,choosing)
+	if choosing and s.series>=2 and prefs.particles and not prefs.reduced and prefs.speed!=2:
+		var aura:=Momentum22.new()
+		aura.level=s.series
+		for i in toss.centers.size():
+			if p.mask&(1<<i):aura.points.append(toss.centers[i])
+		layer.add_child(aura)
 	if s.get("shield",false):pic("u8",431,356,50,50)
 	for i in toss.centers.size():
 		var at:=toss.centers[i]

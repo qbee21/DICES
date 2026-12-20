@@ -113,7 +113,7 @@ func arena(hit:Dictionary)->void:
 	if hit.heal:msg=t("healing9")+" +"+form(hit.heal)+"   /   "+msg
 	if hit.tax or hit.block or hit.heal:msg=t("reply8")+"   "+msg
 	if hit.hp.max()<=0:msg=t("fatal8")
-	if hit.loss>0 and not hit.cursed:msg=t("curse8")+" −"+form(hit.loss)+"   /   "+msg
+	if hit.loss>0 and not hit.cursed:msg=t("shade22" if hit.get("elements22",{}).get("dark",false) else "curse8")+" −"+form(hit.loss)+"   /   "+msg
 	if hit.effect:msg+="   /   "+t(hit.effect)+marks21(hit)
 	if hit.get("interrupt21",false):msg=t("interrupt21")+("   ·   "+msg if hit.block or hit.effect else "")
 	if hit.has("copy21"):msg=t("copy21")+"   ·   "+msg
@@ -198,7 +198,7 @@ func wager_panel(hit:Dictionary)->void:
 		if hit.matched==2 and not s.bolts:msg=t("wagerEmpty")
 	label(msg,1388,214,439,64,23,CREAM,1,true,true)
 	var result:=t("fatal8") if hit.hp.max()<=0 else t("wagerLeft")+"   "+form(hit.hp[0])
-	if hit.loss:result+="   /   "+t("curse8")+" −"+form(hit.loss)
+	if hit.loss:result+="   /   "+t("shade22" if hit.get("elements22",{}).get("dark",false) else "curse8")+" −"+form(hit.loss)
 	label(result,1388,280,438,40,23,MINT if hit.hp.max()<=0 else LOW)
 
 const Reply=preload("res://scripts/ui/reply.gd")
@@ -216,6 +216,11 @@ func response20(fx:Clash)->String:
 	if hit.has("revived21"):return t("raised21")+"   +"+form(hit.hp[hit.revived21])
 	if hit.get("interrupt21",false):parts.append(t("interrupt21"))
 	if hit.has("copy21"):parts.append(t("copy21"))
+	var elements:Dictionary=hit.get("elements22",{})
+	if elements:
+		if elements.shock:parts.append(t("shock22"))
+		if elements.arc:parts.append(t("arc22")+" +"+form(elements.arc))
+		if elements.series>=5:parts.append(t("nerve22"))
 	if fx.actors[fx.picked].blocked:parts.append(t("hitstop20"))
 	elif fx.shielded and hit.pierce:parts.append(t("break8"))
 	if fx.actors.size()==2 and fx.actors[1-fx.picked].dealt:parts.append(t("spill20"))
@@ -265,6 +270,7 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 		var strike:=Strike.new()
 		layer.add_child(strike)
 		strike.start(s.dice,die_nodes,p,focus,seconds,fx.shielded and not hit.pierce and hit.damage>0,prefs.flash)
+		strike.attune22(s.get("elements22",[]),hit.get("elements22",{}))
 		fx.tint=Color("87eaff") if fx.actors[old.pick].blocked else strike.hue
 		for a in fx.actors:
 			if a.dead and fx.full:continue
@@ -323,7 +329,7 @@ func reply_summary(hit:Dictionary)->String:
 		if hit.prize:return t("fatal8")+"   "+t("wagerCash")
 		if hit.cleared:return t("fatal8")+"   "+t("wagerClean")
 		return t("fatal8")
-	if hit.loss>0:return t("curse8")+" −"+form(hit.loss)+"   ›   "+form(hit.bank)
+	if hit.loss>0:return t("shade22" if hit.get("elements22",{}).get("dark",false) else "curse8")+" −"+form(hit.loss)+"   ›   "+form(hit.bank)
 	if not hit.block and not hit.tax:return t("none8")+marks17(hit)
 	return t("shield8")+" "+form(hit.block)+("   /   −%d "%hit.tax+t("steal8") if hit.tax else "")+marks17(hit)
 

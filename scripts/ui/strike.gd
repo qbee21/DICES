@@ -55,6 +55,15 @@ func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,s
 	anim.tween_method(func(t:float):progress=t;queue_redraw(),0.,1.,seconds)
 	anim.tween_callback(queue_free)
 
+func attune22(items:Array,plan:Dictionary)->void:
+	if not items or not plan:return
+	var active:String=items[0]
+	if plan.get("arc",0):active="storm22"
+	elif plan.dark:active="shade22"
+	elif plan.shock:active="ember22"
+	kind={"ember22":Kind.FIRE,"storm22":Kind.ARC,"frost22":Kind.WIND,"venom22":Kind.PRECISION,"shade22":Kind.VOID,"mint22":Kind.GOLD}[active]
+	hue=Color("b1ed5f" if active=="venom22" else PALETTE[kind])
+
 func _draw()->void:
 	for i in from_points.size():
 		var u:float=(progress-delays[i])/.34

@@ -16,7 +16,7 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
-	for catalog in ["intents21","elites21"]:
+	for catalog in ["intents21","elites21","elements22"]:
 		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
@@ -86,6 +86,9 @@ func backdrop()->void:
 		chapter_index=preview_chapter
 		ids=["boss"+str(chapter_index+1)]
 	hall.chapter(chapter_index)
+	var bright:bool=place=="round" and s.get("series",0)>=4 and duration()>0 and prefs.flash
+	hall.key_light.light_energy=1.13 if bright else .78
+	hall.edge_light.light_energy=.78 if bright else .51
 	if previous_page and hall.is_processing() and hall.eyes_on and hall.eyes_on!=shot and duration()>0:
 		travel=duration()*(1.08 if page=="hall" else .68)
 	hall.set_cast(ids)
@@ -177,6 +180,7 @@ func render() -> void:
 		"practice20":practice20()
 		"hall":hall_tour()
 		"menu": menu()
+		"elements22":element_menu22()
 		"new": setup_run()
 		"room","push","evolve","collection","tricks":show_special()
 		"map": show_map()
@@ -425,7 +429,14 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			render()
 		"back":back()
 		"exit":get_tree().quit()
+		"elements22":
+			if page=="new" and mode!=1:go("elements22")
+		"element22":
+			if page=="elements22":
+				change22(arg)
+				render()
 		"new":
+			loadout22=[]
 			mode=0
 			starter=0
 			diff=0
@@ -443,7 +454,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				profile.days.append(run_key)
 				save_profile()
 			# As with a daily replay, practice uses the day’s key in classic mode.
-			launch(Run.new(run_key,diff,{},starter,0 if daily_practice() else mode))
+			var fresh:=Run.new(run_key,diff,{},starter,0 if daily_practice() else mode)
+			if mode!=1:Elements.equip(fresh.s,loadout22)
+			launch(fresh)
 		"mode":
 			mode=arg
 			if mode==1:
@@ -518,7 +531,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			var rec:=replay19
 			replay19={}
 			pause_at=0
-			launch(Run.new(rec.key,rec.diff,{},rec.kit,0 if rec.mode==1 else rec.mode))
+			var retry:=Run.new(rec.key,rec.diff,{},rec.kit,0 if rec.mode==1 else rec.mode)
+			Elements.equip(retry.s,rec.get("elements22",[]))
+			launch(retry)
 		"detour19":
 			if page=="map":toggle_detour19()
 		"visit19":
@@ -968,6 +983,12 @@ func _input(event:InputEvent) -> void:
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()
+			return
+		if page=="elements22":
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:back()
+			elif event.keycode>=KEY_1 and event.keycode<=KEY_6:dispatch("element22",Elements.NAMES[event.keycode-KEY_1])
+			else:return
+			get_viewport().set_input_as_handled()
 			return
 		if page in ["practice20","drills20"]:
 			if practice_key20(event.keycode):get_viewport().set_input_as_handled()

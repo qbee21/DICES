@@ -409,6 +409,7 @@ func bank() -> bool:
 	s.state=State.BankingScore
 	var hit:=forecast()
 	var value:float=hit.damage
+	var cost22:int=strike_fee()+hit.get("elements22",{}).get("fee",0)
 	Combat.commit(s,hit)
 	record_passives()
 	if hit.cracked:T.record(s,74)
@@ -423,7 +424,7 @@ func bank() -> bool:
 		if preview.mask&(1<<i) and preview.resolved[i]==1:s.side.one=true
 	if s.side.hot_one:s.side.one=true
 	if preview.id==6:s.side.houses+=1
-	s.chips-=strike_fee()
+	s.chips-=cost22
 	var benefits:=K.on_bank(s,preview)
 	earn(benefits.chips+G.banking(s,preview))
 	earn(S.Res19.craft(s,preview))
@@ -522,7 +523,11 @@ func estimate_power()->float:
 			var hot:bool=probe.preview.hot
 			if not hot:probe.s.held=probe.preview.mask
 			probe.roll(hot,throws[i+R.Scaling.SAMPLES])
-		scores.append(probe.total())
+		var sample:=probe.total()
+		if sample and probe.s.get("elements22",[]):
+			var effects:=Combat.Elements.plan(probe.s,D.relics(probe.s))
+			sample=Combat.Elements.boost(sample,effects.bonus)
+		scores.append(sample)
 	return R.Scaling.power(scores)
 
 func advance() -> bool:

@@ -2,6 +2,7 @@ extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 
+const Elements=preload("res://scripts/core/elements22.gd")
 const Elites=preload("res://scripts/core/elites21.gd")
 const Intents=preload("res://scripts/core/intents21.gd")
 const Boss=preload("res://scripts/core/bosses.gd")
@@ -116,6 +117,8 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	if final_duel(s) and f.wager>=0 and matches_face(p,f.cast[f.wager]):
 		matched=f.wager
 		if matched==0:value=floor(P.mul(total,1.+D.balance.duel_bonus)+.000001)
+	var elemental:Dictionary=Elements.plan(s,ids) if hand>=0 and (s.get("elements22",[]) or s.series>=Elements.MAX_SERIES) else {}
+	if elemental:value=Elements.boost(value,elemental.bonus)
 	var metal:=Res19.tier(p,Res19.Group.METAL)
 	var bypass:bool=metal==5 or (65 in ids and hand>=7) or (108 in ids and s.series>0 and hand in [2,3])
 	if plan.charge:value=floor(P.mul(value,1+plan.charge*D.balance.focus_rate)+0.000001)
@@ -128,10 +131,14 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	if hp.size()==2 and order==1 and f.turn==0 and hp[0]>0:
 		# The opening weak point applies only to damage spent on the guard.
 		damage=P.add(damage,minf(damage,floor(P.mul(hp[1],0.5))))
+	var arc:=0.
+	if elemental and elemental.split and damage>0:
+		arc=minf(hp[1-order],floorf(P.mul(damage,elemental.split*.01)))
+		damage=P.add(damage,arc)
 	# Resolve cursed faces in the same forecast that drives the HP bars.
 	var bank:=P.add(s.bank,damage)
 	var applied:=damage
-	var marks:int=s.bolts
+	var marks:int=s.bolts+int(elemental.get("dark",false))
 	if p.has("mask"):
 		for i in s.values.size():
 			if p.mask & (1<<i) and s.dice[i].etch[s.faces[i]]==11:marks+=1
@@ -151,6 +158,10 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 			bank=shadow.bank
 		applied=minus(bank,s.bank)
 	var left:=applied
+	if arc>0:
+		arc=minf(arc,minf(left,hp[1-order]))
+		hp[1-order]=minus(hp[1-order],arc)
+		left=minus(left,arc)
 	for k in hp.size():
 		var j:int=(order+k)%hp.size()
 		var before:float=hp[j]
@@ -218,6 +229,10 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var hit:={"second":second,"effect":effect,"marked":marked,"cursed":cursed,"hand":hand,"repeated":repeated,"echo":echo,"timed":timed,"bounty":bounty,"cracked":cracked,"barrier":barrier,"matched":matched,"prize":prize,"cleared":cleared,"damage":damage,"bank":bank,"marks":marks,"loss":loss,"heal":heal,"hp":hp,"block":answer,"tax":tax,"plan":plan,"pierce":bypass}
 	Elites.apply(s,p,hit,no_reply)
 	Intents.apply(s,p,hit,no_reply)
+	if elemental:
+		hit.elements22=elemental
+		elemental.arc=arc
+		if hit.block and "frost22" in s.get("elements22",[]):hit.block=floorf(P.mul(hit.block,.75))
 	return hit
 
 static func commit(s:Dictionary,hit:Dictionary)->void:
@@ -228,6 +243,7 @@ static func commit(s:Dictionary,hit:Dictionary)->void:
 		s.stats.phases+=1
 	f.effect=hit.effect
 	f.marked=hit.marked
+	Elements.commit(s,hit)
 	Elites.commit(s,hit)
 	Intents.commit(s,hit)
 	if f.effect:s.stats.counters[f.effect]+=1
