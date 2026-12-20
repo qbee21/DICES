@@ -36,9 +36,10 @@ func gates()->void:
 		sealed.stage=5
 		before=sealed.duplicate(true)
 		var node:=B.hidden(sealed,sealed.map[4][0],5,art)
-		expect(R.target(sealed,node,5)==1080 and R.payout(sealed,node)==19 and sealed==before,"price preview")
+		var expected:=floorf(1080.*R.Scaling.at(sealed,5)+.00001)
+		expect(R.target(sealed,node,5)==expected and R.payout(sealed,node)==19 and sealed==before,"price preview")
 		expect(not r.start(0,true,art) and not r.start(0,false,"boss1") and sealed==before,"invalid tiers")
-		expect(r.start(0,false,art) and sealed.map[4][0].art=="boss1" and sealed.target==1080,"immutable map")
+		expect(r.start(0,false,art) and sealed.map[4][0].art=="boss1" and sealed.target==expected,"immutable map")
 		var flips:int=sealed.flips
 		r.roll(false,PAIR)
 		sealed.defer=2000.

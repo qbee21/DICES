@@ -17,6 +17,7 @@ var shop19:=false
 var material_policy:=0
 var order_trial:=false
 var secret_trial:=false
+var on_map:Callable
 var chapter_trial:=false
 var desired_path:=0
 var trial_uses:=0
@@ -35,6 +36,7 @@ func play(number:int,style:int) -> Dictionary:
 	for step in 3000:
 		match s.phase:
 			"map":
+				if on_map.is_valid():on_map.call(s)
 				if chapter_trial and s.stage>5:return s
 				var open:=[]
 				var index:=-1

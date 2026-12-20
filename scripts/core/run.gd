@@ -497,6 +497,34 @@ func gamble(pick:int)->bool:
 func take_trophy(slot:int)->bool:
 	return T.claim(s,slot)
 
+# Measure one opening attempt in a neutral fight. All mutable state, including
+# growing engravings, temporary points and item draws, belongs to the probe.
+func estimate_power()->float:
+	var snapshot:=s.duplicate()
+	snapshot.map=[]
+	snapshot.values=[]
+	snapshot.streams=D.streams("DICES-power-v1")
+	snapshot.contract=-1
+	var probe:=DiceRun.new("",0,snapshot.duplicate(true))
+	probe.begin_fight19({"type":"fight","art":"fight","kind":0,"elite":false,"challenge":0,"shift":0,"limit":0})
+	var ready:=probe.s
+	var items:=RandomNumberGenerator.new()
+	items.seed=21074
+	var throws:=R.Scaling.throws()
+	var scores:Array[float]=[]
+	for i in R.Scaling.sample_count(ready.dice):
+		probe.s=ready.duplicate(true)
+		probe.preview={}
+		items.randi()
+		probe.s.streams.items=items.state
+		probe.roll(false,throws[i])
+		if probe.choosing():
+			var hot:bool=probe.preview.hot
+			if not hot:probe.s.held=probe.preview.mask
+			probe.roll(hot,throws[i+R.Scaling.SAMPLES])
+		scores.append(probe.total())
+	return R.Scaling.power(scores)
+
 func advance() -> bool:
 	if T.choices(s):return false
 	match s.phase:
@@ -526,6 +554,9 @@ func advance() -> bool:
 				s.goods=[]
 				R.extend(s)
 				R.validate_stage(s)
+				var power:=estimate_power()
+				var factor:=R.Scaling.factor(power,R.Scaling.reference_power(s.stage))
+				s.adaptation={"stage":s.stage,"power":power,"factor":factor}
 		_:return false
 	return true
 

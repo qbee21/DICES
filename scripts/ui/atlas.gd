@@ -191,7 +191,15 @@ func show_map()->void:
 	var title:=t(node.art) if node.type in ["boss","pack"] or node.art in Run.Combat.Intents.SOLO else (t("treasury") if free else (t("basic8") if node.type=="fight" else t(node.type)))
 	if node.elite:title=(t(node.art) if node.art in Run.E.ELITES else title)+"  ·  "+item("c"+str(node.challenge))
 	label(title,1358,378,486,55,37,CREAM)
-	label(t("peace8") if free else t("hp8")+"  "+form(R.target(s,node,view_stage))+"    /    "+t("reward")+" +"+str(R.payout(s,node)),1358,434,486,43,26,col)
+	if free:
+		label(t("peace8"),1358,434,486,43,26,col)
+	else:
+		var hp_title:=t("hp8") if view_stage==s.stage else t("baseHp")
+		var hp_text:=hp_title+"  "+form(R.target(s,node,view_stage))
+		var delta:=roundi((R.Scaling.at(s,view_stage)-1.)*100.)
+		if delta:hp_text+=" (%+d%%)"%delta
+		var hp_line:=label(hp_text+"   /   "+t("reward")+" +"+str(R.payout(s,node)),1358,434,486,43,26,col)
+		tip(hp_line,t("adaptationHint" if view_stage==s.stage else "futureHpHint"))
 	var hint:=t("loot8" if free else node.art+"info")
 	if s.mode==3 and boss and not node.get("hidden",false):hint=t("wagerMap") if not node.get("rival",false) else t(node.art+"info")
 	if node.elite:

@@ -3,6 +3,7 @@ extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 
+const Scaling=preload("res://scripts/core/scaling.gd")
 const E=preload("res://scripts/core/encounters.gd")
 const Elites21=preload("res://scripts/core/elites21.gd")
 const Rooms=preload("res://scripts/core/rooms.gd")
@@ -98,7 +99,7 @@ static func target(s: Dictionary,node: Dictionary,stage: int) -> float:
 	if node.get("hidden",false):factor*=float(b.hidden_hp)
 	if node.get("rival",false):factor*=float(b.rival_hp)
 	if node.get("elite",false):factor*=float(b.elite)
-	return floor(P.mul(base,factor*b.difficulty[s.diff])+0.00001)
+	return floor(P.mul(base,factor*b.difficulty[s.diff]*Scaling.at(s,stage))+0.00001)
 
 static func victim(s: Dictionary,node: Dictionary) -> int:
 	if node.challenge!=6 or s.active.is_empty(): return 0
