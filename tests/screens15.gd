@@ -70,7 +70,7 @@ func _initialize()->void:
 	ui.prefs.tray3d=true
 	ui.render()
 	await snap("menu")
-	await click(Vector2(1430,979))
+	await click(Vector2(865,997))
 	await create_timer(.54).timeout
 	verify(ui.page=="hall" and ui.hall.eyes_on=="hall","room tour")
 	await snap("hall")
@@ -88,7 +88,7 @@ func _initialize()->void:
 	var before:Dictionary=ui.s.duplicate(true)
 	var pawn=ui.hall.cast[0]
 	var point:Vector2=ui.hall.camera.unproject_position(pawn.neutral.origin)
-	verify(point.distance_to(Vector2(552,258)*Vector2(ui.hall_view.size)/Vector2(1920,1080))<1,"3D actor and hit test")
+	verify(point.distance_to(Vector2(720,225)*Vector2(ui.hall_view.size)/Vector2(1920,1080))<1,"3D actor and hit test")
 	await key(KEY_UP)
 	await create_timer(.4).timeout
 	await snap("shelf")
@@ -142,7 +142,11 @@ func _initialize()->void:
 		if entry[2]=="gold":
 			await create_timer(.035).timeout
 			await snap("coins")
-			await create_timer(.14).timeout
+			var clash=ui.layer.get_node_or_null("Clash")
+			# Boss finishers stretch the timeline. Check the first actual contact frame.
+			while ui.busy and is_instance_valid(clash) and not clash.touched:
+				await process_frame
+			verify(ui.busy and is_instance_valid(clash) and clash.touched,"contact during strike")
 			verify(ui.hall.cast[0].recoil>0.,"enemy recoils")
 			verify(ui.health_bars[0][0].text.begins_with(ui.form(prediction.hp[0])+" "),"HP at impact")
 			await snap("hit")

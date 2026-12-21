@@ -99,7 +99,7 @@ func _initialize()->void:
 	await snap("ach")
 	ui.back()
 	ui.dispatch("bank")
-	await create_timer(.62).timeout
+	while ui.busy:await process_frame
 	ui.r.roll(false,[5,5,0,1,3])
 	ui.r.toggle(0)
 	ui.r.toggle(1)
@@ -140,7 +140,9 @@ func _initialize()->void:
 	ui.changed()
 	ui.last_action=0
 	ui.dispatch("bank")
-	await create_timer(0.65).timeout
+	# The number of triggered relics now determines the lead-in to the strike.
+	verify(ui.busy and ui.layer.has_node("Tally"),"sprint final strike")
+	while ui.busy:await process_frame
 	verify(ui.page=="victory","win sprint")
 	await snap("win")
 	ui.dispatch("advance")

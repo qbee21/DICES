@@ -14,6 +14,7 @@ func relics()->void:
 	var s:=store().s
 	var exclude:=[]
 	for i in range(1,114):exclude.append(i)
+	exclude.append_array(range(139,Run.Builds.LAST+1))
 	for i in 25:
 		var id:=M.pick(s,"r",exclude,false,"shop")
 		expect(id in range(114,139) and id not in exclude,"available "+str(i))

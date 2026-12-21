@@ -15,7 +15,7 @@ func start(hand:Dictionary,origins:Array,dice:Array,reroll:bool,seconds:float)->
 	hot=reroll
 	var slots:=[]
 	for i in origins.size():
-		if hot or hand.mask&(1<<i):slots.append(i)
+		if hand.mask&(1<<i):slots.append(i)
 	if slots.is_empty():
 		queue_free()
 		return

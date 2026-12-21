@@ -1,0 +1,23 @@
+{
+"heat26":["Нагрев","Heat"],
+"limit26":["Перегрев","Overheated"],
+"heatHelp26":["Каждый переброс, включая Hot Dice, нагревает кубики. На 4 и 5 ещё +2 к бонусу риска. На 6 враг гасит 10% удара, с 7 уже 20%. На пределе ударьте. Удар и болт сбрасывают нагрев.","Each reroll, including Hot Dice, adds heat. At 4 and 5 gain +2 extra risk bonus. Enemy resistance is 10% at 6 and 20% from 7. Strike at the limit. Strikes and busts reset heat."],
+"resist26":["Защита врага","Enemy guard"],
+"stop26":["Предел достигнут  ·  Ударьте","Heat limit reached  ·  Strike now"],
+"safe26":["Без ×2","No ×2"],
+"safeHelp26":["До двух удвоений за попытку. Безопасный переброс и страховка не дают ×2.","Up to two doubles per attempt. Guaranteed and insured rolls grant no double."],
+"forecast26":["Shift  ·  Прогноз","Shift  ·  Forecast"],
+"hold26":["Закрепите кубики для переброса","Hold dice to reroll"],
+"wager26":["Ва-банк","All in"],
+"wagerHelp26":["Один раз за бой при двух попытках или больше. Нужен переброс с риском болта без страховки. Успех сразу наносит удар ×2. Болт сжигает все попытки.","Once per fight with at least two attempts. Requires a risky reroll without insurance. Success strikes immediately at ×2. A bust costs all attempts."],
+"used26":["Ставка сыграна","Bet used"],
+"cool26":["Азот   −3","Cool   −3"],
+"extend26":["Перегрузка","Overload"],
+"extendHelp26":["Потратить одну запасную попытку, чтобы поднять предел нагрева на 1 до конца этой серии? Один раз за бой.","Spend one spare attempt to raise the heat limit by 1 for this series? Once per fight."],
+"pay26":["Потратить попытку","Spend attempt"],
+"bet26":["Сделать ставку","Place bet"],
+"cancel26":["Отмена","Cancel"],
+"damage26":["Удар %s    −%s за болты\nПосле штрафа %s    ·    Снято HP %s","Hit %s    −%s for marks\nAfter penalty %s    ·    HP removed %s"],
+"penalty26":["За болты","Marks"],
+"chance26":["Одна ставка за бой","One bet per fight"]
+}

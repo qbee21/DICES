@@ -40,6 +40,9 @@ static func has_set(ids:Array,i:int)->bool:
 		if rid not in ids:return false
 	return true
 
+static func joker_available(s:Dictionary,again:bool,ids:Array)->bool:
+	return 53 in ids and (not again or maxi(s.get("rerolls26",0),s.series)<2)
+
 static func after_roll(s:Dictionary,again:bool,hot:bool)->void:
 	var ids:=D.relics(s)
 	var raw:Array=s.values.duplicate()
@@ -76,7 +79,7 @@ static func after_roll(s:Dictionary,again:bool,hot:bool)->void:
 						break
 				s.twins=true
 				break
-	s.joker=free[D.rand(s,"items",free.size())] if 53 in ids and free else -1
+	s.joker=free[D.rand(s,"items",free.size())] if joker_available(s,again,ids) and free else -1
 
 static func bust(s:Dictionary)->void:
 	for d in s.dice:

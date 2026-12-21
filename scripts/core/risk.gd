@@ -3,6 +3,7 @@ extends RefCounted
 # Exact enumeration is bounded by four free dice. Each physical side has weight 1.
 # Count legal subsets without evaluating all the score modifiers for each outcome.
 const D=preload("res://scripts/core/data.gd")
+const K=preload("res://scripts/core/perks.gd")
 const C=preload("res://scripts/core/combat.gd")
 const FACE={2:1,4:2,8:3,16:4,32:5,64:6}
 const COUNT=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4,1,2,2,3,2,3,3,4,2,3,3,4,3,4,4,5]
@@ -78,7 +79,8 @@ static func odds(s:Dictionary,grade:int)->Dictionary:
 			if fresh&(1<<((source+j)%n)):
 				twin=(source+j)%n
 				break
-	var variants:int=free.size() if 53 in ids else 1
+	var joker:=K.joker_available(s,true,ids)
+	var variants:int=free.size() if joker else 1
 	var rolls:int=int(pow(6,free.size()))
 	var misses:=0
 	for k in rolls:
@@ -96,7 +98,7 @@ static func odds(s:Dictionary,grade:int)->Dictionary:
 		for pos in variants:
 			var idx:int=free[pos]
 			var normal:int=opts[idx]
-			if 53 in ids:opts[idx]=126
+			if joker:opts[idx]=126
 			if not legal(opts,fresh,grade,s.rule,s.path[5]==1):misses+=1
 			opts[idx]=normal
 	return {"misses":misses,"outcomes":rolls*variants}

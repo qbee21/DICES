@@ -162,12 +162,13 @@ func turn(r:Run) -> void:
 					best=opt.hit.bank
 					candidate=Vector2i(family,i)
 		if candidate.x>0:r.power(candidate.x,candidate.y)
-	var current:float=r.forecast().damage
-	var won:bool=P.add(current,s.bank)>=s.target
+	var strike:=r.forecast()
+	var current:float=strike.net
+	var won:bool=strike.bank>=s.target
 	var threshold:float=[0.35,1.4,0.5,0.7,1.1,1.2,0.82,0.85][mode]
 	var stop:bool=current*maxi(1,s.tries)>=s.target*threshold
 	if mode==2: stop=random.randf()<0.45
-	if won or s.series>=24 or (stop and s.tries>1 and (mode!=5 or s.series>=3)):
+	if won or Run.Heat.full(s) or (stop and s.tries>1 and (mode!=5 or s.series>=3)):
 		r.bank()
 		return
 	if r.preview.hot:

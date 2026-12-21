@@ -37,7 +37,7 @@ func risk()->bool:
 	for i in 5:
 		eq(r.next_risk(),i,"grade")
 		r.roll(false,[1,1,1,1,1])
-	eq([r.s.streak,r.s.doubles],[15,1],"risk payout")
+	eq([r.s.streak,r.s.doubles],[19,1],"risk payout includes heat at 4 and 5")
 	r.toggle(1)
 	eq(r.next_risk(),0,"reset")
 	r.toggle(1)

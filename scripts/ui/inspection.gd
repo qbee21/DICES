@@ -70,8 +70,8 @@ func dice_page()->void:
 		label("%02d   /   25"%(lens_die+1),1270,42,283,66,34,accent,2)
 
 	# Large inspection stage. Dragging and zoom exist only in the presentation layer.
-	panel(62,145,724,699,Color("0c2828"),TEAL,26,9)
-	panel(78,161,692,667,Color("0c2425"),Color(accent,.24),20)
+	panel(62,145,724,699,PANEL,TEAL,26,9)
+	panel(78,161,692,667,INK,Color(accent,.4),20)
 	lens=Lens.new()
 	put(lens,85,188,678,582)
 	lens.setup(die,faces,prefs.materials,not prefs.reduced and prefs.speed!=2,prefs.reflections,lens_face,accent,lens_zoom,prefs.tray3d)
@@ -127,7 +127,7 @@ func dice_page()->void:
 		var x:=845+j*165
 		var hot:=j==lens_face
 		var b:=button("",x,469,148,136,"lens_face",j,TEAL)
-		b.add_theme_stylebox_override("normal",skin(Color("32483a") if hot else INK,accent if hot else TEAL,16,3))
+		b.add_theme_stylebox_override("normal",skin(PANEL if hot else INK,accent if hot else TEAL,16,3))
 		label(str(j+1),x+6,473,29,30,19,accent if hot else LOW)
 		pic("d"+str(faces[j]),x+32,490,84,84)
 		var etch:int=die.etch[j]

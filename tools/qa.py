@@ -80,6 +80,10 @@ def evaluate(name, code, output):
 def run(engine, name, folder):
     visual = name.startswith(("screens", "room_ui")) or name in {"interface", "input", "die_art"}
     args = ["--resolution", "1280x720", "--max-fps", "95"] if visual else ["--headless"]
+    # The cinematic roster plays 14 complete strikes, including the 0.24
+    # wind-up. Keep the 1850-frame watchdog but give it 30s of game time.
+    if name == "screens_combat20":
+        args += ["--fixed-fps", "60"]
     args += ["-s", f"tests/{name}.gd", "--quit-after", "1850" if visual else "7",
              "--", "--qa", "--sizes"]
     log = folder / (name + ".log")

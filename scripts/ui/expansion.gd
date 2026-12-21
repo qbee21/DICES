@@ -1,4 +1,4 @@
-extends "res://scripts/ui/screens.gd"
+extends "res://scripts/ui/elements22.gd"
 
 var starter:=0
 var mode:=0
@@ -28,7 +28,14 @@ func setup_run()->void:
 	for i in 4:
 		button(t("mode"+str(i)),91+i*440,159,418,70,"mode",i,MINT if mode==i else TEAL)
 	panel(90,265,978,682,DIM,TEAL,23,9)
-	label(t("kits").to_upper(),127,295,876,51,27,LOW,0)
+	label(t("kits").to_upper(),127,295,420,51,27,LOW,0)
+	var enabled:=mode!=1
+	var title:=t("elements22")+"    "+str(loadout22.size() if enabled else 0)+" / 2"
+	var e:=button(title,594,281,437,65,"elements22",0,MINT if enabled and loadout22 else TEAL,enabled,26)
+	e.set_meta("elements22",true)
+	if enabled:
+		for i in loadout22.size():pic(loadout22[i],600+i*369,289,44,47)
+	else:tip(e,t("dailyOff22"))
 	for i in 10:
 		var x:=127+int(i/5.0)*467
 		var y:=367+i%5*109

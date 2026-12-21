@@ -9,7 +9,6 @@ func shelf_page()->void:
 	pic("chip",523,213,50,50)
 	label("+"+str(R.payout(s,s.route)),590,212,238,55,36,SUN,0)
 	label(t("guide10"),901,159,907,119,27,CREAM,0,true,true)
-	furniture(true)
 	for i in 5:
 		var key:String=["face","points","level","multi","slot"][i]
 		var x:=70+360*i
@@ -31,7 +30,6 @@ func style_page()->void:
 	panel(65,145,1790,156,DIM,TEAL)
 	label(t("pathGuide10"),106,156,1112,127,30,CREAM,0,true,true)
 	label(t("pathHint10"),1294,160,509,121,25,LOW,0,true,true)
-	furniture(true)
 	for i in 3:
 		var rid:int=M.START_PATHS[i]
 		var x:=144+555*i
@@ -91,30 +89,34 @@ func orders_page()->void:
 	button("Enter   ·   "+caption+"   /   "+str(price),1301,921,514,74,"order_buy",rid,SUN,space and after>=0,25)
 
 func shop_page() -> void:
-	header(t(s.free if s.free else "shop"),false,true,858 if s.free else 547)
+	pic("textures/logo",52,16,268,103)
+	var title:=t(s.free if s.free else "shop")
+	panel(637,16,646,89,DIM,RIM,20,6)
+	label(title,661,18,598,82,51)
 	if not s.free:
-		button("J   ·   "+t("board16"),939,43,299,62,"orders",0,SUN,not M.order_board(s).is_empty(),26)
-	trophy_button(1263,43)
-	panel(65,145,1790,156,DIM,TEAL)
-	inventory(156,460)
+		button("J   ·   "+t("board16"),345,37,240,62,"orders",0,SUN,not M.order_board(s).is_empty(),26)
+	trophy_button(1297,42)
+	chips(1590,42)
+	panel(56,130,620,139,DIM,RIM,20)
+	panel(1265,130,603,139,DIM,RIM,20)
+	inventory(143,84)
 	var prompt:="nav10"
 	if s.free:prompt="choose1"
 	if s.free=="black":prompt="blackinfo"
 	elif s.free=="treasury" or s.free=="rare":prompt="quest9" if s.route.type=="cache" else "navfree10"
 	if M.paths_open(s):
-		var path_btn:=button(t("path10")+"   B",82,171,333,70,"style_open",0,MINT,true,27)
-		tip(path_btn,t("pathGuide10"))
-		label(t("nav10"),84,248,329,40,20,LOW)
-	else:label(t(prompt),89,159,327,120,23,LOW,0,true,true)
-	furniture(true)
+		tip(button(t("path10")+"   B",61,285,352,65,"style_open",0,MINT,true,27),t("pathGuide10"))
+	else:
+		panel(56,279,620,79,Color("130c28e9"),TEAL)
+		label(t(prompt),70,281,592,75,23,CREAM,1,true,true)
 	var count:int=s.goods.size()
+	var width:=340 if count>4 else (392 if count==4 else 418)
 	for i in count:
 		var g:Dictionary=s.goods[i]
-		var x:float=960-(count*360-20)/2.0+i*360
+		var x:float=960-(count*(width+24)-24)*.5+i*(width+24)
 		var instant:bool=g.kind=="r" and not g.price and s.free!="black"
 		if instant and not g.sold:
-			var area:=button("",x,337,340,413,"claim",i)
-			area.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+			moon_hit(x,385,width,375,"claim",i)
 		var key:String=g.kind
 		if key=="etch":key="f"
 		if key in ["r","m","use","f"]:
@@ -129,15 +131,12 @@ func shop_page() -> void:
 				var family:=S.family(g.id)
 				var matches:int=group_counts19()[family]
 				banner=t("fam18"+str(family))+"   ·   "+str(matches)+" / 5"
-			item_card(key,x,337,340,413,M.cache_hand(s,i),banner)
+			item_card(key,x,385,width,375,M.cache_hand(s,i),banner)
 			if synergy and not g.sold:
 				var sy:="y"+str(synergy)
-				tip(pic(sy,x+11,410,58,58),info(sy))
+				tip(pic(sy,x+12,462,56,56),info(sy))
 		else:
-			panel(x,337,340,413,PANEL,TEAL,20,7)
-			pic(key,x+91,368,157,157)
-			label(t(key),x+18,541,304,58,32)
-			label(t(key+"info"),x+22,600,296,130,25,LOW,1,true,true)
+			item_card(key,x,385,width,375)
 		var txt:=t("buy")+"   /   "+str(g.price) if g.price else t("take" if instant else "details")
 		if not g.price and not s.free:txt=t("free19")
 		if g.has("rank"):txt=t("forge13")+"  /  "+str(g.price)
@@ -145,11 +144,11 @@ func shop_page() -> void:
 			txt=t("sold")
 			if s.free:
 				txt=t("collect9" if g.get("claimed",false) else "notPicked")
-				if not g.get("claimed",false):panel(x,337,340,413,Color(0.02,0.07,0.065,0.58))
+				if not g.get("claimed",false):panel(x,385,width,375,Color("100820a6"))
 		else:
-			var shortcut:=label(str(i+1),x+15,352,46,46,25,SUN)
-			shortcut.add_theme_stylebox_override("normal",skin(INK,TEAL,12))
-		var claim:=button(txt,x,768,340,78,"claim",i,SUN,not g.sold and (s.chips>=g.price or (s.mode!=3 and 60 in s.active and not s.debt and not s.free)))
+			var shortcut:=label(str(i+1),x+15,400,46,46,25,SUN)
+			shortcut.add_theme_stylebox_override("normal",skin(INK,RIM,12))
+		var claim:=button(txt,x,775,width,78,"claim",i,SUN,not g.sold and (s.chips>=g.price or (s.mode!=3 and 60 in s.active and not s.debt and not s.free)))
 		claim.add_theme_stylebox_override("focus",skin(Color.TRANSPARENT,CREAM,13))
 		claim.set_meta("slot",i)
 		if g.get("claimed",false) and s.free:claim.add_theme_color_override("font_disabled_color",MINT)
@@ -158,14 +157,14 @@ func shop_page() -> void:
 	row_dice(79,909,94,false)
 	button(hand_title(),653,918,298,78,"combos")
 	var price:=M.refresh_price(s)
-	if not s.free:button(t("refresh")+"   /   "+str(price),977,918,360,78,"refresh",0,TEAL,s.chips>=price).set_meta("shop_refresh",true)
-	button(t("next" if s.rooms else "out")+"   ›",1363,918,487,78,"advance",0,MINT).set_meta("shop_exit",true)
+	if not s.free:button(t("refresh")+"   /   "+str(price),977,918,360,78,"refresh",0,SAPPHIRE,s.chips>=price).set_meta("shop_refresh",true)
+	button(t("next" if s.rooms else "out")+"   ›",1363,918,487,78,"advance").set_meta("shop_exit",true)
 	if M.skipping(s) and (96 in s.active or 97 in s.active):
 		var gain:=""
 		if 96 in s.active and s.greed<D.balance.greed_cap:gain+="   +%d%%"%int(D.balance.greed_pct)
 		if 97 in s.active:gain+="   +3 "+t("chips")
 		if gain:label(t("pass16")+gain,1358,868,501,43,22,SUN)
-	button("II",1791,42,76,62,"pause")
+	button("II",1805,42,66,62,"pause")
 
 func relic_page() -> void:
 	header(t("relics"),true,true)
@@ -228,7 +227,7 @@ func offer_page() -> void:
 			var y:=176+int(i/3.0)*208
 			var c:=S.combo(s,i)
 			var up:Array=D.balance.combos[i]
-			button("",x,y,530,181,"hand",i,Color("346955") if hand==i else PANEL)
+			button("",x,y,530,181,"hand",i,SAPPHIRE if hand==i else PANEL)
 			label(("›   " if hand==i else "")+t("h"+str(i)),x+20,y+19,490,49,32,MINT if hand==i else CREAM)
 			label("LV "+str(s.levels[i])+"   /   "+form(c[0])+" × "+form(c[1])+"   ›   "+form(c[0]+up[2])+" × "+form(c[1]+up[3]),x+15,y+89,500,63,29,SUN)
 	else:
@@ -270,7 +269,8 @@ func offer_page() -> void:
 						label(item(link)+"    +    "+", ".join(other),790,651,930,63,29,SUN,0)
 						label(item(link,"desc"),790,715,940,116,27,LOW,0,true,true)
 						break
-			label(line,790,333,920,95,38,MINT,0)
+			panel(769,326,966,96,DIM,RIM)
+			label(line,790,327,920,94,38,MINT,0)
 		if kind=="body":label("+%d    ›    +%d"%[s.dice[di].points,s.dice[di].points+15],780,460,980,110,52,SUN)
 		if kind=="points":label("+%d    ›    +%d"%[s.dice[di].bonus[fi],s.dice[di].bonus[fi]+30],780,645,980,110,52,SUN)
 		if kind=="slot":label("%d    ›    %d"%[s.slots,mini(8,s.slots+1)],780,400,980,110,52,SUN)

@@ -30,7 +30,7 @@ func _initialize()->void:
 	await snap("order")
 	await key(KEY_ESCAPE)
 	verify(ui.page=="shop" and s==before,"back out")
-	await click(Vector2(1022,74))
+	await click(Vector2(457,74))
 	await key(KEY_1)
 	var deal:Dictionary=Run.M.order_board(s)[0]
 	ui.prefs.lang=1

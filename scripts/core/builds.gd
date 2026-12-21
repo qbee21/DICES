@@ -2,7 +2,8 @@ extends RefCounted
 const D=preload("res://scripts/core/data.gd")
 const P=preload("res://scripts/core/numbers.gd")
 const K=preload("res://scripts/core/perks.gd")
-const LAST=138
+const Heat=preload("res://scripts/core/heat26.gd")
+const LAST=144
 const CURSES=[91,92,93,98,110,112]
 
 static func charges(s:Dictionary,ids:Array)->int:
@@ -43,6 +44,11 @@ static func score(s:Dictionary,id:int,ids:Array,rel:Array,trace:Array,fire:int,c
 			91:add(rel,trace,key,2,1.7)
 			92:add(rel,trace,key,2,1.85 if s.series else .65)
 			93:add(rel,trace,key,2,1.8)
+			141:
+				if Heat.full(s):add(rel,trace,key,2,3.)
+			143:
+				var heat:=Heat.value(s)
+				if heat:add(rel,trace,key,2,1.+.2*heat)
 	if ids and ids.back()>=114 and indices:score_materials(s,id,ids,rel,trace,indices)
 	if ids and ids.back()>=94:score_sets(s,id,ids,rel,trace,counts,etched)
 	if ids.size()<2:return

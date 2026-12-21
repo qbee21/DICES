@@ -409,7 +409,7 @@
 "bonus8":["Редкая реликвия", "Rare relic"],
 "hp8":["Здоровье", "Health"],
 "baseHp":["Базовое здоровье", "Base health"],
-"adaptationHint":["Со второго этапа сила сборки меняет здоровье врагов от −15% до +50%. Поправка фиксируется при входе на этап.", "From stage 2, your build can adjust enemy health by −15% to +50%. The adjustment is locked when you enter the stage."],
+"adaptationHint":["Со второго этапа здоровье врагов меняется от −15% до +50% при смене сборки на карте. В бою цель зафиксирована.", "From stage 2, changing your build on the map adjusts enemy health by −15% to +50%. The target locks when combat starts."],
 "futureHpHint":["Здоровье указано без поправки на сборку. Итог появится после перехода на этот этап.", "Health shown before the build adjustment. The final value appears when you reach this stage."],
 "hit8":["Ударить", "Strike"],
 "shield8":["Щит", "Shield"],

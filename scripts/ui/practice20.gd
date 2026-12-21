@@ -20,6 +20,7 @@ func name20(art:String)->String:
 
 func drills20()->void:
 	header(t("drills20"))
+	panel(68,134,1780,67,DIM,RIM)
 	label(t("oneHit20"),82,143,1470,50,29,CREAM,0,true)
 	label("%d / %d"%[completed20.size(),Drills.ROSTER.size()],1575,132,260,65,41,MINT,2)
 	for i in Drills.ROSTER.size():
@@ -34,7 +35,7 @@ func drills20()->void:
 		label(str(i+1),x+21,y+19,57,44,28,INK)
 		label(t(SKILLS20[i]).to_upper(),x+95,y+17,361,47,22,tone,0)
 		label("✓" if i in completed20 else "›",x+488,y+13,60,55,34,tone)
-		pic(art,x+22,y+80,110,110)
+		route_portrait(art,Vector2(x+77,y+135),110)
 		label(name20(art),x+150,y+64,396,54,30,CREAM,0)
 		label(t("goal"+art),x+150,y+119,391,79,22,LOW,0,true,true)
 	label(t("perfect20") if completed20.size()==Drills.ROSTER.size() else t("session20"),84,952,1745,74,26,MINT if completed20.size()==Drills.ROSTER.size() else LOW,1,true)
@@ -47,7 +48,7 @@ func practice20()->void:
 	panel(38,32,394,1010,DIM,TEAL,26,10)
 	label(t("drills20").to_upper(),63,52,345,48,29,color)
 	panel(65,118,340,125,INK,TEAL)
-	pic(art,82,127,99,102)
+	route_portrait(art,Vector2(132,178),99)
 	label(t("lesson20")+"   %d / %d"%[lesson20+1,Drills.ROSTER.size()],194,131,197,47,22,LOW,0)
 	label(t(SKILLS20[lesson20]),194,176,199,50,25,CREAM,0)
 	panel(61,282,348,192,INK)

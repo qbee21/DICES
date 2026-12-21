@@ -74,8 +74,9 @@ static func apply(s:Dictionary,p:Dictionary,hit:Dictionary,silent:bool)->void:
 		"boss4":
 			if f.last_hand<0:return
 			move="copy21"
-			stop=hit.hand!=f.last_hand
-			if not stop:
+			stop=hit.hand>=0 and hit.hand!=f.last_hand
+			if hit.hand<0:hit.wait21=true
+			elif not stop:
 				hit.copy21=floor(P.mul(s.target,.05))
 				hit.block=P.add(hit.block,hit.copy21)
 		"fight":

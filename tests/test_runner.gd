@@ -324,9 +324,10 @@ func edge_cases() -> bool:
 	s=r.s
 	for i in 5:s.dice[i].faces.fill(1)
 	r.roll()
-	for i in 60:
+	for i in 8:
 		if not r.roll(true):return false
-	check([s.tries,s.hot,s.temp],[3,60,2502450.0],"long chain")
+	check([s.tries,s.hot,s.temp],[3,8,138690.0],"hot chain at heat limit")
+	check(r.roll(true),false,"overheated hot dice")
 	var snap:=var_to_bytes(s.streams)
 	S.evaluate(s)
 	check(var_to_bytes(s.streams),snap,"no RNG used")

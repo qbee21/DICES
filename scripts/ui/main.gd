@@ -1,6 +1,9 @@
 extends "res://scripts/ui/practice20.gd"
 
 const ComboFX=preload("res://scripts/ui/combo_fx.gd")
+const Ambience23=preload("res://scripts/ui/ambience23.gd")
+const Passage23=preload("res://scripts/ui/passage23.gd")
+var plate23:TextureRect
 const Mixer=preload("res://scripts/audio/mixer.gd")
 const Post=preload("res://assets/shaders/print.gdshader")
 var post:ColorRect
@@ -16,7 +19,7 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
-	for catalog in ["intents21","elites21"]:
+	for catalog in ["intents21","elites21","elements22","heat26"]:
 		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
@@ -59,13 +62,49 @@ var inspect_index:=0
 var preview_chapter:=-1
 var travel:=0.
 
+func room_plate(texture:Texture2D,shade:float=0.)->void:
+	var plate:=TextureRect.new()
+	plate.texture=texture
+	plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	put(plate,0,0,1920,1080)
+	plate23=plate
+	Ambience23.attach(plate,prefs)
+	if shade>0:panel(0,0,1920,1080,Color("100824",shade),Color.TRANSPARENT,0)
+
 func backdrop()->void:
+	plate23=null
 	hall_image=null
 	travel=0.
+	moon_active=page=="round" and tutorial<0 and not s.get("fight",{}).is_empty() and s.bank<s.target
+	var moon:=moon_table()
+	toss.playfield=Toss.MOON if moon else Toss.AREA
+	if page=="menu":
+		if hall:
+			hall.chapter(0)
+			hall.pause_render()
+		room_plate(preload("res://assets/textures/menu22.png"))
+		return
+	if moon:
+		room_plate(preload("res://assets/textures/moon22.png"))
 	var place:="round" if page=="practice20" else page
-	if not prefs.tray3d or tutorial>=0 or (place not in Hall.STATIONS and page not in ["shop","styles","orders"]):
+	if not prefs.tray3d or tutorial>=0 or place not in ["round","hall"]:
 		if hall:hall.pause_render()
-		pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
+		if moon:return
+		if page=="room" and s.free in ["forge","grandforge"]:
+			room_plate(preload("res://assets/textures/forge22.png"))
+		elif page=="shop":
+			if s.free in ["rare","treasury","vault"]:room_plate(preload("res://assets/textures/treasury22.png"))
+			else:room_plate(preload("res://assets/textures/shop22.png"))
+		elif page=="reward":
+			room_plate(preload("res://assets/textures/treasury22.png"))
+		elif page in ["victory","trophies"]:
+			room_plate(preload("res://assets/textures/treasury22.png"),.30)
+		elif page in ["pause","wager26","extend26"]:
+			room_plate(preload("res://assets/textures/moon22.png"),.25)
+		elif page in ["orders","styles","shelf10","exchange9","offer"]:
+			room_plate(preload("res://assets/textures/shop22.png"),.38)
+		else:
+			room_plate(preload("res://assets/textures/felt22.png"),.10 if page=="map" else .28)
 		return
 	if not hall:
 		hall_view=SubViewport.new()
@@ -76,7 +115,12 @@ func backdrop()->void:
 		add_child(hall_view)
 		hall=HallScene.instantiate()
 		hall_view.add_child(hall)
-	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
+	if moon:
+		var team:bool=s.fight.hp.size()==2
+		for i in s.fight.hp.size():
+			var spot:=Hall.spot22(i,team,s.route.type=="boss")
+			gilt("base",spot.x-130,307,260,55)
+	var shot:String=VIEWS[inspect_index] if page=="hall" else place
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
 		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight"),"guard"]
@@ -86,23 +130,33 @@ func backdrop()->void:
 		chapter_index=preview_chapter
 		ids=["boss"+str(chapter_index+1)]
 	hall.chapter(chapter_index)
+	var bright:bool=place=="round" and s.get("series",0)>=4 and duration()>0 and prefs.flash
+	hall.key_light.shadow_enabled=not moon
+	hall.key_light.rotation_degrees=Vector3(-79,-24,0) if moon else Vector3(-53,-29,0)
+	hall.edge_light.rotation_degrees=Vector3(-12,135,0) if moon else Vector3(-23,154,0)
+	hall.camera.environment.ambient_light_energy=.55 if moon else .42
+	hall.key_light.light_energy=(1.4 if bright else 1.03) if moon else (.98 if bright else .78)
+	hall.edge_light.light_energy=.78 if bright else .51
 	if previous_page and hall.is_processing() and hall.eyes_on and hall.eyes_on!=shot and duration()>0:
 		travel=duration()*(1.08 if page=="hall" else .68)
+	if moon or hall.moon:travel=0.
+	hall_view.transparent_bg=moon
+	hall.moon=moon
+	hall.camera.cull_mask=2 if moon else 3
+	hall.camera.environment.background_mode=Environment.BG_CLEAR_COLOR if moon else Environment.BG_COLOR
 	hall.set_cast(ids)
 	hall.station(shot,travel,duration()>0,prefs.particles)
-	if place=="round" and s and s.get("fight",{}):hall.place_cast(s.fight.pick,s.fight.hp)
+	if place=="round" and s and s.get("fight",{}):
+		hall.boss22=s.route.type=="boss"
+		hall.place_cast(s.fight.pick,s.fight.hp)
 	hall_image=TextureRect.new()
 	hall_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	hall_image.texture=hall_view.get_texture()
 	put(hall_image,0,0,1920,1080)
-	if page=="menu":
-		panel(65,49,759,981,Color("071f20f4"),Color("c89846"),32,13)
-		panel(76,60,737,959,Color.TRANSPARENT,TEAL,25)
-	elif place=="round":
-		panel(461,15,1411,146,Color("061a1bef"),TEAL,24)
-		panel(462,793,1411,250,Color("071e20df"),TEAL,24)
-	elif page!="hall":
-		panel(0,0,1920,1080,Color("031616a9"),Color.TRANSPARENT,0)
+	if moon:return
+	if place=="round":
+		panel(461,15,1411,146,DIM,TEAL,24)
+		panel(462,793,1411,250,DIM,TEAL,24)
 
 func hall_tour()->void:
 	if not s:button("P   ·   "+t("drills20"),1370,57,478,76,"drills20",0,MINT)
@@ -140,7 +194,7 @@ func pan_to_page()->void:
 	elif page=="round" and previous_page in ["dice","combos"]:delta.x=-64 if previous_page=="dice" else 64
 	elif previous_page=="round" and page in ["dice","combos"]:delta.x=64 if page=="dice" else -64
 	if not delta:return
-	var seconds:=.16 if prefs.speed==0 else .09
+	var seconds:float=[.22,.10,0.,.31][prefs.speed]
 	pan=layer.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# Keep the felt backdrop fixed while the wood and controls move at distinct speeds.
 	for child in layer.get_children().slice(1):
@@ -177,11 +231,13 @@ func render() -> void:
 		"practice20":practice20()
 		"hall":hall_tour()
 		"menu": menu()
+		"elements22":element_menu22()
 		"new": setup_run()
 		"room","push","evolve","collection","tricks":show_special()
 		"map": show_map()
 		"book17":guide_page()
 		"round": board()
+		"wager26","extend26":confirm26()
 		"exchange9": exchange_page()
 		"shop": shop_page()
 		"styles":style_page()
@@ -210,6 +266,7 @@ func render() -> void:
 	tooltip.hide()
 	if page=="reward":notice=label("",80,952,655,91,26,CREAM,1,true,true)
 	elif page in ["lost","victory"]:notice=label("",868,33,713,86,26,CREAM,1,true,true)
+	elif page=="round":notice=label("",575,19,770,67,25,CREAM)
 	else:notice=label("",310,952,1300,91,26,CREAM)
 	notice.add_theme_stylebox_override("normal",skin(INK,RED))
 	notice.z_index=60
@@ -224,6 +281,8 @@ func render() -> void:
 			buttons[i].focus_next=buttons[i].get_path_to(buttons[(i+1)%buttons.size()])
 			buttons[i].focus_previous=buttons[i].get_path_to(buttons[i-1])
 	pan_to_page()
+	if previous_page!=page and duration()>0:
+		entry23()
 	previous_page=page
 	if celebration and not busy:
 		toast("    •    ".join(celebration))
@@ -357,6 +416,29 @@ func launch(game:Run) -> void:
 	persist()
 	render()
 
+func entry23()->void:
+	if previous_page=="map" and page=="round" and s.route.type=="boss":
+		Passage23.play(self,"boss")
+		sounds.cue24("boss")
+	elif previous_page=="round" and page in ["reward","victory","lost"] and not skip_animation:
+		if page=="lost":
+			Passage23.play(self,"defeat")
+			sounds.cue24("break")
+		else:
+			Ambience23.react(plate23,"open")
+			Passage23.play(self,"reward")
+			sounds.cue24("reward")
+	elif page=="shop" and previous_page in ["reward","map","room","bet14"] and s.free in ["rare","treasury","vault"]:
+		Ambience23.react(plate23,"open")
+		sounds.cue24("chest")
+
+func purchased23(icon:String="",origin:=Vector2(396,317))->void:
+	sounds.play("buy")
+	changed()
+	if page!="shop" or duration()<=0:return
+	Ambience23.react(plate23,"buy")
+	if icon:Passage23.play(self,"buy",{"icon":icon,"start":origin})
+
 func changed() -> void:
 	view_stage=0
 	if s.phase=="room" and not s.event.done:
@@ -425,7 +507,14 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			render()
 		"back":back()
 		"exit":get_tree().quit()
+		"elements22":
+			if page=="new" and mode!=1:go("elements22")
+		"element22":
+			if page=="elements22":
+				change22(arg)
+				render()
 		"new":
+			loadout22=[]
 			mode=0
 			starter=0
 			diff=0
@@ -443,7 +532,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				profile.days.append(run_key)
 				save_profile()
 			# As with a daily replay, practice uses the day’s key in classic mode.
-			launch(Run.new(run_key,diff,{},starter,0 if daily_practice() else mode))
+			var fresh:=Run.new(run_key,diff,{},starter,0 if daily_practice() else mode)
+			if mode!=1:Elements.equip(fresh.s,loadout22)
+			launch(fresh)
 		"mode":
 			mode=arg
 			if mode==1:
@@ -518,7 +609,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			var rec:=replay19
 			replay19={}
 			pause_at=0
-			launch(Run.new(rec.key,rec.diff,{},rec.kit,0 if rec.mode==1 else rec.mode))
+			var retry:=Run.new(rec.key,rec.diff,{},rec.kit,0 if rec.mode==1 else rec.mode)
+			Elements.equip(retry.s,rec.get("elements22",[]))
+			launch(retry)
 		"detour19":
 			if page=="map":toggle_detour19()
 		"visit19":
@@ -556,10 +649,15 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"action":
 			if page!="room":return
-			var acted:=Forge.apply(s,op19,di,fi,offer19) if smith19() else Run.Rooms.act(s,sacrifice,second,di,arg)
+			var forging:=smith19()
+			var acted:=Forge.apply(s,op19,di,fi,offer19) if forging else Run.Rooms.act(s,sacrifice,second,di,arg)
 			if acted:
-				sounds.play("buy")
 				changed()
+				if forging:
+					Ambience23.react(plate23,"smith")
+					Passage23.play(self,"smith")
+					sounds.cue24("hammer")
+				else:sounds.play("buy")
 			else:toast(t("failed"))
 		"random":
 			seed_text=Crypto.new().generate_random_bytes(5).hex_encode().to_upper()
@@ -674,6 +772,22 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if page=="bet14" and r.gamble(arg):
 				sounds.play("buy")
 				changed()
+		"wager26","extend26":
+			if page!="round" or tutorial>=0 or not r.choosing():return
+			if key=="wager26" and r.can_all_in():go(key)
+			if key=="extend26" and Run.Heat.can_extend(s):go(key)
+		"cool26":
+			if page=="round" and tutorial<0 and r.cool26():
+				persist()
+				render()
+		"accept26":
+			if page not in ["wager26","extend26"]:return
+			var wager:=page=="wager26"
+			back()
+			if wager:resolve("wager26")
+			elif r.extend26():
+				persist()
+				render()
 		"roll","bank","hot":resolve(key)
 		"toggle":toggle_die(arg)
 		"advance":
@@ -724,8 +838,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"order_buy":
 			if page=="orders" and M.order(s,order_pick,arg):
-				sounds.play("buy")
-				changed()
+				purchased23("r"+str(arg),Vector2(960,510))
 		"style_open":
 			if page=="shop" and M.paths_open(s):
 				path_pick=-1
@@ -739,8 +852,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			var rid:int=M.START_PATHS[path_pick]
 			if M.path_price(s,rid)>s.chips:toast(t("priceShort10"))
 			elif M.buy_path(s,rid):
-				sounds.play("buy")
-				changed()
+				purchased23("r"+str(rid),Vector2(960,510))
 			else:toast(t("inventoryFull"))
 		"claim":
 			if page!="shop" or arg<0 or arg>=s.goods.size():return
@@ -752,8 +864,12 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if not M.buy(s,arg):
 				toast(t("inventoryFull"))
 				return
-			sounds.play("buy")
-			changed()
+			var origin:=Vector2(960,470)
+			for child in layer.get_children():
+				if child.get_meta("slot",-1)==arg:
+					origin.x=child.get_rect().get_center().x
+					break
+			purchased23("r"+str(offer.id),origin)
 		"offer","use":
 			index=arg
 			di=0
@@ -772,8 +888,16 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"confirm","sell","credit":
 			var ok:=M.buy(s,index,di,fi,value,hand,choice,key=="credit") if page=="offer" else r.use_item(index,di,fi,value,hand,key=="sell")
 			if ok:
-				sounds.play("buy")
-				changed()
+				if page=="offer":
+					var g:Dictionary=s.goods[index]
+					match g.kind:
+						"r":purchased23("r"+str(g.id))
+						"bag":purchased23("r"+str(g.choices[choice]),Vector2(407+555*choice,253))
+						"use":purchased23("u"+str(g.id))
+						_:purchased23()
+				else:
+					sounds.play("buy")
+					changed()
 				if Run.G.evo(s,hand)>0 and key!="sell":dispatch("evolve",hand)
 			else:toast(t("failed"))
 		"learn":
@@ -822,7 +946,8 @@ func animate_bag(kind:String) -> void:
 
 func resolve(action:String) -> void:
 	var practice:=page=="practice20" and action=="bank"
-	if (page!="round" and not practice) or Time.get_ticks_msec()-last_action<125:return
+	var wager:=action=="wager26"
+	if (page!="round" and not practice) or (not wager and Time.get_ticks_msec()-last_action<125):return
 	var forced: Array=[]
 	if tutorial>=0:
 		if action!={0:"roll",2:"roll",3:"hot",4:"bank"}.get(tutorial,""):return
@@ -841,7 +966,7 @@ func resolve(action:String) -> void:
 	if practice:
 		r=Run.new("",0,s.duplicate(true))
 		s=r.s
-	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
+	var ok:=r.all_in() if wager else (r.bank() if banking else r.roll(action=="hot",forced))
 	if not ok:
 		if practice:
 			r=original
@@ -859,7 +984,7 @@ func resolve(action:String) -> void:
 	if not banking:
 		speed*=1.23 if prefs.speed==0 else 1.
 		if r.preview.get("id",-1)>=7:speed*=1.10
-		var vals:Array=r.preview.get("resolved",r.last.get("values",s.values))
+		var vals:Array=r.last.get("preview",r.preview).get("resolved",r.last.get("values",s.values))
 		if before_hot and speed>0 and prefs.particles and prefs.flash:
 			var burst:=ComboFX.new()
 			layer.add_child(burst)
@@ -888,10 +1013,18 @@ func resolve(action:String) -> void:
 		if tray_image:
 			tray.present(vals,held,s,true)
 			tray.play(vals,held,speed)
-	else:
-		var amount:float=r.last.score
-		var trace:Array=r.last.preview.log
-		if not was_duel and trace:sounds.play("relic")
+		if wager and r.last.event=="bank":
+			# One committed action, with the roll shown before its automatic strike.
+			if speed>0:
+				animation_timer=get_tree().create_timer(speed+.04)
+				await animation_timer.timeout
+				if not is_inside_tree():return
+			banking=true
+			was_duel=live
+			power=r.last.power26
+			speed=0. if skip_animation else duration()
+	if banking:
+		var amount:float=r.last.attack.net
 		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
@@ -901,13 +1034,15 @@ func resolve(action:String) -> void:
 				if prefs.speed==3:speed=1.30 if heavy else 1.06
 				elif prefs.speed==0 and (r.last.attack.effect or foe_before.hp.size()==2):speed=maxf(speed,.54)
 				speed=Clash.Finish.duration(speed,prefs.speed,foe_art,foe_before,r.last.attack,prefs.particles)
+			var tally:=Tally24.new()
+			tally.start(self,power,was_duel,heavy,speed)
 			if prefs.particles:
 				var links:=ComboFX.new()
 				layer.add_child(links)
-				links.start(r.last.preview,toss.centers,s.dice,false,speed*.85)
-			tally15(old_bank,power,was_duel,heavy,speed)
-			bank_fx(r.last.preview,speed)
-			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy)
+				links.start(r.last.preview,toss.centers,s.dice,false,tally.lead+speed*.85)
+			bank_fx(r.last.preview,speed,tally,old_bank)
+			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy,tally)
+			speed+=tally.lead
 	if speed>0:
 		animation_timer=get_tree().create_timer(speed+0.02)
 		await animation_timer.timeout
@@ -950,6 +1085,7 @@ func _input(event:InputEvent) -> void:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode==KEY_TAB and animation_timer:
 				if r.last.get("event","")!="bank":sounds.skip_throw()
+				else:sounds.skip_score24()
 				skip_animation=true
 				animation_timer.time_left=0.
 			elif event.keycode==KEY_UP and KEY_UP not in prefs.keys.values() and tutorial<0:
@@ -968,6 +1104,17 @@ func _input(event:InputEvent) -> void:
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()
+			return
+		if page in ["wager26","extend26"]:
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not get_viewport().gui_get_focus_owner():
+				get_viewport().set_input_as_handled()
+				dispatch("accept26")
+			return
+		if page=="elements22":
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:back()
+			elif event.keycode>=KEY_1 and event.keycode<=KEY_6:dispatch("element22",Elements.NAMES[event.keycode-KEY_1])
+			else:return
+			get_viewport().set_input_as_handled()
 			return
 		if page in ["practice20","drills20"]:
 			if practice_key20(event.keycode):get_viewport().set_input_as_handled()
@@ -1007,7 +1154,7 @@ func _input(event:InputEvent) -> void:
 			if event.keycode==KEY_L:back()
 			else:dispatch("view15",posmod(inspect_index+(1 if event.keycode in [KEY_RIGHT,KEY_UP] else -1),VIEWS.size()))
 			return
-		if event.keycode==KEY_L and hall_image and (page=="menu" or (page=="round" and KEY_L not in prefs.keys.values())):
+		if event.keycode==KEY_L and ((page=="menu" and prefs.tray3d) or (page=="round" and hall_image and KEY_L not in prefs.keys.values())):
 			get_viewport().set_input_as_handled()
 			dispatch("hall")
 			return
@@ -1151,6 +1298,10 @@ func _input(event:InputEvent) -> void:
 			return
 		if page=="round":
 			if tutorial<0 and event.keycode not in prefs.keys.values():
+				if event.keycode==KEY_B:
+					dispatch("wager26")
+					get_viewport().set_input_as_handled()
+					return
 				if event.keycode==KEY_F and r.can_exchange():
 					dispatch("exchange9")
 					get_viewport().set_input_as_handled()

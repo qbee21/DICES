@@ -2,11 +2,12 @@ extends Node3D
 
 # Pixels in the logical 1920x1080 canvas. One world unit spans 100 pixels.
 const D=preload("res://scripts/core/data.gd")
-const ORIGIN:=Vector2(410,340)
-const SIZE:=Vector2i(1500,740)
-const CENTER:=Vector2(1160,710)
+const ORIGIN:=Vector2(170,340)
+const SIZE:=Vector2i(1740,740)
+const CENTER:=Vector2(1040,710)
 const TILT:=0.31
 const EDGE:=1.17
+const MOON_EDGE:=1.335
 const Toss=preload('res://scripts/ui/toss.gd')
 var toss:Toss
 const TOPS:=[Vector3.ZERO,Vector3.UP,Vector3.BACK,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]
@@ -62,11 +63,12 @@ func attitude(i:int,value:int)->Basis:
 	return Basis(Vector3.UP,toss.yaw[i])*turn
 
 func pose(i:int,ground:Vector2,rot:Basis,lift:float)->void:
-	var dz:float=(ground.y-CENTER.y+sin(TILT)*EDGE*50.)/(100*cos(TILT))
+	var edge:=MOON_EDGE if toss and toss.playfield==Toss.MOON else EDGE
+	var dz:float=(ground.y-CENTER.y+sin(TILT)*edge*50.)/(100*cos(TILT))
 	# Support height follows the lowest rotating corner, even at contact.
-	var h:float=(.355*(absf(rot.x.y)+absf(rot.y.y)+absf(rot.z.y))+.145)*EDGE
+	var h:float=(.355*(absf(rot.x.y)+absf(rot.y.y)+absf(rot.z.y))+.145)*edge
 	var pos:=Vector3((ground.x-CENTER.x)*.01,h+lift,dz)
-	bodies[i].transform=Transform3D(rot.scaled(Vector3.ONE*EDGE),pos)
+	bodies[i].transform=Transform3D(rot.scaled(Vector3.ONE*edge),pos)
 	shadows[i].position=Vector3(pos.x+.07,0,dz+.05)
 	shadows[i].material_override.set_shader_parameter("strength",.82/(1.+lift*.8))
 
@@ -107,7 +109,7 @@ func present(values:Array,held:int,state:Dictionary,active:bool)->void:
 		pose(i,toss.centers[i],attitude(i,tops[i]),0.)
 		var shade:=shadows[i]
 		shade.rotation.y=toss.yaw[i]
-		shade.material_override.set_shader_parameter("tint",Color("ffb52e") if held&(1<<i) else Color("010706"))
+		shade.material_override.set_shader_parameter("tint",Color("52ffc8" if toss.playfield==Toss.MOON else "ffb52e") if held&(1<<i) else Color("010706"))
 	redraw()
 
 func play(values:Array,held:int,seconds:float)->void:

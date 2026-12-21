@@ -1,23 +1,31 @@
 extends "res://scripts/ui/shop.gd"
 
+const MenuFace=preload("res://scripts/ui/menu_face.gd")
+
+func menu_button(key:String,x:int,y:int,w:int,h:int,sz:int,arg:Variant=0)->void:
+	var title:="RU / EN" if key=="setting" else t("hall15" if key=="hall" else key)
+	var enabled:=key!="continue" or not restored.is_empty()
+	var b:=button(title,x,y,w,h,key,arg,TEAL,enabled,sz)
+	var face:=MenuFace.new()
+	b.add_child(face)
+	var font_size:=fit(HEAD,title.to_upper(),sz,w-face.padding(key,h))
+	face.setup(b,key,mini(font_size,int(h*.52)),not prefs.reduced and prefs.speed!=2)
+
 func menu() -> void:
-	pic("textures/logo",86,87,720,275)
-	var opts:=["continue","new","learn","journal","stats","options","exit"]
-	for i in opts.size():
-		var key:String=opts[i]
-		var big:=i<2
-		var col:=TEAL
-		if (i==0 and restored) or (i==1 and not restored): col=MINT
-		elif i==1: col=SUN
-		var x:=127 if big or i==6 else 127+int((i-2)%2)*327
-		var y:=393+110*i if big else 632+int((i-2)/2.0)*97
-		button(t(key),x,y,631 if big or i==6 else 304,87 if big else 75,key,0,col,i!=0 or not restored.is_empty(),36 if big else 29)
-	label("D I C E S    /    0.21.0     •     D E V",128,964,621,46,22,LOW)
-	button("P   ·   "+t("drills20"),1269,851,586,72,"drills20",0,MINT,true,29)
-	button(t("gallery18"),861,944,381,72,"gallery18",22,TEAL,true,27)
-	if hall_image:button("L   ·   "+t("hall15"),1269,944,354,72,"hall",0,SUN)
-	button("RU  /  EN",1650,944,205,72,"setting","lang")
-	if error: label(t(error),94,314,704,67,23,RED)
+	menu_button("continue",125,355,577,117,54)
+	menu_button("new",125,495,577,114,54)
+	menu_button("learn",123,640,281,83,30)
+	menu_button("journal",425,640,281,83,30)
+	menu_button("stats",123,745,281,83,30)
+	menu_button("options",425,745,281,83,30)
+	menu_button("exit",257,863,307,74,36)
+	menu_button("drills20",1018,965,264,66,24)
+	menu_button("gallery18",1300,965,357,66,24,22)
+	if prefs.tray3d:menu_button("hall",743,965,257,66,23)
+	menu_button("setting",1676,965,204,66,24,"lang")
+	var version:=str(ProjectSettings.get_setting("application/config/version")).trim_suffix("-dev")
+	label("D I C E S    /    "+version+"     •     D E V",124,975,580,46,21,Color("c4add6"))
+	if error:label(t(error),72,299,688,51,23,RED)
 
 func reward_page() -> void:
 	if Run.T.choices(s):
@@ -25,10 +33,11 @@ func reward_page() -> void:
 		return
 	header(t("won"),false,true,855)
 	trophy_button(1256,43)
-	panel(386,168,1148,729,DIM,TEAL,27,9)
+	panel(386,393,1148,508,DIM,TEAL,27,9)
 	var secret:bool=Run.E.unlocked(s)
 	var next_room:String=s.side.prize if s.side.prize else ("rare" if s.bonus else (s.route.secret if secret else s.route.room))
-	pic(next_room,821,188,278,278)
+	gilt("pedestal",855,449,210,41,PANEL,SUN)
+	pic(next_room,882,325,156,156)
 	if secret:
 		panel(404,222,353,194,INK,MINT)
 		pic("chip" if s.route.secret==next_room else s.route.secret,533,237,95,95)
@@ -56,14 +65,15 @@ func reward_page() -> void:
 		var total:=label(t("net14")+"   +"+str(s.paid_out+result.delta),1172,368,324,42,23,CREAM)
 		tip(total,t("betResult14"))
 	elif Run.E.stake(s)>0:
+		panel(1163,211,342,216,DIM,RIM)
 		pic("bet14",1275,221,108,108)
 		var bet:=button(t("risk14")+"  "+str(Run.E.stake(s))+"   G",1181,338,300,67,"bet14",0,SUN,true,27)
 		tip(bet,t("bet14info")%Run.E.stake(s))
-	button(t(next_room)+"   ›",531,714,858,102,"advance",0,MINT,true,39)
+	button(t(next_room)+"   ›",531,714,858,102,"advance",0,SUN,true,39)
 	button(t("pause"),780,947,360,68,"pause")
 
 func summary(data:Dictionary) -> Dictionary:
-	return {"key":data.key,"deficit":data.bank<data.target,"kit":data.kit,"mode":data.mode,"stage":data.stage,"stats":data.stats,"dice":data.dice,"elapsed":data.elapsed,"diff":data.diff,"won":data.phase=="victory" or data.endless,"active":data.active,"cost":data.cost,"plus":data.plus,"rule":0}
+	return {"elements22":data.get("elements22",[]),"key":data.key,"deficit":data.bank<data.target,"kit":data.kit,"mode":data.mode,"stage":data.stage,"stats":data.stats,"dice":data.dice,"elapsed":data.elapsed,"diff":data.diff,"won":data.phase=="victory" or data.endless,"active":data.active,"cost":data.cost,"plus":data.plus,"rule":0}
 
 func end_screen(data:Dictionary) -> void:
 	var st:Dictionary=data.stats
@@ -73,7 +83,8 @@ func end_screen(data:Dictionary) -> void:
 		button(t("trophies12")+"   "+str(st.trophies.size())+"    T",619,42,246,62,"trophies",0,TEAL,true,24)
 	var mode_title:=t("mode"+str(data.mode))
 	if data.get("diff",0)==D.TEST_DIFFICULTY:mode_title+=" · "+t("testDifficulty")
-	label(mode_title+"   /   "+t("set"+str(data.kit))+"   /   "+t("mission")+"  "+str(st.contracts),882,42,692,63,26,SUN,2)
+	panel(882,42,692,63,DIM,RIM)
+	label(mode_title+"   /   "+t("set"+str(data.kit))+"   /   "+t("mission")+"  "+str(st.contracts),894,42,668,63,26,SUN)
 	panel(75,158,871,752,DIM,TEAL)
 	var vals:=[str(data.stage),form(st.best),str(st.rolls),str(st.busts),str(st.hot),form(st.mult),str(st.earned),t("h"+str(st.hands.find(st.hands.max()))) if st.hands.max() else "—","%02d:%02d"%[int(data.elapsed/60.0),int(data.elapsed)%60],data.key]
 	for i in vals.size():
@@ -106,7 +117,7 @@ func end_screen(data:Dictionary) -> void:
 	if data.mode==1:tip(replay,t("daily19"))
 
 func journal() -> void:
-	header(t("journal" if tab<5 else "stats"))
+	header(t("journal" if tab<5 else "stats"),true,false,662)
 	button(t("achievements")+"   /   "+t("synergy"),1041,41,544,64,"collection",0,SUN)
 	var tabs:=["relics","mods","combos","challenges","difficulty","history","records"]
 	for i in tabs.size():
@@ -179,7 +190,7 @@ func settings() -> void:
 			_:
 				if prefs[k] is bool: txt=t("on" if prefs[k] else "off")
 		var soft:bool=k=="reflections" and prefs.materials==0
-		var setting_btn:=button(t("off") if soft else txt,x+427,y+10,410,58,"setting",k,TEAL,not soft,27)
+		var setting_btn:=button(t("off") if soft else txt,x+427,y+10,410,58,"setting",k,SAPPHIRE if prefs[k] is bool and prefs[k] else TEAL,not soft,27)
 		if k=="speed":tip(setting_btn,t("cinemaInfo20"))
 		if k=="materials" or soft:tip(setting_btn,t("mathelp18"))
 
@@ -199,7 +210,7 @@ func paused() -> void:
 	panel(571,184,779,731,DIM,TEAL)
 	for i in 5:
 		var key:String=["resume","options","journal","copy","saves"][i]
-		button(t(key),636,231+i*129,648,89,"back" if not i else key,0,MINT if i==0 else TEAL,true,35)
+		button(t(key),636,231+i*129,648,89,"back" if not i else key,0,SUN if i==0 else TEAL,true,35)
 
 var trophy_stage:=0
 
@@ -210,11 +221,11 @@ func trophy_gallery(picking:bool)->void:
 	var depth:int=(chapter+1)*5
 	var boss:String=data.stats.get("rivals",{}).get(depth,"boss"+str(chapter+1))
 	var choices:Array=Run.T.SETS[depth]
-	header(t("trophyPick12" if picking else "trophies12"),not picking,not archived)
+	header(t("trophyPick12" if picking else "trophies12"),not picking,not archived,520 if archived else 1110)
 	if archived:label(t("history")+"   /   "+str(data.key),903,39,670,69,28,SUN,2)
 	if picking:
 		panel(130,152,1660,160,DIM,TEAL,25)
-		pic(boss,149,155,150,150)
+		route_portrait(boss,Vector2(224,230),150)
 		label(t(boss),321,171,493,58,39,CREAM,0)
 		var reward:=t("reward")+"    +"+str(s.paid_out)
 		if s.fight.orders:reward+="     /     "+t("ordersPaid12")+"  +"+str(s.fight.orders)
@@ -227,7 +238,7 @@ func trophy_gallery(picking:bool)->void:
 			var selected_tab:bool=i==chapter
 			var card:=button("",x,154,531,145,"trophy_chapter",i,PANEL)
 			card.add_theme_stylebox_override("normal",skin(PANEL,MINT if selected_tab else TEAL,20,5))
-			pic(icon,x+13,163,126,126)
+			route_portrait(icon,Vector2(x+76,226),126)
 			label(t("stage")+"  %02d"%((i+1)*5),x+158,177,351,36,23,SUN,0)
 			label(t(icon),x+158,218,347,55,33,MINT if selected_tab else CREAM,0)
 	for i in 3:

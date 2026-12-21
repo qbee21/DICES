@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DICES · Лунный зал</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#231839,#090712 72%);color:#fff3d4;font:15px system-ui;min-height:100vh;display:grid;place-items:center}
+main{width:min(97vw,calc((100svh - 132px)*16/9));margin:12px auto}
+nav,footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+strong{color:#f6cb80;margin-right:auto;font-size:17px}
+button,a{color:inherit;font:inherit;cursor:pointer}
+nav button{background:#1b152c;border:1px solid #534567;border-radius:7px;padding:7px 12px}
+nav button[aria-pressed=true]{background:#ffcf74;color:#211430;border-color:#ffc969;font-weight:650}
+button:hover,button:focus-visible{outline:2px solid #ffe182;outline-offset:1px}
+section{position:relative;margin:12px 0;box-shadow:0 12px 32px #0005;container-type:inline-size}
+img{display:block;width:100%;height:auto;border-radius:8px}
+section button{position:absolute;background:transparent;border:0;border-radius:1cqw;padding:0}
+section button:hover,section button:focus-visible{background:#ffdf8a18;box-shadow:0 0 1.2cqw #ffd14961}
+aside{position:absolute;z-index:2;pointer-events:none;background:#19132ff7;color:#fff4d6;font-size:clamp(12px,1.42cqw,26px);font-weight:550;max-width:31%;border:2px solid #edc478;border-radius:1cqw;padding:1cqw 1.3cqw;box-shadow:0 .5cqw 2cqw #0009}
+footer{color:#d2c8e8;font-size:14px}
+a{margin-left:auto;color:#ffda8a}
+@media(max-width:1050px),(max-height:530px){main{width:98vw}strong{display:none}nav button,footer{font-size:12px}nav button{padding:5px}}
+</style>
+<main>
+<nav aria-label="Экраны"><strong>✦ Лунный зал</strong></nav>
+<section aria-label="Предпросмотр"><img src="menu.png" alt="Главное меню"><div></div><aside hidden role="tooltip"></aside></section>
+<footer><span aria-live="polite"></span><a target="_blank" rel="noopener">Открыть PNG ↗</a></footer>
+</main>
+<script>
+const pages = [
+  ['Меню','menu','Нажми «Продолжить» или «Новая игра», чтобы открыть карту.'],
+  ['Карта','route','Нажми «Вступить в бой» или выбери сундук на этапе 08.'],
+  ['Бой','../../screens/v22_moon','Кадр из игры. «Ударить» покажет магазин после боя, «Маршрут» вернёт к карте.'],
+  ['Магазин','shop','Наведи на «i» для подсказки. «Выйти на карту» вернёт к маршруту.'],
+  ['Сокровищница','treasury','Наведи на «i» для примера. Нажми «Взять», чтобы вернуться к карте.'],
+  ['Кузница','forge','«Дальше» вернёт к карте.']
+]
+const tips = [
+  'Одиночная пятёрка за 10 очков даст 60. В составе пары бонуса нет.',
+  'Замени значение одной грани кубика.',
+  'При двух накопленных болтах рука на 100 очков даст 300.',
+  'Каждый раунд начинается с дополнительной попыткой.',
+  'За каждые 3 фишки получаешь +10% к множителю. При 18 фишках бонус составит +60%.'
+]
+// Click areas in percentages of the artwork. A string target opens an explanation.
+const zones = [
+  [[6.5,33,30,11,1],[6.5,46,30,11,1]],
+  [[76,76,20,10,2],[27,52,10,15,4]],
+  [[62,82,27,11,3],[71,94,15,5,1]],
+  [[69,86,27,11,1],...[0,1,2,3].map(i=>[23.3+23.5*i,39,3.2,5.4,tips[i]])],
+  [...[0,1,2].map(i=>[11.5+27.5*i,85,21.5,10,1]),
+    ...[0,4,2].map((t,i)=>[29.4+27.5*i,36.5,3.3,5.7,tips[t]])],
+  [[82.4,84,15,9.5,1]]
+]
+const nav=document.querySelector('nav'), picture=document.querySelector('img')
+const controls=document.querySelector('section div'), tooltip=document.querySelector('aside')
+const tabs=pages.map(([name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=(i+1)+' · '+name
+  b.onclick=()=>show(i)
+  nav.append(b)
+  return b
+})
+let current=0
+function show(n){
+  current=(n+pages.length)%pages.length
+  const [name,path,hint]=pages[current]
+  picture.src=path+'.png'
+  picture.alt=name
+  document.querySelector('a').href=picture.src
+  document.querySelector('span').textContent='← →  ·  '+hint
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)))
+  controls.replaceChildren()
+  tooltip.hidden=true
+  for(const [x,y,w,h,target] of zones[current]){
+    const b=document.createElement('button')
+    Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
+    if(typeof target==='number'){
+      b.ariaLabel='Перейти на экран «'+pages[target][0]+'»'
+      b.onclick=()=>show(target)
+    }else{
+      b.ariaLabel=target
+      b.onfocus=b.onmouseenter=b.onclick=()=>{
+        tooltip.textContent=target
+        tooltip.style.left=Math.min(68,Math.max(1,x-14))+'%'
+        tooltip.style.bottom=(101-y)+'%'
+        tooltip.hidden=false
+      }
+      b.onblur=b.onmouseleave=()=>tooltip.hidden=true
+    }
+    controls.append(b)
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(e.key==='ArrowRight')show(current+1)
+  if(e.key==='ArrowLeft')show(current-1)
+  if(e.key==='Escape')tooltip.hidden=true
+  if(/^[1-6]$/.test(e.key))show(Number(e.key)-1)
+})
+show(0)
+</script>
+</html>

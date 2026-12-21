@@ -60,7 +60,7 @@ func release()->void:
 func pose(slot:int,point:Vector2,zoom:float,beat:float,role:Dictionary,heavy:bool,split:bool=false,excess:bool=false)->void:
 	var pos:=point-CORNER-Vector2(AREA)*.5
 	var yaw:=lerpf(-.08,.24 if slot==0 else -.24,zoom)
-	var scale_factor:=lerpf(36.,role.size,zoom)
+	var scale_factor:=lerpf(role.get("start_size",36.),role.size,zoom)
 	var orientation:=Basis.from_euler(Vector3(-.12,yaw,0)).scaled(Vector3.ONE*scale_factor)
 	var base:=Transform3D(orientation,Vector3(pos.x,-pos.y,0))
 	var pawn:=actors[slot]

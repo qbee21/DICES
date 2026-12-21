@@ -65,7 +65,7 @@ func _initialize()->void:
 	ui.render()
 	await snap("chest")
 	var seeds:Dictionary=ui.s.streams.duplicate()
-	await click(Vector2(732,375))
+	await click(Vector2(687,424))
 	verify(ui.tooltip.visible and ui.tiptext.text.contains(ui.item("r66","example")) and not ui.s.active,"info hover and click safe")
 	await snap("tip")
 	await key(KEY_1)
@@ -123,7 +123,7 @@ func _initialize()->void:
 	ui.prefs.scale=1.15
 	ui.launch(game(3,"cache"))
 	await process_frame
-	await click(Vector2(1450,375))
+	await click(Vector2(1571,424))
 	await snap("en")
 	verify(ui.tooltip.visible and ui.tiptext.text.contains(ui.item("r68","example")),"English tooltip")
 	# The longest localized examples must fit at the largest text setting too.
