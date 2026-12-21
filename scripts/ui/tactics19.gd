@@ -129,7 +129,7 @@ func powers_page19()->void:
 	var proposal:=r.power_preview(focus19,target19)
 	if proposal:
 		label(t("h"+str(r.preview.id))+"    ›    "+t("h"+str(proposal.hand.id)),995,634,802,60,35,CREAM)
-		label(t("dam8")+"    "+form(r.forecast().damage)+"    ›    "+form(proposal.hit.damage),995,698,802,66,42,SUN)
+		label(t("dam8")+"    "+form(r.forecast().net)+"    ›    "+form(proposal.hit.net),995,698,802,66,42,SUN)
 		label(t("powerhint19"),993,775,800,73,23,LOW,1,true,true)
 	else:label(t("invalid19") if s.charge19 else t("used19"),993,645,795,157,30,LOW,1,true,true)
 	label(t("select19"),78,910,1151,78,25,LOW,0)

@@ -19,7 +19,7 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
-	for catalog in ["intents21","elites21","elements22"]:
+	for catalog in ["intents21","elites21","elements22","heat26"]:
 		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
@@ -99,7 +99,7 @@ func backdrop()->void:
 			room_plate(preload("res://assets/textures/treasury22.png"))
 		elif page in ["victory","trophies"]:
 			room_plate(preload("res://assets/textures/treasury22.png"),.30)
-		elif page=="pause":
+		elif page in ["pause","wager26","extend26"]:
 			room_plate(preload("res://assets/textures/moon22.png"),.25)
 		elif page in ["orders","styles","shelf10","exchange9","offer"]:
 			room_plate(preload("res://assets/textures/shop22.png"),.38)
@@ -237,6 +237,7 @@ func render() -> void:
 		"map": show_map()
 		"book17":guide_page()
 		"round": board()
+		"wager26","extend26":confirm26()
 		"exchange9": exchange_page()
 		"shop": shop_page()
 		"styles":style_page()
@@ -265,6 +266,7 @@ func render() -> void:
 	tooltip.hide()
 	if page=="reward":notice=label("",80,952,655,91,26,CREAM,1,true,true)
 	elif page in ["lost","victory"]:notice=label("",868,33,713,86,26,CREAM,1,true,true)
+	elif page=="round":notice=label("",575,19,770,67,25,CREAM)
 	else:notice=label("",310,952,1300,91,26,CREAM)
 	notice.add_theme_stylebox_override("normal",skin(INK,RED))
 	notice.z_index=60
@@ -770,6 +772,22 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if page=="bet14" and r.gamble(arg):
 				sounds.play("buy")
 				changed()
+		"wager26","extend26":
+			if page!="round" or tutorial>=0 or not r.choosing():return
+			if key=="wager26" and r.can_all_in():go(key)
+			if key=="extend26" and Run.Heat.can_extend(s):go(key)
+		"cool26":
+			if page=="round" and tutorial<0 and r.cool26():
+				persist()
+				render()
+		"accept26":
+			if page not in ["wager26","extend26"]:return
+			var wager:=page=="wager26"
+			back()
+			if wager:resolve("wager26")
+			elif r.extend26():
+				persist()
+				render()
 		"roll","bank","hot":resolve(key)
 		"toggle":toggle_die(arg)
 		"advance":
@@ -928,7 +946,8 @@ func animate_bag(kind:String) -> void:
 
 func resolve(action:String) -> void:
 	var practice:=page=="practice20" and action=="bank"
-	if (page!="round" and not practice) or Time.get_ticks_msec()-last_action<125:return
+	var wager:=action=="wager26"
+	if (page!="round" and not practice) or (not wager and Time.get_ticks_msec()-last_action<125):return
 	var forced: Array=[]
 	if tutorial>=0:
 		if action!={0:"roll",2:"roll",3:"hot",4:"bank"}.get(tutorial,""):return
@@ -947,7 +966,7 @@ func resolve(action:String) -> void:
 	if practice:
 		r=Run.new("",0,s.duplicate(true))
 		s=r.s
-	var ok:=r.bank() if banking else r.roll(action=="hot",forced)
+	var ok:=r.all_in() if wager else (r.bank() if banking else r.roll(action=="hot",forced))
 	if not ok:
 		if practice:
 			r=original
@@ -965,7 +984,7 @@ func resolve(action:String) -> void:
 	if not banking:
 		speed*=1.23 if prefs.speed==0 else 1.
 		if r.preview.get("id",-1)>=7:speed*=1.10
-		var vals:Array=r.preview.get("resolved",r.last.get("values",s.values))
+		var vals:Array=r.last.get("preview",r.preview).get("resolved",r.last.get("values",s.values))
 		if before_hot and speed>0 and prefs.particles and prefs.flash:
 			var burst:=ComboFX.new()
 			layer.add_child(burst)
@@ -994,8 +1013,18 @@ func resolve(action:String) -> void:
 		if tray_image:
 			tray.present(vals,held,s,true)
 			tray.play(vals,held,speed)
-	else:
-		var amount:float=r.last.score
+		if wager and r.last.event=="bank":
+			# One committed action, with the roll shown before its automatic strike.
+			if speed>0:
+				animation_timer=get_tree().create_timer(speed+.04)
+				await animation_timer.timeout
+				if not is_inside_tree():return
+			banking=true
+			was_duel=live
+			power=r.last.power26
+			speed=0. if skip_animation else duration()
+	if banking:
+		var amount:float=r.last.attack.net
 		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
@@ -1075,6 +1104,11 @@ func _input(event:InputEvent) -> void:
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			back()
+			return
+		if page in ["wager26","extend26"]:
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not get_viewport().gui_get_focus_owner():
+				get_viewport().set_input_as_handled()
+				dispatch("accept26")
 			return
 		if page=="elements22":
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:back()
@@ -1264,6 +1298,10 @@ func _input(event:InputEvent) -> void:
 			return
 		if page=="round":
 			if tutorial<0 and event.keycode not in prefs.keys.values():
+				if event.keycode==KEY_B:
+					dispatch("wager26")
+					get_viewport().set_input_as_handled()
+					return
 				if event.keycode==KEY_F and r.can_exchange():
 					dispatch("exchange9")
 					get_viewport().set_input_as_handled()

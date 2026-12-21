@@ -1,4 +1,4 @@
-extends "res://scripts/ui/dashboard19.gd"
+extends "res://scripts/ui/heat_ui26.gd"
 
 const Momentum22=preload("res://scripts/ui/momentum22.gd")
 const Tray=preload("res://scripts/ui/dice_tray.gd")
@@ -76,7 +76,7 @@ func board() -> void:
 	if choosing:
 		title=(t("thousand") if p.id==8 and p.resolved[0]==1 else t("h"+str(p.id)))+"    +"+form(p.score)
 		if r.last.get("event")=="rescue":title=t("rescue")
-		if p.hot:
+		if r.can_roll(true):
 			title+="   /   HOT DICE"
 			tint=SUN
 	elif r.last.get("event")=="bust":
@@ -85,7 +85,7 @@ func board() -> void:
 		tint=RED
 		if r.last.risk and not duel:label(t("needed")+"    /    "+t("risk"+str(r.last.risk)),944,301,611,35,22,RED)
 	elif r.last.get("event")=="bank":
-		title="+"+form(r.last.score)
+		title="+"+form(r.last.attack.net)
 		tint=MINT
 	if duel and choosing and Intent.poisoned(s.fight,p):
 		title+="   /   "+t("poisonLoss21")
@@ -110,24 +110,36 @@ func board() -> void:
 		label(title,487,185,1342,84,55,tint)
 		label(summary_line,774,257,800,48,24,LOW)
 		table_surface()
-		label(t("holdGuide"),509,354,1305,34,21,LOW)
+		if choosing and tutorial<0:
+			var full:=Heat.full(s)
+			var heat:=t("heat26")+"   %d/%d"%[Heat.value(s),Heat.limit(s)]
+			tip(label(heat,510,354,310,34,21,RED if full else MINT),t("heatHelp26"))
+			label(t("stop26" if full else "holdGuide"),824,354,660,34,21,LOW)
+			if Heat.can_cool(s):button(t("cool26"),1495,349,151,46,"cool26",0,MINT,true,18)
+			if Heat.can_extend(s):button(t("extend26"),1654,349,190,46,"extend26",0,SUN,true,18)
+		else:label(t("holdGuide"),509,354,1305,34,21,LOW)
 	table_dice(choosing,duel)
 	if moon_table():moon_controls(choosing,prediction)
 	else:legacy_controls(choosing,duel,prediction)
 
 func risk_line(choosing:bool,duel:bool,hit:Dictionary={})->void:
+	var moon:=moon_table()
+	var odds:Dictionary=Run.Risk.odds(s,r.next_risk()) if choosing and r.can_roll() else {}
+	if choosing and moon:heat_bar26(odds,hit)
 	if choosing and r.can_roll():
 		var grade:=r.next_risk()
-		var gain:="×2" if grade==4 else "+"+str(int(D.balance.risk[grade]))
+		var extra:=Heat.bonus(Heat.value(s)+1)
+		var gain:="+"+str(int(D.balance.risk[grade])+extra)
+		if grade==4:
+			gain="×2" if r.can_double(odds) else t("safe26")
+			if extra:gain+=" +"+str(extra)
 		if s.rule==4:gain="—"
 		var col:Color=[MINT,MINT,SUN,RED,RED][grade]
-		var moon:=moon_table()
-		var costly:bool=moon and (r.strike_fee()>0 or hit.get("elements22",{}).get("dark",false) or hit.cursed)
-		if moon:gilt("plate",235 if costly else 335,811,974 if costly else 1250,59)
-		for k in 5:panel(((255 if costly else 368) if moon else 498)+k*32,835 if moon else 817,27,12,col if k<=grade else TEAL)
-		var bar:=label(t("risk")+"  "+str(grade+1)+"   /   "+t("risk"+str(grade))+"    "+gain,425 if costly else (552 if moon else 700),815 if moon else 797,398 if costly else 551,49,25,col,0)
-		tip(bar,t("riskhelp"))
-		var odds:=Run.Risk.odds(s,grade)
+		if moon:gilt("plate",544,804,634,72)
+		else:
+			for k in 5:panel(498+k*32,817,27,12,col if k<=grade else TEAL)
+		var bar:=label(t("risk")+" "+str(grade+1)+"   /   "+t("risk"+str(grade))+"   "+gain,567 if moon else 700,815 if moon else 797,346 if moon else 551,49,23,col,0)
+		tip(bar,t("safeHelp26") if grade==4 else t("riskhelp"))
 		var chance:=100.*int(odds.misses)/int(odds.outcomes)
 		var pct:=("%.1f"%chance).trim_suffix(".0")
 		if chance>0. and chance<.05:pct="<0.1"
@@ -141,7 +153,7 @@ func risk_line(choosing:bool,duel:bool,hit:Dictionary={})->void:
 			shade=MINT
 		elif chance and loss>0:
 			warn+="    /    −"+form(loss)
-		var odds_label:=label(warn,835 if costly else (1110 if moon else 1295),816 if moon else 798,350 if costly else (433 if moon else 543),48,25,shade,2)
+		var odds_label:=label(warn,924 if moon else 1295,816 if moon else 798,229 if moon else 543,48,23,shade,2)
 		odds_label.set_meta("odds",true)
 		var note:=t("insurance10") if r.insured() else (t("oddsInfo10")%[odds.misses,odds.outcomes,form(loss)])
 		if S.Res19.protected_roll(s,r.preview):note=t("mitigated19")
@@ -168,24 +180,11 @@ func legacy_controls(choosing:bool,duel:bool,prediction:Dictionary)->void:
 		button(t(["next","face","finish"][tutorial-5]),900,825,540,95,"tut",0,MINT)
 
 func board_attack(choosing:bool,duel:bool,prediction:Dictionary,tut:bool)->void:
-	var attack:=t("hit8")+("    "+form(prediction.damage) if choosing else "") if duel else t("bank")
+	var attack:=t("hit8")+("    "+form(prediction.net) if choosing else "") if duel else t("bank")
 	if duel and choosing and not prediction.damage and s.fight.block>0:attack=t("blocked10")
-	if duel and choosing and prediction.cursed:
-		attack=t("hit8")+"  "+form(prediction.damage)+"   /   "+(t("curse8")+" −"+form(prediction.loss) if prediction.loss>0 else t("hexhit17"))
-	var fee:int=r.strike_fee()+prediction.get("elements22",{}).get("fee",0)
-	if choosing and fee:attack+="   /   −"+str(fee)+" "+t("chips")
-	if prediction.get("elements22",{}).get("dark",false):
-		attack+="   /   "+(t("shade22")+" −"+form(prediction.loss) if prediction.loss>0 else t("penalty22"))
-	if moon_table() and choosing and (fee or prediction.cursed or prediction.get("elements22",{}).get("dark",false)):
-		var extra:=attack.find("   /")
-		if extra>=0:
-			var price:=attack.substr(extra).trim_prefix("   /").strip_edges()
-			attack=attack.left(extra)
-			gilt("plate",1221,807,446,59)
-			label(price,1233,810,422,51,23,SUN)
 	var attack_button:=moon_key(attack,1193,503,"bank",choosing,true) if moon_table() else button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
-	if duel and choosing and prediction.loss>0:
-		tip(attack_button,t("shade22" if prediction.get("elements22",{}).get("dark",false) else "curse8")+"  −"+form(prediction.loss)+"\n"+t("dam8")+"  "+form(prediction.bank))
+	if duel and choosing:
+		tip(attack_button,t("damage26")%[form(prediction.damage),form(prediction.loss),form(prediction.net),form(prediction.removed)])
 
 func board_links(choosing:bool,duel:bool,tut:bool)->void:
 	var actions:=["combos","dice","map","pause"]
@@ -423,6 +422,6 @@ func moon_controls(choosing:bool,hit:Dictionary)->void:
 	var text:=t("hot") if primary else t("reroll" if choosing else "throw")
 	var roll_btn:=moon_key(text,224,246 if split else 503,"hot" if primary else "roll",primary or r.can_roll())
 	if primary:tip(roll_btn,form(r.hot_total()))
-	elif choosing and not r.can_roll():tip(roll_btn,t("holdGuide"))
+	elif choosing and not r.can_roll():tip(roll_btn,t("stop26" if Heat.full(s) else "holdGuide"))
 	board_attack(choosing,true,hit,false)
 	board_links(choosing,true,false)

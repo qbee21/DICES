@@ -373,7 +373,7 @@ func exchange_page()->void:
 	label(t("tradeHelp12" if 72 in s.stats.trophies else "exchangeHelp9"),470,230,850,105,25,CREAM,0,true,true)
 	panel(1366,179,439,155,INK)
 	label(t("exchangeNow9"),1386,191,399,39,23,LOW)
-	label(t("dam8")+"   "+form(current.damage),1386,235,399,44,33,CREAM)
+	label(t("dam8")+"   "+form(current.net),1386,235,399,44,33,CREAM)
 	label(reply_summary(current)+("   /   +2" if current.bounty else ""),1386,282,399,36,23,BLUE)
 	label(t("exchangeAfter9").to_upper(),81,388,1758,49,29,LOW)
 	for i in s.values.size():
@@ -390,7 +390,7 @@ func exchange_page()->void:
 		pic("d"+str(incoming),x+202,526,108,108)
 		if good:
 			label(t("h"+str(option.hand.id)),x+15,652,306,42,27,CREAM)
-			label(t("dam8")+"   "+form(option.hit.damage),x+14,700,308,54,38,tint)
+			label(t("dam8")+"   "+form(option.hit.net),x+14,700,308,54,38,tint)
 			label(reply_summary(option.hit)+("   /   +2" if option.hit.bounty else ""),x+13,768,310,40,24,BLUE)
 		else:
 			var reason:="frost17" if r.iced(i) else "held9" if (s.held|s.locked)&(1<<i) else ("equal9" if s.values[i]==incoming else "invalid9")

@@ -7,6 +7,7 @@ const Elites=preload("res://scripts/core/elites21.gd")
 const Intents=preload("res://scripts/core/intents21.gd")
 const Boss=preload("res://scripts/core/bosses.gd")
 const Res19=preload("res://scripts/core/resonance19.gd")
+const Heat=preload("res://scripts/core/heat26.gd")
 
 # Damage is held in the existing bank. Only groups need a distribution.
 static func enter(s:Dictionary)->void:
@@ -109,6 +110,7 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var f:Dictionary=s.fight
 	var ids:=D.relics(s)
 	var plan:=intent(s)
+	if s.get("wager26",false):total=P.mul(total,2.)
 	var value:float=floor(P.mul(total,Intents.POISON_MULT)) if Intents.poisoned(f,p) else total
 	var hand:int=p.get("id",-1)
 	var repeated:bool=s.route.art=="shade14" and hand>=0 and hand==f.last_hand
@@ -122,6 +124,8 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var metal:=Res19.tier(p,Res19.Group.METAL)
 	var bypass:bool=metal==5 or (65 in ids and hand>=7) or (108 in ids and s.series>0 and hand in [2,3])
 	if plan.charge:value=floor(P.mul(value,1+plan.charge*D.balance.focus_rate)+0.000001)
+	var guard26:=Heat.guard_percent(Heat.value(s))
+	if guard26:value=floor(P.mul(value,(100-guard26)*.01)+.000001)
 	var cracked:bool=not bypass and f.block>0 and value>0 and 74 in s.stats.trophies
 	var barrier:float=floor(P.mul(f.block,.5)) if cracked else f.block
 	if metal>=3 and not bypass:barrier=floor(P.mul(barrier,.7)+.0000001)
@@ -229,6 +233,12 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var hit:={"second":second,"effect":effect,"marked":marked,"cursed":cursed,"hand":hand,"repeated":repeated,"echo":echo,"timed":timed,"bounty":bounty,"cracked":cracked,"barrier":barrier,"matched":matched,"prize":prize,"cleared":cleared,"damage":damage,"bank":bank,"marks":marks,"loss":loss,"heal":heal,"hp":hp,"block":answer,"tax":tax,"plan":plan,"pierce":bypass}
 	Elites.apply(s,p,hit,no_reply)
 	Intents.apply(s,p,hit,no_reply)
+	# The strike can overkill. Enemy healing and revival happen after impact.
+	hit.net=applied
+	hit.removed=0.
+	for j in f.hp.size():
+		hit.removed=P.add(hit.removed,minus(f.hp[j],hit.hp[j]))
+	hit.wager26=s.get("wager26",false)
 	if elemental:
 		hit.elements22=elemental
 		elemental.arc=arc

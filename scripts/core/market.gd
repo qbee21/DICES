@@ -28,6 +28,7 @@ static func move(s: Dictionary,rid: int, sell: bool=false, swap: int=0) -> bool:
 	s.active=a
 	s.reserve=b
 	if sell: s.chips+=int(s.paid.get(rid,0)/2.0)
+	if s.phase=="map":DiceRun.refresh_adaptation(s)
 	return true
 
 static func give(s: Dictionary,rid: int,price: int=0) -> bool:

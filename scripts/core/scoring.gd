@@ -153,6 +153,7 @@ static func apply_effect(key: String, ctx: Dictionary, sums: Array, trace: Array
 	for e in D.effects(key):
 		var k: int=ctx.get(e[2],0)
 		if not k: continue
+		if e[3]:k=mini(k,e[3])
 		var i: int=["b","m","x","y"].find(e[0])
 		var amount: float=e[1]*k if i<2 else P.power(e[1],k)
 		if i<2: sums[i]+=amount

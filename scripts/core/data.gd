@@ -23,7 +23,9 @@ static func effects(key: String) -> Array:
 		for part in items[key].effect.split(","):
 			if part[0] in ["b","m","x","y"] and part.substr(1,1).is_valid_int():
 				var fields: PackedStringArray = part.split(":")
-				parsed.append([part[0], float(fields[0].substr(1)), fields[1] if fields.size()>1 else "always"])
+				# Optional third field caps only this effect, not the shared counter.
+				parsed.append([part[0],float(fields[0].substr(1)),
+					fields[1] if fields.size()>1 else "always",int(fields[2]) if fields.size()>2 else 0])
 		specs[key]=parsed
 	return specs[key]
 

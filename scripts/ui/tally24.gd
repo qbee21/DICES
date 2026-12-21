@@ -34,7 +34,7 @@ static func triggers(entries:Array)->Array[String]:
 func start(ui,power:float,duel:bool,heavy:bool,seconds:float)->void:
 	name="Tally"
 	var hand:Dictionary=ui.r.last.preview
-	amount=ui.r.last.score
+	amount=ui.r.last.attack.net
 	mask=hand.mask
 	particles=ui.prefs.particles
 	flashes=ui.prefs.flash
@@ -58,6 +58,8 @@ func start(ui,power:float,duel:bool,heavy:bool,seconds:float)->void:
 	var card:=Reveal.caption(ui,hand)
 	var formula:=P.fmt(hand.base)+" × "+P.fmt(hand.mult)+"   ›   "+P.fmt(hand.score)
 	if power!=hand.score:formula+="   ›   "+P.fmt(power)
+	if ui.r.last.get("wager26",false):formula+="   ×2"
+	if ui.r.last.attack.loss>0.:formula+="   −"+P.fmt(ui.r.last.attack.loss)
 	var prefix:String=ui.t("dam8")+"  " if duel else "+"
 	var title:Label
 	var detail:Label

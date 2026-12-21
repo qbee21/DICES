@@ -1,4 +1,16 @@
-# DICES · 0.24-dev · Большой выигрыш
+# DICES · 0.26-dev · Перегрев и ва-банк
+
+[Играть](build/0.26-dev/DICES.exe) · [Архив Windows x64](build/0.26-dev/DICES-0.26-dev-Windows-x64.zip) · [Демонстрация боя](build/0.26-dev/DICES-0.26.mp4) · [Правила обновлений 0.25 и 0.26](docs/UPDATE26.md)
+
+Закрепите кубики и удерживайте **Shift** для прогноза переброса. **B** открывает ставку «Ва-банк». Успех сразу наносит удар с удвоением силы, болт сжигает все оставшиеся попытки. **Esc** отменяет ставку.
+
+После восьми перебросов кубики перегреваются. [Шесть новых реликвий](docs/RELICS26.md) позволяют охлаждать кубики, продлевать серию и усиливать удар на пределе. «Джокер» действует на первых трёх бросках попытки. Безопасные перебросы больше не удваивают множитель за риск.
+
+![Прогноз переброса в бою](docs/screens/v26_forecast.png)
+
+Можно продолжить забег из 0.24 с тем же профилем. После получения новых предметов оставайтесь в 0.26, так как версии используют одну ячейку забега.
+
+## 0.24-dev · Большой выигрыш
 
 [Играть](build/0.24-dev/DICES.exe) · [Архив Windows x64](build/0.24-dev/DICES-0.24-dev-Windows-x64.zip) · [Видео со звуком](build/0.24-dev/DICES-0.24.mp4) · [Что изменилось в 0.23 и 0.24](docs/UPDATE24.md)
 
@@ -48,7 +60,7 @@
 
 [Предпросмотр 0.20 и управление залом](docs/PREVIEW20.md)
 
-В версии для разработки со второго этапа здоровье врагов зависит от силы сборки. Поправка от −15% до +50% фиксируется при переходе на этап и видна на карте. [Формула и результаты симуляций](docs/SCALING.md)
+Со второго этапа здоровье врагов зависит от силы сборки. Поправка от −15% до +50% видна на карте, обновляется при смене сборки и фиксируется при входе в бой. [Правила пересчёта](docs/SCALING25.md)
 
 В главном меню нажмите **P** для входа в [«Тактику боя»](docs/PREVIEW20.md#тактика-боя). Девять задач можно пройти в любом порядке. Каждая занимает один удар и не затрагивает сохранённую партию.
 
@@ -254,8 +266,8 @@ foreach ($suite in 'screens19','room_ui19') {
 foreach ($i in 3,5,6) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "study_$i" $i orders }
 foreach ($i in 1,2,7) { & $godot --headless -s tools/simulate.gd --quit-after 3 -- 1250 "hidden_$i" $i secret }
 & $godot --headless -s tools/chapter_study.gd --quit-after 3
-New-Item -ItemType Directory -Force build/0.24-dev
-& $godot --headless --export-release "Windows Desktop" build/0.24-dev/DICES.exe
+New-Item -ItemType Directory -Force build/0.26-dev
+& $godot --headless --export-release "Windows Desktop" build/0.26-dev/DICES.exe
 ```
 
 При переносе проекта используйте [редактор и шаблоны 4.8](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Положите windows_release_x86_64.exe и windows_debug_x86_64.exe в .tools/templates либо удалите оба пути custom_template из пресета и установите стандартные шаблоны. Для регенерации SVG и WAV используются python tools/art17.py, python tools/art16.py, node tools/art.cjs, node tools/encounters.cjs и node tools/sound.cjs.

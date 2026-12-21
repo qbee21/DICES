@@ -11,6 +11,7 @@ const C=preload("res://scripts/core/contracts.gd")
 const Builds=preload("res://scripts/core/builds.gd")
 const T=preload("res://scripts/core/trophies.gd")
 const Risk=preload("res://scripts/core/risk.gd")
+const Heat=preload("res://scripts/core/heat26.gd")
 const Combat=preload("res://scripts/core/combat.gd")
 const Boss=Combat.Boss
 const E=preload("res://scripts/core/encounters.gd")
@@ -25,6 +26,10 @@ var last: Dictionary={}
 func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) -> void:
 	if save:
 		s=save
+		if not s.has("rerolls26"):
+			s.rerolls26=s.series
+			s.doubles=mini(Heat.MAX_DOUBLES,s.doubles)
+		refresh_adaptation(s)
 		recalc()
 		return
 	if key.is_empty(): key=Crypto.new().generate_random_bytes(5).hex_encode().to_upper()
@@ -74,6 +79,11 @@ func reset() -> void:
 	s.temp=0.0
 	s.hot=0
 	s.series=0
+	s.rerolls26=0
+	s.cooled26=0
+	s.valve26=false
+	s.extra26=false
+	s.wager26=false
 	s.streak=0
 	s.risk=0
 	s.doubles=0
@@ -103,6 +113,9 @@ func start(index: int,alternate:bool=false,hidden:String="") -> bool:
 		node=R.rival(node)
 		if not node:return false
 		s.stats.rivals[s.stage]=node.art
+	# Only recheck an existing map estimate. Direct encounters without
+	# a map estimate keep their base target.
+	if s.get("adaptation",{}).get("stage",0)==s.stage:refresh_adaptation(s)
 	return begin_fight19(node,index)
 
 func begin_fight19(node:Dictionary,index:int=-1)->bool:
@@ -257,6 +270,7 @@ func trick(kind:int,i:int)->bool:
 
 func evolve(id:int,branch:int)->bool:
 	if not G.choose(s,id,branch):return false
+	refresh_adaptation(s,true)
 	recalc()
 	return true
 
@@ -277,19 +291,63 @@ func strike_fee()->int:
 
 func can_roll(hot: bool=false) -> bool:
 	if s.phase!="round": return false
+	if choosing() and Heat.full(s):return false
 	if hot: return choosing() and preview.hot
 	return s.state==State.AwaitingRoll or (choosing() and s.held>0 and s.held!=full_mask())
 
+func cool26()->bool:
+	if not choosing() or not Heat.can_cool(s):return false
+	s.cooled26=3
+	s.fight.cooled26=true
+	recalc()
+	return true
+
+func extend26()->bool:
+	if not choosing() or not Heat.can_extend(s):return false
+	s.extra26=true
+	s.fight.extra26=true
+	s.tries-=1
+	recalc()
+	return true
+
+func can_all_in(hot:bool=false,odds:Dictionary={})->bool:
+	if hot or not choosing() or not can_roll() or s.tries<2 or s.bank>=s.target:return false
+	if s.fight.get("wager_used26",false) or insured() or S.Res19.protected_roll(s,preview):return false
+	if s.shield or (not s.busts and 49 in D.relics(s)):return false
+	if not odds:odds=Risk.odds(s,next_risk())
+	return odds.misses>0 and odds.misses<odds.outcomes
+
+func all_in(hot:bool=false,forced:Array=[])->bool:
+	if not can_all_in(hot):return false
+	s.fight.wager_used26=true
+	s.wager26=true
+	roll(false,forced)
+	if choosing():
+		var power:=total()
+		bank()
+		last.power26=power
+	last.wager26=true
+	return true
+
+func can_double(odds:Dictionary)->bool:
+	return s.rule!=4 and s.doubles<Heat.MAX_DOUBLES and odds.get("misses",0)>0 and not insured() and not S.Res19.protected_roll(s,preview)
+
 # Overrides are physical face indices, used by deterministic tests and debug tools.
-func roll(hot: bool=false,forced: Array=[]) -> bool:
+func roll(hot: bool=false,forced: Array=[],odds:Dictionary={}) -> bool:
 	if not can_roll(hot): return false
 	var again:=choosing()
+	var double:=false
+	if again and not hot and next_risk()==4:
+		if not odds:odds=Risk.odds(s,4)
+		double=can_double(odds)
 	var energy:=S.Res19.prepare(s,preview)
 	s.risk=0 if hot else next_risk()
 	var insurance:bool=not hot and insured()
 	var previous:Dictionary={}
 	if insurance:
 		previous.fight=s.fight.duplicate()
+		previous.rerolls26=Heat.rolls(s)
+		previous.valve26=s.get("valve26",false)
 		for key in ["faces","values","held","locked","risk","series","streak","doubles","joker","pulse"]:
 			previous[key]=s[key].duplicate() if s[key] is Array else s[key]
 	s.state=State.Rolling
@@ -316,20 +374,23 @@ func roll(hot: bool=false,forced: Array=[]) -> bool:
 	if s.locked:s.side.held=true
 	s.state=State.Evaluating
 	if again:
+		Heat.advance(s)
 		s.series+=1
 		if s.rule!=4:
-			s.streak+=int(D.balance.risk[s.risk])
-			if s.risk==4:s.doubles+=1
+			s.streak+=int(D.balance.risk[s.risk])+Heat.bonus(Heat.value(s))
+			if double:s.doubles+=1
 		if hot: s.hot+=1
 	S.Res19.charge(s,energy)
 	recalc()
 	if preview.reach<s.risk:
 		if S.Res19.rescue(s,energy):
+			Heat.advance(s)
 			last={"event":"rescue"}
 			recalc()
 			return true
 		if insurance:
 			s.merge(previous,true)
+			Heat.advance(s)
 			s.rescued=true
 			s.state=State.AwaitingDecision
 			last={"event":"rescue"}
@@ -386,6 +447,7 @@ func bust() -> void:
 			Combat.commit(s,response)
 		s.tries-=1
 	elif s.bank<old:Combat.penalty(s)
+	if s.get("wager26",false):s.tries=0
 	s.shield=false
 	last={"event":"bust","attack":response,"risk":s.risk,"loss":old-s.bank,"values":s.values.duplicate(),"temp":s.temp}
 	reset()
@@ -501,7 +563,11 @@ func take_trophy(slot:int)->bool:
 # Measure one opening attempt in a neutral fight. All mutable state, including
 # growing engravings, temporary points and item draws, belongs to the probe.
 func estimate_power()->float:
-	var snapshot:=s.duplicate()
+	return _sample_power(s)
+
+static func _sample_power(state:Dictionary)->float:
+	var snapshot:=state.duplicate()
+	snapshot.phase="round"
 	snapshot.map=[]
 	snapshot.values=[]
 	snapshot.streams=D.streams("DICES-power-v1")
@@ -529,6 +595,17 @@ func estimate_power()->float:
 			sample=Combat.Elements.boost(sample,effects.bonus)
 		scores.append(sample)
 	return R.Scaling.power(scores)
+
+# Only the map can change this snapshot. Older saves have no loadout key.
+static func refresh_adaptation(state:Dictionary,force:bool=false)->void:
+	if state.phase!="map" or state.stage<2:return
+	var current:Dictionary=state.get("adaptation",{})
+	var active:Array=state.active.duplicate()
+	active.sort()
+	if not force and current.get("stage",0)==state.stage and current.get("active")==active and current.get("chips")==state.chips:return
+	var power:=_sample_power(state)
+	var factor:=R.Scaling.factor(power,R.Scaling.reference_power(state.stage))
+	state.adaptation={"stage":state.stage,"power":power,"factor":factor,"active":active,"chips":state.chips}
 
 func advance() -> bool:
 	if T.choices(s):return false
@@ -559,9 +636,7 @@ func advance() -> bool:
 				s.goods=[]
 				R.extend(s)
 				R.validate_stage(s)
-				var power:=estimate_power()
-				var factor:=R.Scaling.factor(power,R.Scaling.reference_power(s.stage))
-				s.adaptation={"stage":s.stage,"power":power,"factor":factor}
+				refresh_adaptation(s)
 		_:return false
 	return true
 
@@ -591,5 +666,6 @@ func use_item(index: int,di: int=0,f: int=0,v: int=1,hand: int=2,sell: bool=fals
 				s.shield=true
 	s.uses.remove_at(index)
 	if s.phase=="map":R.validate_stage(s)
+	refresh_adaptation(s,true)
 	recalc()
 	return true

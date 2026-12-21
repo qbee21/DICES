@@ -72,15 +72,55 @@ func stages()->bool:
 		check(hp>R.target(original,node,2),"strong build increases target")
 		check(R.target(s,s.map[4][0],5)==R.target(original,s.map[4][0],5),"future preview")
 		check(R.target(s,s.map[0][2],1)==0.,"cache stays free")
-		for die in s.dice:die.points=0
-		check(R.target(s,node,2)==hp,"map changes do not reroll target")
+		check(R.target(s,node,2)==hp,"repeated preview does not reroll target")
 		var restored:=Run.new("",0,bytes_to_var(var_to_bytes(s)))
 		check(restored.s==s and restored.start(2) and restored.s.target==hp,"map save to fight")
 		check(restored.s.fight.hp.reduce(func(a,b):return a+b)==hp,"health distribution")
 		restored.roll(false,[0,0,0,0,0])
 		check(Run.new("",0,restored.s.duplicate(true)).s.target==hp,"fight save")
 		var old:=Run.new("",0,original)
-		check(old.start(2) and old.s.target==R.target(original,node,2),"legacy map save")
+		check(old.s.adaptation==s.adaptation and old.start(2) and old.s.target==hp,"legacy map save")
+	return true
+
+func loadout()->bool:
+	# SIM6 in 0.24 offered Twins in the first shop. Grant the same item
+	# directly to keep the regression independent of new loot tables.
+	var a:=Run.new("SIM6")
+	check(a.start(0) and a.roll(false,[0,1,2,3,4]) and a.bank() and a.advance(),"reach shop")
+	check(a.s.phase=="shop" and Run.M.give(a.s,58,8),"Twins equipped")
+	var b:=Run.new("",0,a.s.duplicate(true))
+	check(Run.M.move(b.s,58) and a.advance() and b.advance(),"reserve before map")
+	var streams:Dictionary=a.s.streams.duplicate()
+	var node:Dictionary=a.s.map[1][1]
+	var base:=R.target(b.s,node,2)
+	var full:=R.target(a.s,node,2)
+	check(base==300 and full==450,"SIM6 reference targets")
+	var old:Dictionary=b.s.adaptation.duplicate()
+	old.erase("active")
+	old.erase("chips")
+	check(Run.M.move(b.s,58) and R.target(b.s,node,2)==full,"return from reserve updates map")
+	check(a.s.adaptation==b.s.adaptation and b.s.streams==streams,"equal builds and streams")
+	var saved:=b.s.duplicate(true)
+	saved.adaptation=old
+	var legacy:=Run.new("",0,saved)
+	check(legacy.s.adaptation==a.s.adaptation and saved.streams==streams,"stale 0.24 map migrated")
+	b.s.reserve.append(17)
+	check(Run.M.move(b.s,58,false,17) and R.target(b.s,node,2)==base,"drag to reserve")
+	check(Run.M.move(b.s,58,false,17) and R.target(b.s,node,2)==full,"drag back")
+	check(Run.M.move(b.s,58,true) and R.target(b.s,node,2)==base,"sale updates map")
+	check(b.s.streams==streams and b.s.stats.rolls==1,"inventory actions never roll")
+	b.s.uses.append([5,0])
+	check(b.use_item(0,0,0,1,0) and b.s.adaptation.power==b.estimate_power(),"upgrade on map")
+	var stale:=Run.new("",0,a.s.duplicate(true))
+	stale.s.active.clear()
+	check(stale.start(1) and stale.s.target==base,"last check on entry")
+	check(a.start(1) and a.s.target==full,"fight honours shown health")
+	var locked:=a.s.duplicate(true)
+	locked.adaptation.erase("active")
+	var fight:=Run.new("",0,locked.duplicate(true))
+	check(fight.s==locked and not Run.M.move(fight.s,58),"legacy fight remains frozen")
+	fight.s.uses.append([5,0])
+	check(fight.use_item(0,0,0,1,0) and fight.s.adaptation==locked.adaptation and fight.s.fight.hp==locked.fight.hp and fight.s.target==full,"in-fight upgrade preserves HP")
 	return true
 
 func progression()->bool:
@@ -121,7 +161,7 @@ func targets()->bool:
 	return true
 
 func _initialize()->void:
-	for test in [formula,probe,stages,progression,targets]:
+	for test in [formula,probe,stages,loadout,progression,targets]:
 		check(test.call()==true,"test completed")
 	print("Scaling ",checks," checks, ",bad," failures")
 	quit(int(bad>0))

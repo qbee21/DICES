@@ -181,7 +181,7 @@ func moon_right(hit:Dictionary)->void:
 		var amount:int=s.tries if not i else s.bolts
 		if i:
 			tip(header22,t("burn"))
-			if hit.cursed or hit.get("elements22",{}).get("dark",false):
+			if hit.cursed or hit.get("elements22",{}).get("dark",false) or hit.marks!=s.bolts:
 				header22.text+="   → "+str(hit.marks)
 				header22.add_theme_color_override("font_color",RED)
 		if amount>3:label("× "+str(amount),x+19,top+54,163,53,35,SUN)
