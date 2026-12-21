@@ -8,7 +8,7 @@ var toxic:bool
 var t:=0.
 var color:Color
 
-func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float,contact:float=.32,poison:bool=false)->void:
+func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float,contact:float=.32,poison:bool=false,lead:float=0.)->void:
 	origin=src
 	destination=dst
 	frost=ice
@@ -18,7 +18,7 @@ func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float,contact:floa
 	z_index=25
 	var tw:=create_tween()
 	var delay:=contact+.03 if fatal else .55
-	tw.tween_interval(seconds*delay)
+	tw.tween_interval(lead+seconds*delay)
 	tw.tween_method(step,0.,1.,seconds*(.99-delay))
 
 func step(v:float)->void:

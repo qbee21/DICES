@@ -22,6 +22,8 @@ var hidden_id:=""
 var guide_id:=""
 var view_lane:=0
 const ATLAS_COLORS={"fight":MINT,"pack":BLUE,"elite":RED,"cache":SUN,"boss":Color("d4afff")}
+const Sheet=preload("res://scripts/ui/route_sheet.gd")
+const RouteArt=preload("res://assets/textures/route22.png")
 const AFFIX_ICONS21={"armor21":"u8","greed21":"chip","rage21":"fire14","curse21":"hex17","immortal21":"r68"}
 
 func atlas_limit()->int:
@@ -67,15 +69,24 @@ func arrow(a:Vector2,b:Vector2,col:Color,lit:bool)->void:
 	var inset:=minf(76/absf(unit.x),57/maxf(0.001,absf(unit.y)))
 	var start:=a+unit*inset
 	var finish:=b-unit*(inset+6)
-	var line:=Line2D.new()
-	line.points=PackedVector2Array([start,finish-unit*9])
-	line.width=7 if lit else 4
-	line.default_color=col
-	line.antialiased=true
-	layer.add_child(line)
+	if not lit:
+		var dots:=Node2D.new()
+		layer.add_child(dots)
+		var count:=maxi(2,roundi(start.distance_to(finish)/14.))
+		dots.draw.connect(func():
+			for i in count:
+				dots.draw_circle(start.lerp(finish,(i+.5)/count),3.7,col,true,-1,true))
+		return
+	for thickness in [17,7]:
+		var line:=Line2D.new()
+		line.points=PackedVector2Array([start,finish-unit*9])
+		line.width=thickness
+		line.default_color=Color(col,.18) if thickness>7 else col
+		line.antialiased=true
+		layer.add_child(line)
 	var triangle:=Polygon2D.new()
-	var base:=finish-unit*(18 if lit else 14)
-	var w:=unit.orthogonal()*(11 if lit else 8)
+	var base:=finish-unit*18
+	var w:=unit.orthogonal()*11
 	triangle.polygon=PackedVector2Array([finish,base+w,base-w])
 	triangle.color=col
 	layer.add_child(triangle)
@@ -96,9 +107,20 @@ func road_graph(first:int,last:int,open:Array)->Dictionary:
 				var active:bool=depth==view_stage and i==view_lane and i in reach.get(depth,[])
 				var walked:bool=depth<=s.trail.size() and s.trail[depth-1]==i and (depth==s.trail.size() or s.trail[depth]==dest)
 				var viable:bool=i in reach.get(depth,[])
-				var col:=SUN if active else (MINT if walked else (Color("6b968b") if viable else Color("224541")))
+				var col:=SUN if active else (MINT if walked else (Color("d399e6") if viable else Color("704577")))
 				arrow(point8(depth,i),point8(depth+1,dest),col,active or walked)
 	return reach
+
+func route_portrait(art:String,center:Vector2,side:float)->TextureRect:
+	var index_in_sheet:=Sheet.IDS.find(art)
+	var origin:=center-Vector2.ONE*side*.5
+	if index_in_sheet<0:return pic(art,origin.x,origin.y,side,side)
+	var n:=TextureRect.new()
+	n.texture=sheet_icon(RouteArt,Sheet.cell(index_in_sheet),Sheet.SIDE)
+	n.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	n.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	put(n,origin.x,origin.y,side,side)
+	return n
 
 func show_map()->void:
 	var playable:bool=s.phase=="map"
@@ -119,7 +141,8 @@ func show_map()->void:
 	chips(1408,42)
 	button("II",1650,40,90,64,"pause")
 	button("×" if playable else "‹",1760,40,90,64,"saves" if playable else "back")
-	panel(53,141,1257,690,Color("102c2b"),Color("326056"),28,9)
+	panel(53,141,1257,690,Color("17092942"),RIM,28,9)
+	panel(62,148,1238,63,DIM)
 	label(t("stage")+"   %02d"%s.stage+"  /  "+("∞" if s.endless else str(s.goal)),88,151,344,62,32,CREAM,0)
 	label(t("pathkey"),442,151,559,62,23,LOW,2,true)
 	button("‹",1042,156,78,46,"select_node",[first-6,0],TEAL,first>s.stage)
@@ -129,8 +152,9 @@ func show_map()->void:
 	for st in range(first,last+1):
 		var x:=point8(st,0).x
 		var stage_color:=MINT if st==s.stage else LOW
-		if st==s.stage:panel(x-94,206,188,42,Color("235144"),MINT,15)
-		label((t("where")+"  " if st==s.stage else "")+"%02d"%st,x-86,206,172,42,24,stage_color)
+		var cap:=180 if st==s.stage else 82
+		panel(x-cap*.5,218,cap,39,INK,MINT if st==s.stage else RIM,13)
+		label((t("where")+"  " if st==s.stage else "")+"%02d"%st,x-cap*.5+5,218,cap-10,39,22,stage_color)
 		for j in s.map[st-1].size():
 			var entry:Dictionary=s.map[st-1][j]
 			var pt:=point8(st,j)
@@ -140,15 +164,22 @@ func show_map()->void:
 			var passed:bool=st<=s.trail.size() and s.trail[st-1]==j
 			var tint:Color=ATLAS_COLORS[entry.type]
 			var hit:=button("",pt.x-75,pt.y-58,150,116,"select_node",[st-1,j],TEAL,st>=s.stage)
-			var border:=SUN if chosen else (MINT if live or passed else (Color("40726a") if viable else Color("23413c")))
-			var fill:=Color("453d26") if chosen else (Color("1c4841") if live else Color("142f2d"))
-			hit.add_theme_stylebox_override("normal",skin(fill,border,21,5))
-			hit.add_theme_stylebox_override("hover",skin(fill.lightened(.12),CREAM,21,5))
-			hit.add_theme_stylebox_override("disabled",skin(INK,border,21))
+			var border:=SUN if chosen else (MINT if live or passed else (RIM if viable else TEAL))
+			for state in ["normal","disabled"]:hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+			hit.add_theme_stylebox_override("hover",skin(Color("ffecb917"),Color("ffde8680"),21))
+			var plinth:=preload("res://scripts/ui/gilt22.gd").new()
+			plinth.kind="pedestal"
+			plinth.position=pt+Vector2(-68,4)
+			plinth.extent=Vector2(136,31)
+			plinth.trim=border
+			plinth.lit=chosen
+			layer.add_child(plinth)
 			var art:String=s.stats.hidden.get(st,s.stats.rivals.get(st,entry.art))
 			if chosen:art=node.art
-			var img:=pic(art,pt.x-41,pt.y-54,82,80)
+			var side:=124 if entry.type=="boss" else (104 if entry.type=="pack" else 85)
+			var img:=route_portrait(art,pt+Vector2(0,21-side*.5),side)
 			if not viable and not passed and not chosen:img.modulate.a=.26
+			panel(pt.x-66,pt.y+23,132,34,INK,border,11)
 			var badge:String=entry.get("affix21","")
 			if badge:
 				pic(AFFIX_ICONS21[badge],pt.x-60,pt.y+19,34,34)
@@ -157,11 +188,12 @@ func show_map()->void:
 				tip(hit,t(art)+"   ·   "+t(badge)+"\n"+t(badge+"info"))
 			else:label(t(entry.type),pt.x-69,pt.y+21,138,33,23,tint if viable or chosen else LOW)
 			if live and playable:
-				label(str(j+1),pt.x-68,pt.y-54,28,30,19,SUN if chosen else MINT)
+				panel(pt.x-72,pt.y-54,32,31,INK,border,10)
+				label(str(j+1),pt.x-70,pt.y-54,28,30,19,SUN if chosen else MINT)
 			if viable and not passed and entry.type!="cache":
-				pic(entry.room,pt.x+37,pt.y-52,33,33)
+				pic(entry.room,pt.x+46,pt.y-56,32,32)
 				if entry.has("detour19"):
-					pic(entry.detour19,pt.x+37,pt.y-16,33,33)
+					pic(entry.detour19,pt.x+46,pt.y-20,32,32)
 			if entry.has("secret") and not passed and viable:
 				pic(entry.secret,pt.x-71,pt.y-19 if badge else pt.y+1,36,36)
 			if passed:label("✓",pt.x+33,pt.y-57,37,35,25,MINT)
@@ -176,17 +208,17 @@ func show_map()->void:
 	var ready:bool=playable and view_stage==s.stage and view_lane in open
 	var valid:bool=view_lane in reach.get(view_stage,[])
 	var conflict:bool=s.contract==3 and node.challenge==2
-	panel(1335,141,532,690,DIM,col,28,9)
+	panel(1335,141,532,690,DIM,RIM,28,9)
 	var state:=t("near8") if ready else (t("from8") if not playable and view_stage==s.stage and valid else (t("far8") if valid else t("blocked8")))
 	label("%02d   /   "%view_stage+state.to_upper(),1360,157,482,46,24,col)
 	var affix:String=node.get("affix21","")
 	if affix:
-		pic(node.art,1357,222,127,126)
+		route_portrait(node.art,Vector2(1420,285),127)
 		panel(1491,205,353,167,INK,TEAL,16)
 		pic(AFFIX_ICONS21[affix],1502,211,45,45)
 		label(t(affix),1556,214,278,39,26,SUN,0)
 		label(t(affix+"info"),1507,258,320,103,22,CREAM,0,true,true)
-	else:pic(node.art,1512,205,177,173)
+	else:route_portrait(node.art,Vector2(1600,288),168)
 	if boss:button(t("book17")+"  D",1371,255,124,59,"book17",0,TEAL,true,22)
 	var title:=t(node.art) if node.type in ["boss","pack"] or node.art in Run.Combat.Intents.SOLO else (t("treasury") if free else (t("basic8") if node.type=="fight" else t(node.type)))
 	if node.elite:title=(t(node.art) if node.art in Run.E.ELITES else title)+"  ·  "+item("c"+str(node.challenge))
@@ -311,7 +343,7 @@ func guide_page()->void:
 	header(t("book17")+"   /   "+t(guide_id))
 	panel(76,156,614,842,DIM,tone,28,8)
 	panel(106,188,554,412,INK,TEAL,25)
-	pic(guide_id,209,211,348,350)
+	route_portrait(guide_id,Vector2(383,386),332)
 	label(t(guide_id),113,621,540,65,41,tone)
 	label(t(guide_id+"info"),127,701,512,142,28,CREAM,1,true,true)
 	if hidden:label(t("sealhelp17"),127,841,512,127,23,SUN,1,true,true)

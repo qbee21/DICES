@@ -141,34 +141,6 @@ static func score_mask(s:Dictionary,ids:Array,mask:int)->Dictionary:
 	result.mask=mask
 	return result
 
-# Reveal complete groups on the faces the player actually sees. Never reroll a
-# wildcard for a secondary hand or enumerate sub-pairs of a triple or a four.
-static func reveal_hands(s:Dictionary,best:Dictionary)->Array:
-	if best.get("id",-1)<0:return []
-	if best.id==5:return [best]
-	var state:=s.duplicate()
-	state.values=best.resolved
-	var ids:=D.relics(s)
-	var groups:={}
-	for i in state.values.size():
-		var v:int=state.values[i]
-		groups[v]=groups.get(v,0)|(1<<i)
-	var hands:=[]
-	var combined:=0
-	var masks:=groups.values()
-	for mask in masks:
-		if (mask & (mask-1))!=0:combined|=mask
-	# Two pairs and full houses also have a score as a whole. A heavily
-	# upgraded component can beat it, so always use the real winner last.
-	if groups.size()==5:combined=31
-	if combined and combined not in masks:masks.append(combined)
-	for mask in masks:
-		if mask==best.mask:continue
-		var hand:=score_mask(state,ids,mask)
-		if hand:hands.append(hand)
-	hands.append(best)
-	return hands
-
 static func combo(s: Dictionary,id: int, value: int=0) -> Array:
 	var row: Array = D.balance.combos[id]
 	var base: float = D.balance.special.get(str(value),row[0]) if id==8 else row[0]

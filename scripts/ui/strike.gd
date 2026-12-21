@@ -18,7 +18,7 @@ var broken:=false
 var allow_flash:=true
 var hue:=Color("ffe7a7")
 
-func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,shield_broken:bool,flash:bool)->void:
+func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,shield_broken:bool,flash:bool,lead:float=0.)->void:
 	goal=target
 	broken=shield_broken
 	allow_flash=flash
@@ -52,6 +52,7 @@ func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,s
 	hue=Color(PALETTE[kind])
 	z_index=15
 	var anim:=create_tween()
+	if lead>0:anim.tween_interval(lead)
 	anim.tween_method(func(t:float):progress=t;queue_redraw(),0.,1.,seconds)
 	anim.tween_callback(queue_free)
 

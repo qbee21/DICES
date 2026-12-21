@@ -19,7 +19,7 @@ func gilt(kind:String,x:float,y:float,w:float=0,h:float=0,bg:Color=VELVET,edge:C
 
 func moon_hit(x:float,y:float,w:float,h:float,key:String,arg:Variant,enabled:bool=true)->Button:
 	var b:=button("",x,y,w,h,key,arg,TEAL,enabled)
-	for state in ["normal","disabled","pressed","hover"]:b.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	for state in ["normal","disabled","pressed","hover","hover_pressed"]:b.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("hover",skin(Color("ffefb716"),Color("ffe7a4ac"),18))
 	return b
 

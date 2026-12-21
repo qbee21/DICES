@@ -36,7 +36,7 @@ func _initialize()->void:
 	var profile:Dictionary=ui.profile.duplicate(true)
 	var saved:=FileAccess.get_sha256(Save.prefix+"run.dat")
 	await shot("menu")
-	await click(Vector2(1438,883))
+	await click(Vector2(1140,997))
 	verify(ui.page=="drills20","menu click")
 	if ui.page!="drills20":quit(1);return
 	await shot("grid")

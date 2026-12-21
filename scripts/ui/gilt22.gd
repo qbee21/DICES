@@ -37,6 +37,30 @@ func _draw()->void:
 	var ink:=trim.lightened(.42) if hot else trim
 	var bg:=fill.lightened(.13) if hot else fill
 	match kind:
+		"relic":
+			var radius:=extent.y*.46
+			for i in range(10,0,-1):
+				draw_circle(mid,radius*i*.12,Color(ink,.031),true,-1,true)
+			for i in 16:
+				var v:=Vector2.from_angle(PI*i/8.)
+				draw_line(mid+v*radius*.63,mid+v*radius*.98,Color(GOLD,.40),1.5,true)
+			draw_arc(mid,radius*.92,0,TAU,64,Color(ink,.54),2,true)
+			for side in [-1,1]:
+				star(mid+Vector2(side*radius*1.22,-7),9,GOLD)
+				star(mid+Vector2(side*radius*1.05,29),4,ink)
+			oval(mid+Vector2(0,radius*.84),radius*.91,10,Color("090419aa"))
+			oval(mid+Vector2(0,radius*.83),radius*.76,6,Color(ink,.63))
+		"pedestal":
+			oval(mid+Vector2(0,11),mid.x,mid.y,Color("090519ae"))
+			oval(mid+Vector2(0,6),mid.x,mid.y,EDGE)
+			oval(mid+Vector2(0,3),mid.x,mid.y,ink)
+			oval(mid,mid.x,mid.y,ink.lightened(.3))
+			oval(mid,mid.x-4,mid.y-3,fill)
+			if lit:
+				for i in 5:
+					draw_set_transform(mid,0.,Vector2(1.,mid.y/mid.x))
+					draw_arc(Vector2.ZERO,mid.x+i*2,0,TAU,64,Color(ink,.42-i*.08),6,true)
+					draw_set_transform_matrix(Transform2D.IDENTITY)
 		"base":
 			oval(mid+Vector2(0,20),142,28,Color("08041d9c"))
 			for j in 17:

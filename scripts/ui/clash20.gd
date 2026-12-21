@@ -93,13 +93,14 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 	elif hit.effect:text_color=ICE if hit.effect=="ice17" else (VENOM if hit.effect=="poison21" else ROSE)
 	elif hit.tax:text_color=GOLD
 
-func begin(sec:float)->void:
+func begin(sec:float,lead:float=0.)->void:
 	ink=Node2D.new()
 	add_child(ink)
 	ink.z_index=10
 	ink.draw.connect(foreground)
 	sample(0.)
 	var clock:=create_tween()
+	if lead>0:clock.tween_interval(lead)
 	clock.tween_method(sample,0.,1.,sec)
 
 func zoom_for(a:Dictionary)->float:

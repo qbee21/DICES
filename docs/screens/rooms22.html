@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DICES · Комнаты Лунного зала</title>
+<style>
+  body { margin:0; color:#fff5da; background:radial-gradient(ellipse at top,#361c63,#0e071c 75%) fixed; font:16px system-ui,sans-serif }
+  main { width:min(96%,1440px); margin:auto; padding:2vh 0 }
+  header,nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-bottom:14px }
+  header { justify-content:space-between; color:#d5c6e8 }
+  h1 { margin:0; font-size:clamp(17px,2.2vw,26px); color:#ffdf92 }
+  nav a { color:inherit; font-weight:600; text-decoration:none; padding:7px 12px; border:1px solid #816294; border-radius:9px; background:#221638 }
+  nav a:hover,nav a:focus-visible { background:#294ca9; border-color:#ffce6d }
+  nav a[aria-current] { color:#180e26; background:#ffc848 }
+  img { display:block; width:min(100%, max(68vw, (100vh - 156px) * 16 / 9)); max-height:78vh; object-fit:contain; margin:auto }
+</style>
+<main>
+  <header><h1>DICES · Комнаты Лунного зала</h1><span>0.22.2-dev · Снимки из игры · Листайте клавишами ← →</span></header>
+  <nav aria-label="Экраны игры">
+    <a href="#shop">Магазин</a>
+    <a href="#chest">Сокровищница</a>
+    <a href="#forge">Кузница</a>
+    <a href="#map">Карта</a>
+    <a href="#reward">Награда</a>
+    <a href="#new">Новая игра</a>
+    <a href="#journal">Журнал</a>
+    <a href="#options">Настройки</a>
+  </nav>
+  <a id="original" href="v22_shop.png"><img alt="Магазин" src="v22_shop.png"></a>
+</main>
+<script>
+  const links = Array.from(document.querySelectorAll('nav a'))
+  const image = document.querySelector('img')
+  let current = 0
+  function show() {
+    links[current].removeAttribute('aria-current')
+    current = Math.max(0, links.findIndex(a => a.hash === location.hash))
+    const active = links[current]
+    active.setAttribute('aria-current', 'page')
+    image.alt = active.textContent
+    image.closest('a').href = image.src = 'v22_' + active.hash.slice(1) + '.png'
+  }
+  window.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return
+    const step = {ArrowLeft:-1, ArrowRight:1}[event.key]
+    if (!step) return
+    event.preventDefault()
+    location.hash = links[(current + step + links.length) % links.length].hash
+  })
+  window.addEventListener('hashchange', show)
+  show()
+</script>
+</html>

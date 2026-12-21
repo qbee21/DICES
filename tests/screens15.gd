@@ -70,7 +70,7 @@ func _initialize()->void:
 	ui.prefs.tray3d=true
 	ui.render()
 	await snap("menu")
-	await click(Vector2(1430,979))
+	await click(Vector2(865,997))
 	await create_timer(.54).timeout
 	verify(ui.page=="hall" and ui.hall.eyes_on=="hall","room tour")
 	await snap("hall")

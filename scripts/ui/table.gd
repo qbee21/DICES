@@ -11,20 +11,16 @@ var tray_view:SubViewport
 var tray_image:TextureRect
 var ornaments:Array=[]
 
-func furniture(shelf:bool)->void:
-	if hall_image:
-		panel(51,849,1818,18,Color("723c29"),Color("e1a151"),6,6)
-		return
+func furniture()->void:
 	var art:=Furniture.new()
 	art.set_meta("scenery",true)
-	art.shelf=shelf
 	layer.add_child(art)
 
 func table_surface()->void:
 	if hall_image:
-		panel(481,344,1368,47,Color("072622d4"),Color("448575"),14)
-	elif prefs.tray3d:furniture(false)
-	else:panel(484,346,1360,445,Color("123631",0.85),TEAL,29)
+		panel(481,344,1368,47,DIM,RIM,14)
+	elif prefs.tray3d:furniture()
+	else:panel(484,346,1360,445,Color("351348",.78),RIM,29)
 
 func display_dice(values:Array,choosing:bool)->void:
 	if not tray:

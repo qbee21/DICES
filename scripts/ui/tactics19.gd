@@ -21,7 +21,8 @@ func default_forge19()->void:
 
 func forge_page19()->void:
 	header(t(s.free),false,true,825)
-	tip(label(t("one19"),1134,44,380,62,25,SUN,2),t("smithhelp19"))
+	panel(1194,41,344,66,DIM,RIM)
+	tip(label(t("one19"),1206,44,320,60,24,SUN),t("smithhelp19"))
 	for op in 4:
 		button(t("forgeOp"+str(op)),72+449*op,156,429,77,"smith19",op,SUN if op19==op else TEAL,true,32)
 	var options:=Forge.options(s,op19)
@@ -30,22 +31,18 @@ func forge_page19()->void:
 	var state:Dictionary=after if after else s
 	var die:Dictionary=state.dice[di]
 	var accent:Color=PAPER[S.family(die.trait_id)]
-	panel(72,260,512,588,INK,accent,24,5)
-	label((t("result19") if after else t("die"))+"   /   %02d"%(di+1),103,282,449,54,30,accent)
+	panel(210,265,388,58,DIM,RIM,17,5)
+	label((t("result19") if after else t("die"))+"   /   %02d"%(di+1),222,266,364,54,27,accent)
 	var side:int=fi if op19 in [2,3] else 0
 	if prefs.tray3d:
 		var model:=Lens.new()
-		put(model,95,334,466,401)
+		put(model,178,315,454,416)
 		model.setup(die,Preview.sides(state,di),prefs.materials,not prefs.reduced and prefs.speed!=2,prefs.reflections,side,accent,1.,true)
 	else:
-		pic("d"+str(die.faces[side]),194,391,268,268)
-	label(display_name18(die),99,733,456,55,33,CREAM)
-	if die.fused:label("+  "+item("m"+str(die.fused)),99,784,456,42,24,SUN)
-	elif die.etch[side]:label(item("f"+str(die.etch[side])),99,784,456,42,24,SUN)
-	else:label(t("fam18"+str(S.family(die.trait_id))),99,784,456,42,24,accent)
-	panel(610,260,1238,588,DIM,TEAL,24)
-	label(t("forgeHelp"+str(op19)),645,269,1167,75,27,CREAM,0,true,true)
-	row_dice(648,361,97)
+		pic("d"+str(die.faces[side]),270,391,268,268)
+	panel(714,259,1134,602,DIM,TEAL,24,7)
+	label(t("forgeHelp"+str(op19)),747,273,1064,75,27,CREAM,0,true,true)
+	row_dice(749,361,83)
 	if op19 in [2,3]:
 		for i in 6:
 			var x:=1267+i*91
@@ -55,17 +52,17 @@ func forge_page19()->void:
 			if mark:pic("f"+str(mark),x+54,363,33,33)
 	else:
 		label(t("detail18")+"   /   "+str(s.dice[di].faces),1260,375,535,64,30,LOW)
-	var width:=1175./options.size()
+	var width:=1079./options.size()
 	for i in options.size():
-		var x:=647+i*width
+		var x:=747+i*width
 		var id:int=options[i]
 		var key:=("f" if op19==2 else "m")+str(id)
 		var active:=offer19==i
-		var b:=button("",x,487,width-13,192,"option19",i,TEAL)
-		b.add_theme_stylebox_override("normal",skin(Color("32483a") if active else INK,SUN if active else TEAL,17,3))
-		pic(["m"+str(maxi(1,s.dice[di].fused)),"etch","body"][i] if op19==3 else key,x+width*.5-61,500,108,108)
+		var b:=button("",x,474,width-13,185,"option19",i,TEAL)
+		b.add_theme_stylebox_override("normal",skin(Color("43305d") if active else INK,SUN if active else TEAL,17,3))
+		pic(["m"+str(maxi(1,s.dice[di].fused)),"etch","body"][i] if op19==3 else key,x+width*.5-61,484,108,108)
 		var title:=t("clean19"+str(i)) if op19==3 else item(key)
-		label(title,x+6,609,width-24,59,25,SUN if active else CREAM)
+		label(title,x+6,592,width-24,59,25,SUN if active else CREAM)
 	var help:=t("forgeBlock19")
 	if after:
 		if op19==3:
@@ -74,7 +71,12 @@ func forge_page19()->void:
 			help=t("remove19")+"   /   "+item(prop[offer19])
 		else:help=item(("f" if op19==2 else "m")+str(options[offer19]),"desc")
 	elif op19==0 and (not s.dice[di].trait_id or s.dice[di].fused):help=t("fusehint19")
-	label(help,653,698,1148,119,29,LOW if after else RED,0,true,true)
+	var trait_name:=t("fam18"+str(S.family(die.trait_id)))
+	if die.fused:trait_name="+  "+item("m"+str(die.fused))
+	elif die.etch[side]:trait_name=item("f"+str(die.etch[side]))
+	label(display_name18(die),749,675,582,57,38,accent,0)
+	label(trait_name,1342,679,469,50,25,SUN,2)
+	label(help,749,733,1054,110,29,CREAM if after else RED,0,true,true)
 	button(t("pause"),72,893,242,92,"pause")
 	button(t("dice"),335,893,318,92,"dice")
 	button(t("compare18"),708,893,384,92,"preview18",0,TEAL,not after.is_empty())

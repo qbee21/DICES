@@ -40,9 +40,9 @@ var particles_allowed:=true
 const WINDOW=preload("res://assets/shaders/window20.gdshader")
 # Horizon, upper glass, enamel, key light, rim, lantern, felt, ambient.
 const HOURS=[
-	["24c3bb","113353","ffda84","ffe7c0","73ddff","ffac51","176455","c8d9ef"],
-	["fe9655","521c56","ffe488","ffce9d","9ecfff","ff8338","315573","ffcab4"],
-	["abda51","063339","fff59e","ffe59f","52f5bf","f6c443","1c5e40","bfedd6"],
+	["4777fa","2d165b","ffda84","ffe7c0","73ddff","ffac51","53235e","c8d9ef"],
+	["fe9655","521c56","ffe488","ffce9d","9ecfff","ff8338","612448","ffcab4"],
+	["42c1b6","291152","fff59e","ffe59f","52f5bf","f6c443","482157","bfedd6"],
 	["9458dc","161948","84efff","f6ceff","7decff","b678ff","48396e","c0b9f4"]
 ]
 var chapter20:=-1

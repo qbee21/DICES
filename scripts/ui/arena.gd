@@ -251,7 +251,7 @@ func response20(fx:Clash)->String:
 	if parts.is_empty() and hit.bounty:return "+"+str(hit.bounty)+" "+t("chips")
 	return "   ·   ".join(parts)
 
-func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->void:
+func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool,tally=null)->void:
 	if portraits.is_empty() or old.hp.size()!=portraits.size():return
 	var hit:Dictionary=r.last.attack
 	var fx:=Clash.new()
@@ -289,13 +289,15 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 		put(front,Stage20.CORNER.x,Stage20.CORNER.y,Stage20.AREA.x,Stage20.AREA.y)
 		front.z_index=18
 	var focus:Vector2=fx.actors[old.pick].dest
+	var lead:float=tally.lead if tally else 0.
 	if fx.retaliate_only:
 		fx.begin(seconds)
 		return
+	if tally:tally.launch_number(self,focus,seconds)
 	if prefs.particles:
 		var strike:=Strike.new()
 		layer.add_child(strike)
-		strike.start(s.dice,die_nodes,p,focus,seconds,fx.shielded and not hit.pierce and hit.damage>0,prefs.flash)
+		strike.start(s.dice,die_nodes,p,focus,seconds,fx.shielded and not hit.pierce and hit.damage>0,prefs.flash,lead)
 		strike.attune22(s.get("elements22",[]),hit.get("elements22",{}))
 		fx.tint=Color("87eaff") if fx.actors[old.pick].blocked else strike.hue
 		for a in fx.actors:
@@ -308,17 +310,17 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 			var source:Vector2=a.dest
 			if not a.dead and fx.full:
 				source+=Vector2(70,-68)
-				if Rect2(1096,404,786,355).has_point(end):
+				if not moon_table() and Rect2(1096,404,786,355).has_point(end):
 					var ribbon:=layer.get_node("Tally") as Panel
 					var fade:=ribbon.create_tween()
-					fade.tween_interval(seconds*.64)
+					fade.tween_interval(lead+seconds*.64)
 					fade.tween_property(ribbon,"modulate:a",.09,seconds*.16)
-			counter.start(source,end,ice,a.dead,seconds,a.time,hit.effect=="poison21")
+			counter.start(source,end,ice,a.dead,seconds,a.time,hit.effect=="poison21",lead)
 			if not a.dead and hit.has("extra21"):
 				var snow:=Reply.new()
 				layer.add_child(snow)
 				var target:TextureRect=die_nodes[hit.extra21]
-				snow.start(source,target.position+target.size*.5,true,false,seconds,a.time)
+				snow.start(source,target.position+target.size*.5,true,false,seconds,a.time,false,lead)
 	if fx.full:
 		var message:=response20(fx)
 		if message:
@@ -329,10 +331,11 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool)->v
 	var style:=2 if fx.shielded else (1 if heavy else 0)
 	var break_kind:int=fx.break_kind
 	fx.on_contact=func():
+		if tally and hit.damage>0:sounds.cue24("slam",0,tally.strength)
 		sounds.impact(heavy,old.block>0. and not hit.pierce,break_kind)
 		if hall_image and prefs.shake and heavy and hit.damage>0:hall.kick_camera()
 		if prefs.flash and prefs.particles and hit.damage>0:contact20(style,focus,seconds)
-	fx.begin(seconds)
+	fx.begin(seconds,lead)
 
 func contact20(style:int,point:Vector2,seconds:float)->void:
 	var data:Array=SHEETS[style]

@@ -1,6 +1,9 @@
 extends "res://scripts/ui/practice20.gd"
 
 const ComboFX=preload("res://scripts/ui/combo_fx.gd")
+const Ambience23=preload("res://scripts/ui/ambience23.gd")
+const Passage23=preload("res://scripts/ui/passage23.gd")
+var plate23:TextureRect
 const Mixer=preload("res://scripts/audio/mixer.gd")
 const Post=preload("res://assets/shaders/print.gdshader")
 var post:ColorRect
@@ -59,21 +62,49 @@ var inspect_index:=0
 var preview_chapter:=-1
 var travel:=0.
 
+func room_plate(texture:Texture2D,shade:float=0.)->void:
+	var plate:=TextureRect.new()
+	plate.texture=texture
+	plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	put(plate,0,0,1920,1080)
+	plate23=plate
+	Ambience23.attach(plate,prefs)
+	if shade>0:panel(0,0,1920,1080,Color("100824",shade),Color.TRANSPARENT,0)
+
 func backdrop()->void:
+	plate23=null
 	hall_image=null
 	travel=0.
 	moon_active=page=="round" and tutorial<0 and not s.get("fight",{}).is_empty() and s.bank<s.target
 	var moon:=moon_table()
 	toss.playfield=Toss.MOON if moon else Toss.AREA
+	if page=="menu":
+		if hall:
+			hall.chapter(0)
+			hall.pause_render()
+		room_plate(preload("res://assets/textures/menu22.png"))
+		return
 	if moon:
-		var plate:=TextureRect.new()
-		plate.texture=preload("res://assets/textures/moon22.png")
-		plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		put(plate,0,0,1920,1080)
+		room_plate(preload("res://assets/textures/moon22.png"))
 	var place:="round" if page=="practice20" else page
-	if not prefs.tray3d or tutorial>=0 or (place not in Hall.STATIONS and page not in ["shop","styles","orders"]):
+	if not prefs.tray3d or tutorial>=0 or place not in ["round","hall"]:
 		if hall:hall.pause_render()
-		if not moon:pic("textures/cover" if page=="menu" else "textures/felt",0,0,1920,1080)
+		if moon:return
+		if page=="room" and s.free in ["forge","grandforge"]:
+			room_plate(preload("res://assets/textures/forge22.png"))
+		elif page=="shop":
+			if s.free in ["rare","treasury","vault"]:room_plate(preload("res://assets/textures/treasury22.png"))
+			else:room_plate(preload("res://assets/textures/shop22.png"))
+		elif page=="reward":
+			room_plate(preload("res://assets/textures/treasury22.png"))
+		elif page in ["victory","trophies"]:
+			room_plate(preload("res://assets/textures/treasury22.png"),.30)
+		elif page=="pause":
+			room_plate(preload("res://assets/textures/moon22.png"),.25)
+		elif page in ["orders","styles","shelf10","exchange9","offer"]:
+			room_plate(preload("res://assets/textures/shop22.png"),.38)
+		else:
+			room_plate(preload("res://assets/textures/felt22.png"),.10 if page=="map" else .28)
 		return
 	if not hall:
 		hall_view=SubViewport.new()
@@ -89,7 +120,7 @@ func backdrop()->void:
 		for i in s.fight.hp.size():
 			var spot:=Hall.spot22(i,team,s.route.type=="boss")
 			gilt("base",spot.x-130,307,260,55)
-	var shot:String=VIEWS[inspect_index] if page=="hall" else ("shelf10" if page in ["shop","styles","orders"] else place)
+	var shot:String=VIEWS[inspect_index] if page=="hall" else place
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
 		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight"),"guard"]
@@ -123,14 +154,9 @@ func backdrop()->void:
 	hall_image.texture=hall_view.get_texture()
 	put(hall_image,0,0,1920,1080)
 	if moon:return
-	if page=="menu":
-		panel(65,49,759,981,Color("071f20f4"),Color("c89846"),32,13)
-		panel(76,60,737,959,Color.TRANSPARENT,TEAL,25)
-	elif place=="round":
-		panel(461,15,1411,146,Color("061a1bef"),TEAL,24)
-		panel(462,793,1411,250,Color("071e20df"),TEAL,24)
-	elif page!="hall":
-		panel(0,0,1920,1080,Color("031616a9"),Color.TRANSPARENT,0)
+	if place=="round":
+		panel(461,15,1411,146,DIM,TEAL,24)
+		panel(462,793,1411,250,DIM,TEAL,24)
 
 func hall_tour()->void:
 	if not s:button("P   ·   "+t("drills20"),1370,57,478,76,"drills20",0,MINT)
@@ -168,7 +194,7 @@ func pan_to_page()->void:
 	elif page=="round" and previous_page in ["dice","combos"]:delta.x=-64 if previous_page=="dice" else 64
 	elif previous_page=="round" and page in ["dice","combos"]:delta.x=64 if page=="dice" else -64
 	if not delta:return
-	var seconds:=.16 if prefs.speed==0 else .09
+	var seconds:float=[.22,.10,0.,.31][prefs.speed]
 	pan=layer.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# Keep the felt backdrop fixed while the wood and controls move at distinct speeds.
 	for child in layer.get_children().slice(1):
@@ -253,6 +279,8 @@ func render() -> void:
 			buttons[i].focus_next=buttons[i].get_path_to(buttons[(i+1)%buttons.size()])
 			buttons[i].focus_previous=buttons[i].get_path_to(buttons[i-1])
 	pan_to_page()
+	if previous_page!=page and duration()>0:
+		entry23()
 	previous_page=page
 	if celebration and not busy:
 		toast("    •    ".join(celebration))
@@ -385,6 +413,29 @@ func launch(game:Run) -> void:
 	offset=0
 	persist()
 	render()
+
+func entry23()->void:
+	if previous_page=="map" and page=="round" and s.route.type=="boss":
+		Passage23.play(self,"boss")
+		sounds.cue24("boss")
+	elif previous_page=="round" and page in ["reward","victory","lost"] and not skip_animation:
+		if page=="lost":
+			Passage23.play(self,"defeat")
+			sounds.cue24("break")
+		else:
+			Ambience23.react(plate23,"open")
+			Passage23.play(self,"reward")
+			sounds.cue24("reward")
+	elif page=="shop" and previous_page in ["reward","map","room","bet14"] and s.free in ["rare","treasury","vault"]:
+		Ambience23.react(plate23,"open")
+		sounds.cue24("chest")
+
+func purchased23(icon:String="",origin:=Vector2(396,317))->void:
+	sounds.play("buy")
+	changed()
+	if page!="shop" or duration()<=0:return
+	Ambience23.react(plate23,"buy")
+	if icon:Passage23.play(self,"buy",{"icon":icon,"start":origin})
 
 func changed() -> void:
 	view_stage=0
@@ -596,10 +647,15 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"action":
 			if page!="room":return
-			var acted:=Forge.apply(s,op19,di,fi,offer19) if smith19() else Run.Rooms.act(s,sacrifice,second,di,arg)
+			var forging:=smith19()
+			var acted:=Forge.apply(s,op19,di,fi,offer19) if forging else Run.Rooms.act(s,sacrifice,second,di,arg)
 			if acted:
-				sounds.play("buy")
 				changed()
+				if forging:
+					Ambience23.react(plate23,"smith")
+					Passage23.play(self,"smith")
+					sounds.cue24("hammer")
+				else:sounds.play("buy")
 			else:toast(t("failed"))
 		"random":
 			seed_text=Crypto.new().generate_random_bytes(5).hex_encode().to_upper()
@@ -764,8 +820,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"order_buy":
 			if page=="orders" and M.order(s,order_pick,arg):
-				sounds.play("buy")
-				changed()
+				purchased23("r"+str(arg),Vector2(960,510))
 		"style_open":
 			if page=="shop" and M.paths_open(s):
 				path_pick=-1
@@ -779,8 +834,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			var rid:int=M.START_PATHS[path_pick]
 			if M.path_price(s,rid)>s.chips:toast(t("priceShort10"))
 			elif M.buy_path(s,rid):
-				sounds.play("buy")
-				changed()
+				purchased23("r"+str(rid),Vector2(960,510))
 			else:toast(t("inventoryFull"))
 		"claim":
 			if page!="shop" or arg<0 or arg>=s.goods.size():return
@@ -792,8 +846,12 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if not M.buy(s,arg):
 				toast(t("inventoryFull"))
 				return
-			sounds.play("buy")
-			changed()
+			var origin:=Vector2(960,470)
+			for child in layer.get_children():
+				if child.get_meta("slot",-1)==arg:
+					origin.x=child.get_rect().get_center().x
+					break
+			purchased23("r"+str(offer.id),origin)
 		"offer","use":
 			index=arg
 			di=0
@@ -812,8 +870,16 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"confirm","sell","credit":
 			var ok:=M.buy(s,index,di,fi,value,hand,choice,key=="credit") if page=="offer" else r.use_item(index,di,fi,value,hand,key=="sell")
 			if ok:
-				sounds.play("buy")
-				changed()
+				if page=="offer":
+					var g:Dictionary=s.goods[index]
+					match g.kind:
+						"r":purchased23("r"+str(g.id))
+						"bag":purchased23("r"+str(g.choices[choice]),Vector2(407+555*choice,253))
+						"use":purchased23("u"+str(g.id))
+						_:purchased23()
+				else:
+					sounds.play("buy")
+					changed()
 				if Run.G.evo(s,hand)>0 and key!="sell":dispatch("evolve",hand)
 			else:toast(t("failed"))
 		"learn":
@@ -930,8 +996,6 @@ func resolve(action:String) -> void:
 			tray.play(vals,held,speed)
 	else:
 		var amount:float=r.last.score
-		var trace:Array=r.last.preview.log
-		if not was_duel and trace:sounds.play("relic")
 		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
@@ -941,13 +1005,15 @@ func resolve(action:String) -> void:
 				if prefs.speed==3:speed=1.30 if heavy else 1.06
 				elif prefs.speed==0 and (r.last.attack.effect or foe_before.hp.size()==2):speed=maxf(speed,.54)
 				speed=Clash.Finish.duration(speed,prefs.speed,foe_art,foe_before,r.last.attack,prefs.particles)
+			var tally:=Tally24.new()
+			tally.start(self,power,was_duel,heavy,speed)
 			if prefs.particles:
 				var links:=ComboFX.new()
 				layer.add_child(links)
-				links.start(r.last.preview,toss.centers,s.dice,false,speed*.85)
-			tally15(old_bank,power,was_duel,heavy,speed)
-			bank_fx(r.last.preview,speed)
-			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy)
+				links.start(r.last.preview,toss.centers,s.dice,false,tally.lead+speed*.85)
+			bank_fx(r.last.preview,speed,tally,old_bank)
+			if was_duel:impact8(foe_before,foe_art,r.last.preview,speed,heavy,tally)
+			speed+=tally.lead
 	if speed>0:
 		animation_timer=get_tree().create_timer(speed+0.02)
 		await animation_timer.timeout
@@ -990,6 +1056,7 @@ func _input(event:InputEvent) -> void:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode==KEY_TAB and animation_timer:
 				if r.last.get("event","")!="bank":sounds.skip_throw()
+				else:sounds.skip_score24()
 				skip_animation=true
 				animation_timer.time_left=0.
 			elif event.keycode==KEY_UP and KEY_UP not in prefs.keys.values() and tutorial<0:
@@ -1053,7 +1120,7 @@ func _input(event:InputEvent) -> void:
 			if event.keycode==KEY_L:back()
 			else:dispatch("view15",posmod(inspect_index+(1 if event.keycode in [KEY_RIGHT,KEY_UP] else -1),VIEWS.size()))
 			return
-		if event.keycode==KEY_L and hall_image and (page=="menu" or (page=="round" and KEY_L not in prefs.keys.values())):
+		if event.keycode==KEY_L and ((page=="menu" and prefs.tray3d) or (page=="round" and hall_image and KEY_L not in prefs.keys.values())):
 			get_viewport().set_input_as_handled()
 			dispatch("hall")
 			return
