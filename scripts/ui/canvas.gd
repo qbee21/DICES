@@ -8,25 +8,25 @@ const P=preload("res://scripts/core/numbers.gd")
 const Save=preload("res://scripts/core/storage.gd")
 const HEAD=preload("res://assets/fonts/russoone.ttf")
 const TEXT=preload("res://assets/fonts/rubik.ttf")
-const INK=Color("120d26")
-const SUN=Color("ffc13d")
-const CREAM=Color("fff2d6")
-const MINT=Color("80e4b7")
-const LOW=Color("d4c8eb")
+const Block=preload("res://scripts/ui/block.gd")
+var talk=preload("res://scripts/ui/reactions_block.gd").new()
+const INK=Color("19191d")
+const SUN=Color("f8b62d")
+const CREAM=Color("f5e9ce")
+const MINT=Color("77dba9")
+const LOW=Color("d0ceca")
 const RED=Color("ff856b")
-const BLUE=Color("7fc7ff")
-const PANEL=Color("25183f")
-const TEAL=Color("574376")
-const RIM=Color("d39b56")
-const SAPPHIRE=Color("204bb9")
+const BLUE=Color("79c7ff")
+const PANEL=Color("303137")
+const TEAL=Color("605f60")
+const RIM=Color("a39a89")
+const SAPPHIRE=Color("245d87")
 const TIER=[LOW,MINT,BLUE,Color("d3a6ff"),SUN]
-const DIM=Color("18122df7")
-const KIT_ART=["set0","set1","set2","set3","set4","set5","set6","set7","set8","set9","chip","level"]
-const PLACE_ART=["shop","workshop","training","cache","altar","casino","vault","treasury","pawn","scrap","arcade","rare"]
+const DIM=Color("19191df7")
 const HANDS=[[1],[5],[2,2],[2,2,4,4],[3,3,3],[1,2,3,4,5],[2,2,3,3,3],[4,4,4,4],[6,6,6,6,6]]
 var words: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://localization/text.json"))
 var profile: Dictionary={"version":int(D.balance.version),"unlocked":0,"history":[],"found":[],"wins":0,"runs":0,"best":0.0}
-var prefs: Dictionary={"materials":2,"reflections":true,"tray3d":true,"lang":0,"look":0,"master":80,"sound":85,"music":25,"speed":0,"reduced":false,"grain":true,"crt":true,"chroma":false,"shake":true,"particles":true,"flash":true,"mode":0,"size":0,"vsync":true,"fps":120,"scale":1.0,"keys":{"roll":KEY_SPACE,"bank":KEY_ENTER,"hot":KEY_H,"combos":KEY_C,"dice":KEY_I,"map":KEY_M}}
+var prefs: Dictionary={"reactions":true,"materials":2,"reflections":true,"tray3d":true,"lang":0,"look":0,"master":80,"sound":85,"music":25,"speed":0,"reduced":false,"grain":true,"crt":true,"chroma":false,"shake":true,"particles":true,"flash":true,"mode":0,"size":0,"vsync":true,"fps":120,"scale":1.0,"keys":{"roll":KEY_SPACE,"bank":KEY_ENTER,"hot":KEY_H,"combos":KEY_C,"dice":KEY_I,"map":KEY_M}}
 var page:="menu"
 var stack: Array=[]
 var r: Run
@@ -83,7 +83,7 @@ func info(key: String) -> String:
 	var rank:=""
 	if key.begins_with("r") and s and s.ranks.has(int(key.substr(1))):
 		rank="  +%d%%"%Run.Builds.bonus(s,int(key.substr(1)))
-	return item(key)+rank+"   /   "+rarity(key)+"\n"+item(key,"desc")
+	return item(key)+rank+"   /   "+rarity(key)+"\n"+item(key,"desc")+("\n"+item(key,"flavor") if D.items[key].has("flavor") else "")
 
 func form(v: float) -> String: return P.fmt(v)
 
@@ -102,14 +102,14 @@ func put(node: Control,x: float,y: float,w: float,h: float) -> void:
 func skin(bg: Color,border: Color=Color.TRANSPARENT,rad: int=16,shadow: int=0) -> StyleBoxFlat:
 	var st:=StyleBoxFlat.new()
 	st.bg_color=bg
-	st.set_corner_radius_all(rad)
+	st.set_corner_radius_all(mini(rad,7) if rad<32 else rad)
 	if border.a>0:
 		st.border_color=border
 		st.set_border_width_all(3)
 	if shadow>0:
-		st.shadow_color=Color("08041dba")
-		st.shadow_size=3
-		st.shadow_offset=Vector2(0,shadow)
+		st.shadow_color=Color("0a0909fc")
+		st.shadow_size=1
+		st.shadow_offset=Vector2(3,shadow)
 	return st
 
 func panel(x:float,y:float,w:float,h:float,bg:Color=PANEL,border:Color=Color.TRANSPARENT,rad:int=16,shadow:int=0) -> Panel:
@@ -145,29 +145,14 @@ func label(txt:String,x:float,y:float,w:float,h:float,sz:int=32,col:Color=CREAM,
 	put(n,x,y,w,h)
 	return n
 
-func sheet_icon(sheet:Texture2D,cell:Vector2i,side:int)->AtlasTexture:
-	var region:=AtlasTexture.new()
-	region.atlas=sheet
-	region.region=Rect2(cell*side,Vector2i.ONE*side)
-	region.filter_clip=true
-	return region
-
 func icon_texture(asset:String)->Texture2D:
-	if asset in KIT_ART:
-		var kit:=KIT_ART.find(asset)
-		return sheet_icon(preload("res://assets/textures/kits22.png"),Vector2i(kit%4,floori(kit/4.)),362)
-	if asset in PLACE_ART or asset in ["forge","grandforge"]:
-		var place:=1 if asset in ["forge","grandforge"] else PLACE_ART.find(asset)
-		return sheet_icon(preload("res://assets/textures/places22.png"),Vector2i(place%4,floori(place/4.)),362)
-	if asset.begins_with("r") and asset.substr(1).is_valid_int():
-		var relic:=int(asset.substr(1))-63
-		if relic in range(6):
-			return sheet_icon(preload("res://assets/textures/relics22.png"),Vector2i(relic%3,floori(relic/3.)),512)
-	if asset.begins_with("m") and asset.substr(1).is_valid_int():
-		var material_id:=int(asset.substr(1))-1
-		if material_id in range(25):
-			return sheet_icon(preload("res://assets/textures/materials22.png"),Vector2i(material_id%5,floori(material_id/5.)),176)
-	return load("res://assets/"+(asset if "/" in asset else "icons/"+asset)+".svg")
+	if asset=="textures/logo":return load("res://assets/block/logo.png")
+	if asset.begins_with("player"):return Block.person(Block.PEOPLE[int(asset.substr(6))])
+	if asset in ["pack","medics","sappers"]:return Block.person({"pack":"guard","medics":"medic","sappers":"fuse"}[asset])
+	if asset in Block.PEOPLE:return Block.person(asset)
+	if D.items.has(asset):return load("res://assets/block/items/"+asset+".svg")
+	if asset in ["d1","d2","d3","d4","d5","d6"]:return load("res://assets/icons/"+asset+".svg")
+	return load("res://assets/block/icons/"+asset+".svg")
 
 func pic(asset:String,x:float,y:float,w:float,h:float) -> TextureRect:
 	var n:=TextureRect.new()
@@ -193,8 +178,10 @@ func show_tip(n:Control,txt:String) -> void:
 	while font_size>16 and tiptext.get_visible_line_count()<tiptext.get_line_count():
 		font_size-=1
 		tiptext.add_theme_font_size_override("font_size",font_size)
-	tooltip.position=Vector2(clampf(n.position.x+n.size.x*0.5-240,30,1400),n.position.y+n.size.y+14 if n.position.y<790 else n.position.y-186)
-	if n.has_meta("relic_help") and n.position.y>210:tooltip.position.y=n.position.y-186
+	var above:=n.position.y-tooltip.size.y-14
+	var below:=n.position.y+n.size.y+14
+	var top:=above if (n.has_meta("relic_help") and above>=12) or below+tooltip.size.y>1068 else below
+	tooltip.position=Vector2(clampf(n.get_rect().get_center().x-tooltip.size.x*.5,20,1900-tooltip.size.x),clampf(top,12,1068-tooltip.size.y))
 	tooltip.show()
 
 func hide_tip() -> void:
@@ -208,9 +195,9 @@ func button(txt:String,x:float,y:float,w:float,h:float,key:String,arg:Variant=0,
 	var fill:=PANEL if color==TEAL else color
 	if color==MINT and txt:fill=SAPPHIRE
 	if key in ["start","node","bank","confirm"] and txt:fill=SUN
-	var rim:=Color("ffe189") if fill==SUN else RIM
+	var rim:=INK if fill==SUN else RIM
 	if fill.a==0:rim=Color.TRANSPARENT
-	elif not txt and color==TEAL:rim=Color("77629e")
+	elif not txt and color==TEAL:rim=Color("948e85")
 	for state in ["normal","hover","pressed","disabled","focus","hover_pressed"]:
 		var bg:=fill
 		var edge:=rim
@@ -220,8 +207,8 @@ func button(txt:String,x:float,y:float,w:float,h:float,key:String,arg:Variant=0,
 				edge=CREAM
 			"pressed","hover_pressed":bg=fill.darkened(.16)
 			"disabled":
-				bg=Color("241d39")
-				edge=Color("58496d")
+				bg=Color("303137")
+				edge=Color("636369")
 			"focus":
 				bg=Color.TRANSPARENT
 				edge=Color("fff4bf")
@@ -229,9 +216,9 @@ func button(txt:String,x:float,y:float,w:float,h:float,key:String,arg:Variant=0,
 		if state=="focus":style.set_expand_margin_all(4)
 		elif edge.a>0:style.set_border_width_all(3 if h>=72 else 2)
 		n.add_theme_stylebox_override(state,style)
-	var fg:=INK if fill.get_luminance()>0.32 else CREAM
+	var fg:=INK if fill.srgb_to_linear().get_luminance()>.28 else CREAM
 	for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]: n.add_theme_color_override(state,fg)
-	n.add_theme_color_override("font_disabled_color",Color("a79bbf"))
+	n.add_theme_color_override("font_disabled_color",Color("aaa9a4"))
 	n.disabled=not enabled
 	put(n,x,y,w,h)
 	n.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -263,7 +250,7 @@ func header(title:String,back:bool=true,money:bool=false,title_width:int=1110) -
 	panel(x,29,span,89,DIM,RIM,20,5)
 	var pad:=16 if span<390 else 47
 	if pad>16:
-		for side in [x+7,x+span-49]:label("✦",side,31,42,83,27,SUN)
+		for side in [x+7,x+span-49]:label("//",side,31,42,83,27,SUN)
 	label(title.to_upper(),x+pad,30,span-2*pad,84,48)
 	if back: button("‹   "+t("back"),1610,41,240,64,"back")
 	if money: chips(1575 if not back else 1340,43)
@@ -283,28 +270,34 @@ func relic_help(key:String,x:float,y:float)->void:
 	info_icon.add_theme_stylebox_override("normal",skin(INK,TIER[int(D.items[key].tier)],24))
 	info_icon.set_meta("relic_help",key)
 	info_icon.mouse_default_cursor_shape=Control.CURSOR_HELP
-	tip(info_icon,item(key)+"\n"+item(key,"example"))
+	tip(info_icon,card_help(key))
+
+func card_help(key:String)->String:
+	var details:="example" if D.items[key].has("example") else "desc"
+	return item(key)+"\n"+item(key,details)+"\n"+item(key,"flavor")
 
 func item_card(key:String,x:float,y:float,w:float,h:float,training:int=-1,banner:String="") -> void:
 	var special:bool=key in D.items
 	var tier:=int(D.items[key].tier) if special else 0
 	var col:Color=SUN
 	if special:col=RED if D.items[key].get("cursed",false) else (MINT if banner else TIER[tier])
-	panel(x,y,w,h,Color("1c1134f6"),RIM,21,6)
-	panel(x+6,y+6,w-12,h-12,Color.TRANSPARENT,Color(col,.48),16)
+	panel(x,y,w,h,Color("19191dfa"),RIM,21,6)
+	panel(x+6,y+6,w-12,h-12,Color.TRANSPARENT,Color(col,.65),6)
+	var tape:=panel(x+w*.33,y-6,w*.34,17,Color("eac78aed"),Color.TRANSPARENT,0)
+	tape.rotation=-.034
 	var art:=preload("res://scripts/ui/gilt22.gd").new()
 	art.kind="relic"
 	art.extent=Vector2(w,158)
 	art.position=Vector2(x,y+12)
 	art.trim=col
 	layer.add_child(art)
-	var side:=158 if key in ["r63","r64","r65","r66","r67","r68"] else 136
+	var side:=142
 	pic(key,x+(w-side)*.5,y+90-side*.5,side,side)
-	if special and D.items[key].has("example"):relic_help(key,x+w-64,y+15)
+	if special:relic_help(key,x+w-64,y+15)
 	if special:label((banner if banner else rarity(key)).to_upper(),x+14,y+163,w-28,32,21,col)
 	var title:=item(key) if special else t(key)
 	var desc:=item(key,"desc") if special else t(key+"info")
-	panel(x+13,y+199,w-26,53,Color("302047"),Color(col,.6),13)
+	panel(x+13,y+199,w-26,53,Color("353638"),Color(col,.6),13)
 	label(title,x+26,y+199,w-52,53,31)
 	var extra:=48 if training>=0 else 0
 	label(desc,x+23,y+256,w-46,h-272-extra,25,CREAM,1,true,true)
@@ -328,7 +321,7 @@ func inventory(y:float,x:float=470) -> void:
 			var px:float=left+j*(side+(8 if store else 12))
 			panel(px,y+42,side,side,INK,TEAL,13)
 			if j>=list.size():
-				label("+",px,y+42,side,side,30,Color("947bab"))
+				label("+",px,y+42,side,side,30,Color("928b7f"))
 				continue
 			var key:String="u"+str(list[j][0]) if section==2 else "r"+str(list[j])
 			var image:=pic(key,px+5,y+47,side-10,side-10)

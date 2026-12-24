@@ -118,9 +118,10 @@ func arena(hit:Dictionary)->void:
 	var mode8:String=s.route.type
 	var name8:=t(s.route.art)
 	if s.route.art=="fight":name8=t("foe8")
+	elif s.route.art=="elite":name8=talk.CAST[5]
 	if mode8=="pack":
 		var ally:String={"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight")
-		enemy8(0,484,ally,t("thief" if ally=="fight" else ally),hit)
+		enemy8(0,484,"thief" if ally=="fight" else ally,t("thief" if ally=="fight" else ally),hit)
 		enemy8(1,930,"guard",t("guard"),hit)
 	else:enemy8(0,484,s.route.art,name8,hit)
 	var msg:=t("none8")

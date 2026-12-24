@@ -1,9 +1,9 @@
 extends "res://scripts/ui/expansion.gd"
 
 func burst(center:Vector2,color:Color,n:int,seconds:float,secondary:Color=CREAM)->void:
-	if not prefs.particles or prefs.reduced or seconds<=0:return
+	if not prefs.particles or prefs.reduced or prefs.speed==2 or seconds<=0:return
 	for i in n:
-		var dot:=panel(center.x,center.y,randf_range(5,12),randf_range(10,25),color if i%2 else secondary,Color.TRANSPARENT,3)
+		var dot:=panel(center.x,center.y,randf_range(5,12),randf_range(10,25),color if i%2 else secondary,INK,1)
 		dot.z_index=20
 		dot.rotation=randf_range(0,TAU)
 		var dest:=center+Vector2.from_angle(i*2.4)*randf_range(66,184)
@@ -32,13 +32,14 @@ func bank_fx(p:Dictionary,seconds:float,tally:Tally24,old_bank:float)->void:
 		var die:Control=die_nodes[i]
 		var at:=die.position
 		var amount:float=p.pips[i]
-		var chip:=label("+"+form(amount),at.x+13,at.y+18,143,54,30,SUN)
-		chip.add_theme_stylebox_override("normal",skin(INK,SUN,14,4))
+		var ceiling:=455. if moon_table() else 0.
+		var chip:=label("+"+form(amount),at.x+13,maxf(at.y-42,ceiling),143,54,30,SUN)
+		chip.add_theme_stylebox_override("normal",skin(INK,SUN,4,4))
 		chip.pivot_offset=chip.size/2
 		chip.z_index=16
 		var tw:=chip.create_tween()
 		var delay:=(seconds+tally.lead)*0.035*stamp
-		tw.tween_property(chip,"position:y",maxf(at.y-53,455. if moon_table() else 0.),tally.contact*.4).set_delay(delay)
+		tw.tween_property(chip,"position:y",maxf(at.y-79,ceiling),tally.contact*.4).set_delay(delay)
 		tw.tween_property(chip,"position",focus-chip.size/2,tally.contact*.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(chip,"scale",Vector2(0.28,0.28),tally.contact*.6)
 		tw.parallel().tween_property(chip,"modulate:a",0.0,tally.contact*.6)
@@ -67,14 +68,19 @@ func shatter(seconds:float)->void:
 			tw.parallel().tween_property(piece,"modulate:a",0.0,seconds)
 
 func land(seconds:float)->void:
-	if seconds<=0 or not r.choosing():return
-	for i in die_nodes.size():
-		if tray_image or s.locked & (1<<i):continue
-		var die:TextureRect=die_nodes[i]
-		var tw:=die.create_tween()
-		tw.tween_property(die,"scale",die.scale,seconds*0.44).from(die.scale*Vector2(1.07,0.9)).set_trans(Tween.TRANS_BACK)
-	if r.last.get("event")=="rescue":return
-	if r.preview.get("id",-1)<0:return
+	if seconds<=0 or prefs.reduced or prefs.speed==2 or not r.choosing():return
+	if r.last.get("event")=="rescue" or r.preview.get("id",-1)<0:return
+	var rare:bool=r.preview.id>=7
+	if tray_image:
+		tray.emphasize(r.preview.mask,rare,seconds)
+	else:
+		for i in die_nodes.size():
+			if not r.preview.mask&(1<<i):continue
+			var die:TextureRect=die_nodes[i]
+			var tw:=die.create_tween()
+			var peak:=die.scale*(1.13 if rare else 1.08)
+			tw.tween_property(die,"scale",peak,.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(die,"scale",die.scale,.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var reveal:=HandReveal.new()
 	reveal.name="HandReveal"
 	layer.add_child(reveal)
@@ -82,7 +88,7 @@ func land(seconds:float)->void:
 	layer.move_child(reveal,ornaments[0][0].get_index())
 	reveal.start(self,r.preview)
 	if r.preview.id==8 and r.preview.resolved[0]==1:
-		burst(Vector2(1130,400),HandReveal.GOLD,46,reveal.seconds,HandReveal.CYAN)
+		burst(reveal.center_ui,HandReveal.GOLD,46,reveal.seconds,HandReveal.CYAN)
 
 const HandReveal=preload("res://scripts/ui/hand_reveal.gd")
 

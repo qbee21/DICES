@@ -59,7 +59,7 @@ func forge_page19()->void:
 		var key:=("f" if op19==2 else "m")+str(id)
 		var active:=offer19==i
 		var b:=button("",x,474,width-13,185,"option19",i,TEAL)
-		b.add_theme_stylebox_override("normal",skin(Color("43305d") if active else INK,SUN if active else TEAL,17,3))
+		b.add_theme_stylebox_override("normal",skin(Color("494a50") if active else INK,SUN if active else TEAL,17,3))
 		pic(["m"+str(maxi(1,s.dice[di].fused)),"etch","body"][i] if op19==3 else key,x+width*.5-61,484,108,108)
 		var title:=t("clean19"+str(i)) if op19==3 else item(key)
 		label(title,x+6,592,width-24,59,25,SUN if active else CREAM)

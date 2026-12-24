@@ -1,8 +1,8 @@
 extends Node2D
 # Decorative shapes live underneath standard focusable Controls.
-const GOLD=Color("f6c868")
-const EDGE=Color("9b5526")
-const NIGHT=Color("141130")
+const GOLD=Color("f8b62d")
+const EDGE=Color("f26335")
+const NIGHT=Color("19191d")
 var extent:=Vector2.ZERO
 var fill:=NIGHT
 var trim:=GOLD
@@ -38,18 +38,11 @@ func _draw()->void:
 	var bg:=fill.lightened(.13) if hot else fill
 	match kind:
 		"relic":
-			var radius:=extent.y*.46
-			for i in range(10,0,-1):
-				draw_circle(mid,radius*i*.12,Color(ink,.031),true,-1,true)
-			for i in 16:
-				var v:=Vector2.from_angle(PI*i/8.)
-				draw_line(mid+v*radius*.63,mid+v*radius*.98,Color(GOLD,.40),1.5,true)
-			draw_arc(mid,radius*.92,0,TAU,64,Color(ink,.54),2,true)
-			for side in [-1,1]:
-				star(mid+Vector2(side*radius*1.22,-7),9,GOLD)
-				star(mid+Vector2(side*radius*1.05,29),4,ink)
-			oval(mid+Vector2(0,radius*.84),radius*.91,10,Color("090419aa"))
-			oval(mid+Vector2(0,radius*.83),radius*.76,6,Color(ink,.63))
+			oval(mid+Vector2(0,58),80,9,Color("08080a"))
+			for j in 17:
+				var dir:=Vector2.from_angle(PI*j/17.)
+				for side in [-1,1]:
+					draw_line(mid+side*dir*60,mid+side*dir*Vector2(104,69),Color(ink,.3),3 if j%2 else 1,true)
 		"pedestal":
 			oval(mid+Vector2(0,11),mid.x,mid.y,Color("090519ae"))
 			oval(mid+Vector2(0,6),mid.x,mid.y,EDGE)
@@ -62,12 +55,9 @@ func _draw()->void:
 					draw_arc(Vector2.ZERO,mid.x+i*2,0,TAU,64,Color(ink,.42-i*.08),6,true)
 					draw_set_transform_matrix(Transform2D.IDENTITY)
 		"base":
-			oval(mid+Vector2(0,20),142,28,Color("08041d9c"))
-			for j in 17:
-				oval(mid+Vector2(0,16-j),126,27,GOLD if j in [1,14] else Color("33204f"))
-			oval(mid,118,23,Color("573771"))
-			oval(mid,109,20,Color("231739"))
-			star(mid+Vector2(0,21),10,GOLD)
+			oval(mid,128,19,Color("14151ac8"))
+			for k in 4:
+				draw_line(mid+Vector2(-87+k*36,9),mid+Vector2(-56+k*36,8),Color(GOLD,.8),4,true)
 		"target":
 			var tri:=PackedVector2Array([Vector2(-19,-8),Vector2(19,-8),Vector2(0,14)])
 			draw_colored_polygon(tri,Color("ffde58"))
@@ -79,57 +69,31 @@ func _draw()->void:
 			draw_arc(Vector2.ZERO,90.,0,TAU,64,Color("b8ffe6"),4.,true)
 			draw_set_transform(Vector2.ZERO)
 		"vial":
-			var c:=mid+Vector2(0,14)
-			oval(c+Vector2(0,37),38,8,Color("08041d9c"))
-			draw_circle(c,37,Color("dcd7ff"),true,-1,true)
-			draw_circle(c,33,Color("453960"),true,-1,true)
-			if lit:
-				draw_circle(c+Vector2(0,4),29,bg.darkened(.33),true,-1,true)
-				oval(c+Vector2(0,-6),30,10,bg.lightened(.13))
-				draw_arc(c,30,.49,2.38,24,bg,4,true)
-			draw_arc(c,33,3.21,4.14,16,Color("fffafc"),5,true)
-			draw_arc(c,30,5.47,6.17,16,Color("aaa0d1"),3,true)
-			draw_rect(Rect2(c.x-15,c.y-56,30,24),Color("e1cbff"))
-			draw_rect(Rect2(c.x-11,c.y-55,22,22),Color("53415f"))
-			draw_rect(Rect2(c.x-12,c.y-62,24,17),Color("af6340"))
-			oval(c-Vector2(0,62),12,4,Color("ffc485"))
-			draw_rect(Rect2(c.x-19,c.y-49,38,7),GOLD)
-			oval(c+Vector2(-20,-14),4,7,Color.WHITE)
+			draw_rect(Rect2(mid-Vector2(30,40),Vector2(60,86)),NIGHT)
+			draw_rect(Rect2(mid-Vector2(26,35),Vector2(52,77)),bg if lit else Color("626368"))
+			for h in [-37,39]:
+				draw_rect(Rect2(mid+Vector2(-27,h),Vector2(54,6)),Color("f5e9ce"))
+			draw_line(mid+Vector2(-18,-29),mid+Vector2(-18,-5),Color.WHITE,.9)
 		"chips":
 			for i in range(clampi(seed_id,1,6)):
-				var p:=mid+Vector2((i%3-1)*3,22-i*10)
-				oval(p+Vector2(0,8),57,23,Color("771433"))
-				oval(p,57,23,Color("e04054"))
-				for k in 10:
-					var v:=Vector2.from_angle(TAU*k/10.)
-					draw_line(p+v*Vector2(39,16),p+v*Vector2(55,22),Color("fff0cb"),10.,true)
-				oval(p,38,16,Color("572443"))
-				oval(p,34,14,Color("fcce6a"))
+				var p:=mid+Vector2((i%3-1)*2,12-i*5)
+				draw_rect(Rect2(p-Vector2(50,23),Vector2(100,50)),Color("163328"))
+				draw_rect(Rect2(p-Vector2(47,20),Vector2(94,43)),Color("52b788"))
+				draw_rect(Rect2(p-Vector2(41,15),Vector2(82,33)),NIGHT,false,3)
+				draw_circle(p,13,NIGHT)
+				draw_rect(Rect2(p-Vector2(8,20),Vector2(16,43)),GOLD)
 		"card":
-			bevel(0,12,Color("090718"),Color("0c061e"),7)
-			bevel(0,12,ink,EDGE)
-			bevel(4,10,bg.lightened(.12),bg)
-			bevel(10,9,ink.darkened(.24),EDGE)
-			bevel(12,8,bg,bg.lightened(.12))
-			for xy in [Vector2(21,21),Vector2(extent.x-21,21),extent-Vector2(21,21),Vector2(21,extent.y-21)]:
-				star(xy,8,ink)
-			var r:=minf(mid.x,mid.y)
-			for k in 24:
-				var v:=Vector2.from_angle(TAU*k/24.)
-				draw_line(mid+v*r*.4,mid+v*r*(.88 if k%2 else .75),Color(ink,.55),1.6,true)
-			draw_arc(mid,r*.68,0,TAU,64,ink,2,true)
-			if not lit:star(mid,r*.40,ink)
+			bevel(0,7,NIGHT,NIGHT,5)
+			bevel(0,7,ink,ink)
+			bevel(4,4,bg,bg)
+			if not lit:draw_circle(mid,19,ink,false,5,true)
 		"key":
-			bevel(0,35,Color("361744"),Color("120b29"),9)
-			bevel(0,35,Color("fff3ae") if lit else ink,EDGE)
-			bevel(4,33,EDGE,ink)
-			bevel(7,31,bg.lightened(.28),bg.darkened(.4))
-			bevel(13,28,bg.darkened(.04),bg)
-			draw_line(Vector2(51,9),Vector2(extent.x-51,9),Color(1,1,1,.65),2,true)
-			if extent.x>310:
-				for sign_x in [-1,1]:star(mid+Vector2(sign_x*(mid.x-38),0),11,ink)
+			bevel(0,9,NIGHT,NIGHT,7)
+			bevel(0,9,Color("f5e9ce") if lit else ink,ink)
+			bevel(4,7,NIGHT,NIGHT)
+			bevel(8,4,bg,bg)
+			draw_line(Vector2(15,extent.y-11),extent-Vector2(15,11),Color(NIGHT,.35),5,true)
 		_:
-			bevel(0,19,Color("090620b9"),Color("0b051cda"),5)
-			bevel(0,19,ink,ink.darkened(.18))
-			bevel(3,18,bg.lightened(.05),bg)
-			for sign_x in [-1,1]:star(mid+Vector2(sign_x*(mid.x-2),0),8.,ink)
+			bevel(0,6,NIGHT,NIGHT,5)
+			bevel(0,6,ink,ink)
+			bevel(3,3,bg,bg)

@@ -171,7 +171,7 @@ func meter(i:int,a:Dictionary)->void:
 func _draw()->void:
 	if not full:return
 	var opacity:=smoothstep(0.,.23,beat)*(1.-smoothstep(.86,1.,beat))
-	draw_rect(Rect2(215,370,1476,436) if moon else Rect2(473,394,1388,397),Color(Color('160d2b') if moon else DARK,.63*opacity))
+	draw_rect(Rect2(215,370,1476,436) if moon else Rect2(473,394,1388,397),Color(Color('19191d') if moon else DARK,.63*opacity))
 	for a in actors:
 		if not a.alive:continue
 		var center:=location(a)
@@ -195,7 +195,7 @@ func _draw()->void:
 				var dir:=Vector2.from_angle(j*PI/6.-beat*1.1)
 				draw_line(center+dir*(radius*.68),center+dir*radius,Color(col,.65*fade),7.,true)
 
-# Silhouettes around the second-phase attack keep the two curses distinct
+# Silhouettes around the second-phase attack keep the foul and the block distinct
 # even when red and blue are difficult to tell apart.
 func crest(center:Vector2,radius:float,col:Color,alpha:float)->void:
 	var v:=smoothstep(.38,.70,beat)
@@ -213,17 +213,15 @@ func crest(center:Vector2,radius:float,col:Color,alpha:float)->void:
 		var p:=center+d*r
 		var axis:=d.orthogonal()
 		if cold:
-			draw_line(p-d*43.,p+d*25.,hue,5.,true)
-			for side in [-1,1]:
-				draw_line(p-d*14.,p+axis*side*20.+d*7.,hue,4.,true)
+			# Short parallel marks read as a block, bubbles as spilled soda.
+			draw_line(p-d*12.-axis*24.,p-d*12.+axis*24.,hue,9.,true)
+			draw_line(p+d*6.-axis*24.,p+d*6.+axis*24.,hue,5.,true)
 		elif reply.effect=="poison21":
 			draw_arc(p,10.+6.*(k%2),0.,TAU,24,hue,4.,true)
 			draw_circle(p-Vector2(3,3),3.,hue)
 		else:
-			draw_colored_polygon(PackedVector2Array([p+d*26.,p+axis*14.,p-d*21.,p-axis*14.]),hue)
-			draw_circle(p,7.,DARK)
-			draw_circle(p,3.,hue)
-			draw_line(p,center+Vector2.from_angle(theta+TAU*3./spokes)*r,edge,3.,true)
+			draw_line(p-d*19.+axis*15.,p+d*19.-axis*15.,hue,7.,true)
+			draw_line(p-d*19.-axis*15.,p+d*19.+axis*15.,hue,7.,true)
 
 func barrier(center:Vector2,radius:float,col:Color,alpha:float,crack:float)->void:
 	if radius<2. or alpha<.01:return

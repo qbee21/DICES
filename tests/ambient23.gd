@@ -18,8 +18,8 @@ func _initialize()->void:
 	plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	plate.size=FX.SIZE
 	root.add_child(plate)
-	for id in FX.FIRES:
-		plate.texture=load("res://assets/textures/"+id+".png")
+	for id in FX.ROOMS:
+		plate.texture=load("res://assets/block/"+id+".png")
 		for mode in [{"reduced":true},{"speed":2}]:
 			FX.attach(plate,prefs.merged(mode,true))
 			verify(plate.get_child_count()==0,id+" disables animation")
@@ -47,7 +47,7 @@ func _initialize()->void:
 			art=plate.get_child(0)
 			verify(not art.motes and not art.lights,id+" settings")
 			art.free()
-		else:verify(id in ["moon22","felt22"],id+" idle")
+		else:verify(id=="court",id+" idle")
 	plate.queue_free()
 	await process_frame
 	print("ambient23 ",checks," checks, ",bad," failures")

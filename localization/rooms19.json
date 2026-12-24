@@ -1,35 +1,35 @@
 {
  "alchemist19": [
-  "Алхимик",
-  "Alchemist"
+  "Механик",
+  "Mechanic"
  ],
  "alchemist19info": [
-  "За 2 фишки замените материал кубика. Грани и гравировки сохранятся, рост сбросится.",
-  "Spend 2 chips to replace one die’s material. Keep faces and engravings. Growth resets."
+  "За 2 фишки замените материал кубика. Грани и наклейки сохранятся, рост сбросится.",
+  "Spend 2 chips to replace one die’s material. Keep faces and stickers. Growth resets."
  ],
  "grandforge": [
-  "Великая кузница",
-  "Grand forge"
+  "Большой гараж",
+  "Big garage"
  ],
  "grandforgeinfo": [
   "Пять вариантов вместо трёх. Выберите одно действие.",
   "Five options instead of three. Choose one action."
  ],
  "seer19": [
-  "Прорицатель",
-  "Seer"
+  "Организатор",
+  "Promoter"
  ],
  "seer19info": [
-  "За 2 фишки замените комнату после боя на следующем этапе. Выберите кузницу или сокровищницу.",
-  "Spend 2 chips to replace a stop after the next battle with a grand forge or treasury."
+  "За 2 фишки смените остановку после боя на следующем этапе. Выберите большой гараж или тайник.",
+  "Spend 2 chips to replace a stop after the next battle with a big garage or a stash."
  ],
  "casino19": [
-  "Подпольное казино",
-  "Underground casino"
+  "Закрытый клуб",
+  "Private club"
  ],
  "casino19info": [
-  "Поставьте 4 фишки или реликвию. Угадайте диапазон, чтобы получить выплату и сохранить реликвию.",
-  "Bet 4 chips or one relic. Guess the range to keep your relic and collect the payout."
+  "Поставьте 4 фишки или вещь. Угадайте диапазон, чтобы получить выплату и сохранить вещь.",
+  "Bet 4 chips or one item. Guess the range to keep your item and collect the payout."
  ],
  "arena19": [
   "Арена волн",
@@ -40,12 +40,12 @@
   "Up to three battles. Leave between waves. Losing a battle costs the entry fee and ends the arena only."
  ],
  "cursed19": [
-  "Проклятый сундук",
-  "Cursed chest"
+  "Сумка с подвохом",
+  "Risky bag"
  ],
  "cursed19info": [
-  "Легендарная реликвия за одну попытку в следующем бою. В режиме «На грани» болты вырастут до двух.",
-  "Take a legendary relic at the cost of one attempt next battle. In Survival, your busts rise to two instead."
+  "Легендарная вещь за одну попытку в следующем бою. В режиме «На грани» болты вырастут до двух.",
+  "Take a legendary item at the cost of one attempt next battle. In Survival, your busts rise to two instead."
  ],
  "betChips19": [
   "Ставка 4",
@@ -64,12 +64,12 @@
   "Next stage"
  ],
  "curseprice19": [
-  "Проклятие усталости  ·  −1 попытка в следующем бою, минимум одна",
-  "Curse of fatigue  ·  −1 attempt next battle, minimum one"
+  "Усталость  ·  −1 попытка в следующем бою, минимум одна",
+  "Fatigue  ·  −1 attempt next battle, minimum one"
  ],
  "cursebolt19": [
-  "Проклятие риска   ·   Сразу 2 болта",
-  "Curse of risk   ·   Set busts to 2 now"
+  "Двойной штраф   ·   Сразу 2 болта",
+  "Double penalty   ·   Set busts to 2 now"
  ],
  "decline19": [
   "Недоступно",
@@ -116,8 +116,8 @@
   "Route"
  ],
  "transmute19": [
-  "Преобразить",
-  "Transmute"
+  "Заменить",
+  "Replace"
  ],
  "sameMat19": [
   "Уже есть",

@@ -3,7 +3,6 @@ extends "res://scripts/ui/heat_ui26.gd"
 const Momentum22=preload("res://scripts/ui/momentum22.gd")
 const Tray=preload("res://scripts/ui/dice_tray.gd")
 const TrayScene=preload("res://scenes/dice_tray.tscn")
-const Furniture=preload("res://scripts/ui/furniture.gd")
 const Toss=preload('res://scripts/ui/toss.gd')
 var toss:=Toss.new()
 var tray:Tray
@@ -11,16 +10,11 @@ var tray_view:SubViewport
 var tray_image:TextureRect
 var ornaments:Array=[]
 
-func furniture()->void:
-	var art:=Furniture.new()
-	art.set_meta("scenery",true)
-	layer.add_child(art)
-
 func table_surface()->void:
 	if hall_image:
 		panel(481,344,1368,47,DIM,RIM,14)
-	elif prefs.tray3d:furniture()
-	else:panel(484,346,1360,445,Color("351348",.78),RIM,29)
+	elif prefs.tray3d:panel(484,346,1360,445,Color(INK,.1),RIM,5)
+	else:panel(484,346,1360,445,Color("303137",.78),RIM,29)
 
 func display_dice(values:Array,choosing:bool)->void:
 	if not tray:
@@ -42,24 +36,8 @@ func display_dice(values:Array,choosing:bool)->void:
 	tray.animated=not prefs.reduced and prefs.speed!=2
 	tray.present(values,s.held,s,choosing)
 
-const DiceInk=preload("res://assets/shaders/die.gdshader")
-
-func polish(die:TextureRect,style:int,mark:int)->void:
-	var mat:=ShaderMaterial.new()
-	mat.shader=DiceInk
-	var family:=style%5
-	if style in [1,3,6,8,9,16]:family=0
-	if style in [12,15,22] or mark==6:family=1
-	if style==23 or mark==2:family=2
-	if style in [24,25] or mark==10:family=3
-	mat.set_shader_parameter("family",family)
-	mat.set_shader_parameter("strength",0.9 if style else 0.58)
-	mat.set_shader_parameter("motion",0.0 if prefs.reduced or prefs.speed==2 else 1.0)
-	var color:=Color.from_hsv(fmod((style+mark)*0.618,1.0),0.70,1.0)
-	if style==16 or mark==1:color=SUN
-	if style in [8,9,22] or mark in [4,6]:color=BLUE
-	mat.set_shader_parameter("pigment",Vector3(color.r,color.g,color.b))
-	die.material=mat
+func polish(die:TextureRect,style:int,mark:int,v:int)->void:
+	Tray.Art.polish(die,style,mark,prefs.materials,not prefs.reduced and prefs.speed!=2,prefs.reflections,v)
 
 func board() -> void:
 	var p:=r.preview
@@ -225,8 +203,8 @@ func board_links(choosing:bool,duel:bool,tut:bool)->void:
 		if moon:
 			var link:=layer.get_child(layer.get_child_count()-1) as Button
 			if link:
-				link.add_theme_stylebox_override("normal",skin(Color("16102dea"),Color("83608f"),11))
-				link.add_theme_stylebox_override("hover",skin(Color("523782"),BRASS,11))
+				link.add_theme_stylebox_override("normal",skin(Color("19191df7"),Color("887f73"),11))
+				link.add_theme_stylebox_override("hover",skin(Color("48494b"),BRASS,11))
 				link.add_theme_color_override("font_color",SUN if key in ["cast19","exchange9","tricks","jam8"] else CREAM)
 
 func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
@@ -269,10 +247,9 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 		die.rotation=toss.yaw[i]*.66
 		if not choosing:die.modulate=Color(.5,.64,.57)
 		if d.trait_id:
-			die.modulate=Color.WHITE.lerp(Color.from_hsv(fmod(d.trait_id*0.618,1.0),0.60,1.0),0.47)
 			pic("m"+str(d.trait_id),x+117,y+1,47,47)
 		var mark:int=d.etch[s.faces[i]] if choosing else 0
-		if not prefs.tray3d and choosing and (mark or d.trait_id):polish(die,d.trait_id,mark)
+		if not prefs.tray3d:polish(die,d.trait_id,mark,v)
 		if mark or s.joker==i and choosing:
 			pic("f"+str(5 if i==s.joker else mark),x+4,y+1,47,47)
 		if s.mark==i or i in s.frozen:pic("r56",x+5,y+115,44,44)

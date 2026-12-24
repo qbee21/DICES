@@ -2,17 +2,17 @@ extends Node2D
 
 const Tray=preload("res://scripts/ui/dice_tray.gd")
 const HEAD=preload("res://assets/fonts/russoone.ttf")
-const INK:=Color("100a29")
-const CORE:=Color("f1faff")
-const GOLD:=Color("ffcf53")
-const CYAN:=Color("00efff")
-const VIOLET:=Color("914cff")
+const INK:=Color("19191d")
+const CORE:=Color("f5e9ce")
+const GOLD:=Color("f8b62d")
+const CYAN:=Color("459bd8")
+const ORANGE:=Color("f26335")
 var moon:=false
 var center_ui:=Vector2(1165,367)
 
 var card:Dictionary
 var outlines:Array[PackedVector2Array]=[]
-var trails:Array[Curve2D]=[]
+var rare:=false
 var centers:Array[Vector2]
 var elapsed:=0.
 var seconds:float
@@ -29,13 +29,10 @@ func start(ui,hand:Dictionary)->void:
 	seconds=.45 if ui.prefs.speed==1 else .7
 	mixer=ui.sounds
 	centers=ui.toss.centers
+	rare=hand.id>=7
 	for i in centers.size():
 		var path:=contour(ui.toss.yaw[i],ui.prefs.tray3d,Tray.MOON_EDGE if moon else Tray.EDGE)
 		outlines.append(path)
-		if particles:
-			var trail:=Curve2D.new()
-			for point in path:trail.add_point(point)
-			trails.append(trail)
 	card=caption(ui,hand)
 	cue=mixer.reveal(0)
 	queue_redraw()
@@ -86,73 +83,58 @@ static func contour(yaw:float,spatial:bool,edge:float=Tray.EDGE)->PackedVector2A
 
 func _draw()->void:
 	var t:=elapsed/seconds
-	var accent:=GOLD
 	var fade:=smoothstep(0.,.065,t)*(1.-smoothstep(.85,1.,t))
 	for i in centers.size():
-		if card.mask & (1<<i):highlight(i,t,fade,accent)
+		if card.mask & (1<<i):highlight(i,t,fade)
 	# Keep the static score and the temporary card from reading as two awards.
 	draw_set_transform(center_ui)
 	draw_rect(Rect2(-744,-35,1488,69) if moon else Rect2(-674,-22,1348,45),Color(INK,smoothstep(0.,.04,t)))
 	for side in [-1,1]:
-		var x:float=side*645.
-		draw_line(Vector2(x,0),Vector2.ZERO,Color(VIOLET,.85),2.)
-		draw_line(Vector2(x*(1.-t),0),Vector2.ZERO,Color(accent,fade*.9),3.)
 		for j in 3:
-			var dot:=Vector2(x-side*20*j,0)
-			diamond(dot,7.-j*1.5,accent if j==0 else VIOLET)
-	banner(t,fade,accent)
+			var x:float=side*(643.-j*42.-t*84.)
+			var y:=12.*(j-1)
+			draw_line(Vector2(x,y),Vector2(0,y),Color(ORANGE if j==1 else GOLD,fade),6.-j,true)
+	banner(t,fade)
 
-func highlight(i:int,t:float,fade:float,accent:Color)->void:
+func highlight(i:int,t:float,fade:float)->void:
 	var path:=outlines[i]
 	var pulse:=sin(PI*smoothstep(0.,.45,t)) if flash else 0.
 	draw_set_transform(centers[i],0.,Vector2.ONE*(1.+.11*(1.-smoothstep(0.,.17,t))))
-	draw_polyline(path,Color(VIOLET,fade*.16),37.,true)
-	for width in [26.,17.,11.]:
-		draw_polyline(path,Color(accent,fade*(.085+pulse*.06)*32./width),width,true)
-	draw_polyline(path,Color(accent,fade),8.+pulse*3.,true)
-	draw_polyline(path,Color(CORE,fade),2.5,true)
-	if particles:
-		for j in 2:
-			var at:=trails[i].sample_baked(fmod(t+.5*j,1.)*trails[i].get_baked_length())
-			var size:=fade*(6.+5.*sin(t*PI))
-			draw_line(at-Vector2.UP*size*1.5,at+Vector2.UP*size*1.5,CORE,2.,true)
-			diamond(at,size,CORE)
+	draw_polyline(path,Color(INK,fade),16.+pulse*3.,true)
+	draw_polyline(path,Color(ORANGE if rare else GOLD,fade),9.+pulse*3.,true)
+	if not particles:return
+	var rays:=6 if rare else 3
+	var move:=smoothstep(0.,.52,t)
+	for j in rays:
+		var ray:=Vector2.from_angle(PI*(-.85+.68*j/(rays-1)))
+		var origin:=ray*(92.+move*17.)
+		var edge:=ray.orthogonal()*(4.-move*3.)
+		var end:=origin+ray*(11.+(21. if rare else 12.)*(1.-move))
+		draw_colored_polygon(PackedVector2Array([origin+edge,end,origin-edge]),Color(CORE,fade*(1.-move)))
 
-func diamond(at:Vector2,r:float,color:Color)->void:
-	if r<.5:return
-	draw_colored_polygon(PackedVector2Array([at+Vector2.UP*r,at+Vector2.RIGHT*r*.72,
-		at+Vector2.DOWN*r,at+Vector2.LEFT*r*.72]),color)
-
-func banner(t:float,fade:float,accent:Color)->void:
+func banner(t:float,fade:float)->void:
 	var title_w:=HEAD.get_string_size(card.title,HORIZONTAL_ALIGNMENT_LEFT,-1,card.size).x
 	var points_w:=HEAD.get_string_size(card.points,HORIZONTAL_ALIGNMENT_LEFT,-1,card.digits).x
 	var w:=(title_w+points_w)*.5+70.
 	var pop:float=Tween.interpolate_value(.68,.32,minf(t,.24),.24,Tween.TRANS_BACK,Tween.EASE_OUT)
 	var center:=center_ui+Vector2(0,13.*(1.-smoothstep(0.,.16,t))-9.*smoothstep(.8,1.,t))
+	var shape:=PackedVector2Array([Vector2(-w+22,-37),Vector2(w,-37),Vector2(w-22,37),Vector2(-w,37),Vector2(-w+22,-37)])
+	draw_set_transform(center+Vector2(7,7),0.,Vector2.ONE*pop)
+	draw_colored_polygon(shape,Color(ORANGE,fade))
 	draw_set_transform(center,0.,Vector2.ONE*pop)
-	var shape:=PackedVector2Array([Vector2(-w,0),Vector2(-w+31,-37),Vector2(w-31,-37),
-		Vector2(w,0),Vector2(w-31,37),Vector2(-w+31,37),Vector2(-w,0)])
-	draw_polyline(shape,Color(VIOLET,fade*.19),17.,true)
-	draw_polyline(shape,Color(accent,fade*.30),10.,true)
-	draw_colored_polygon(shape,Color(INK,fade))
-	draw_polyline(shape,Color(accent,fade),4.,true)
-	for side in [-1,1]:
-		var tip:=Vector2(side*(w+15.+smoothstep(0.,.32,t)*13.),0)
-		diamond(tip,14.*fade,CYAN)
-		for j in [-1,1]:
-			draw_line(tip+Vector2(-side*13,j*10),tip+Vector2(-side*30,j*31),Color(accent,fade),4.,true)
-	letter(card.title,card.size,Vector2(-w+54.+title_w*.5,0),CORE,fade)
+	draw_colored_polygon(shape,Color(GOLD if rare else CORE,fade))
+	var split:=-w+70.+title_w
+	draw_colored_polygon(PackedVector2Array([Vector2(split+13,-37),shape[1],shape[2],Vector2(split-9,37)]),Color(INK,fade))
+	draw_polyline(shape,Color(INK,fade),7.,true)
+	letter(card.title,card.size,Vector2(-w+44.+title_w*.5,0),INK,fade)
 	var hit:=smoothstep(.055,.16,t)
 	var bounce:=sin(PI*smoothstep(.10,.31,t))
-	var pos:=Vector2(w-54.-points_w*.5,9.*(1.-hit)-4.*bounce)
+	var pos:=Vector2(w-42.-points_w*.5,9.*(1.-hit)-4.*bounce)
 	draw_set_transform(center+pos*pop,0.,Vector2.ONE*pop*(.75+.25*hit+.12*bounce))
-	letter(card.points,card.digits,Vector2.ZERO,accent.lerp(CORE,.19),fade*hit)
+	letter(card.points,card.digits,Vector2.ZERO,GOLD,fade*hit)
 
 func letter(value:String,size:int,at:Vector2,color:Color,alpha:float)->void:
 	var width:=HEAD.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 	at+=Vector2(-width*.5,(HEAD.get_ascent(size)-HEAD.get_descent(size))*.5)
-	if size>=30:
-		var glow:=VIOLET if color==CORE else color
-		draw_string_outline(HEAD,at.round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,5,Color(glow,.14*alpha))
-		draw_string_outline(HEAD,at.round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,2,Color(glow,.32*alpha))
+	draw_string(HEAD,at.round()+Vector2(2,3),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(ORANGE,.61*alpha))
 	draw_string(HEAD,at.round(),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color,alpha))

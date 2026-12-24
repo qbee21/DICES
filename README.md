@@ -1,4 +1,18 @@
-# DICES · 0.26-dev · Перегрев и ва-банк
+# BLOCK ROLLERS
+
+[Запустить игру](build/Block-Rollers/Block-Rollers.exe) · [Скачать локальную сборку Windows x64](build/Block-Rollers/Block-Rollers-Windows-x64.zip) · [Отчёт](docs/REDESIGN_REPORT.md) · [Художественное направление](docs/ART_DIRECTION.md) · [Новые названия](docs/CONTENT_RETHEME.md)
+
+Распакуйте ZIP и запустите Block-Rollers.exe. Редактор и интернет для игры не нужны. В исходниках сборки не хранятся. Для запуска из проекта откройте project.godot в Godot 4.8 и нажмите F5. Для экспорта в Windows используйте профиль Windows Desktop с шаблонами из .tools/templates.
+
+Во дворе бросайте кости пробелом. Клавиши 1–5 закрепляют кубики, Enter засчитывает удар. Shift показывает прогноз, B предлагает ва-банк, Esc открывает паузу. В настройках можно независимо отключить реплики и уменьшить движение. Профиль и текущая партия общие с DICES 0.26. На одном компьютере обе версии используют одну ячейку.
+
+![Вечер во дворе](docs/screens/block_menu.png)
+
+![На площадке](docs/screens/block_table.png)
+
+## История обновлений
+
+### DICES · 0.26-dev · Перегрев и ва-банк
 
 [Играть](build/0.26-dev/DICES.exe) · [Архив Windows x64](build/0.26-dev/DICES-0.26-dev-Windows-x64.zip) · [Демонстрация боя](build/0.26-dev/DICES-0.26.mp4) · [Правила обновлений 0.25 и 0.26](docs/UPDATE26.md)
 

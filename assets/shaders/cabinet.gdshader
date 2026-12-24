@@ -38,19 +38,9 @@ void fragment() {
 	} else if (finish==3) {
 		vec2 p=world.xz;
 		float grain=noise21(floor(p*131.))-.5;
-		float r=length(p);
-		float a=atan(p.y,p.x);
-		float weave=sin(100.*p.x+85.*p.y)*.012;
-		float inlay=band(r-2.37,.012)+band(r-2.27,.009)+band(r-1.68,.012);
-		inlay+=band(r-1.93-.21*abs(cos(a*8.)),.015);
-		inlay+=band(abs(p.x)+abs(p.y)-1.44,.016)+band(abs(p.x)+abs(p.y)-1.20,.01);
-		inlay+=band(r-.68,.012)+band(r-.32,.012);
-		vec2 q=abs(p);
-		inlay+=band(max(q.x/7.04,q.y/2.95)-.96,.002);
-		inlay+=band(max(q.x/7.04,q.y/2.95)-.927,.0018);
-		inlay+=band(abs(q.x-6.46)+abs(q.y-2.53)-.28,.018);
-		c*=1.08+weave+grain*.08-.34*smoothstep(.35,1.05,length(p/vec2(8.,4.)));
-		c=mix(c,vec3(.89,.71,.37),min(1.,inlay)*(.23+.4*smoothstep(5.1,7.,q.x)));
+		float cracks=noise21(floor(p*47.));
+		c*=.97+grain*.14-.08*step(.91,cracks);
+		c=mix(c,vec3(.94,.80,.52),band(length(p)-1.5,.028)*.5);
 		ROUGHNESS=1.;
 	} else if(finish==5) {
 		EMISSION=c*.93;

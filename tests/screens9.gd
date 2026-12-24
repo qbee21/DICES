@@ -131,7 +131,7 @@ func _initialize()->void:
 		ui.prefs.lang=lang
 		for i in range(1,Run.Builds.LAST+1):
 			var id:="r"+str(i)
-			ui.show_tip(ui.buttons[0],ui.item(id)+"\n"+ui.item(id,"example"))
+			ui.show_tip(ui.buttons[0],ui.card_help(id))
 			verify(ui.tiptext.get_visible_line_count()==ui.tiptext.get_line_count(),"fits "+id+" lang "+str(lang))
 	ui.queue_free()
 	await create_timer(.3).timeout

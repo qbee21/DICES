@@ -4,16 +4,16 @@
   "Fuse"
  ],
  "forgeOp1": [
-  "Переплавка",
-  "Recast"
+  "Смена основы",
+  "Refit"
  ],
  "forgeOp2": [
-  "Гравировка",
-  "Engrave"
+  "Наклейка",
+  "Sticker"
  ],
  "forgeOp3": [
   "Очистка",
-  "Cleanse"
+  "Strip"
  ],
  "forgeHelp0": [
   "Добавьте кубику с материалом второе свойство. Группа останется прежней.",
@@ -24,8 +24,8 @@
   "Choose a new primary material. Growth of the previous material resets."
  ],
  "forgeHelp2": [
-  "Выберите грань и новую гравировку. Старая гравировка этой грани исчезнет.",
-  "Select a face and an engraving. Replaces any engraving on that face."
+  "Выберите грань и новую наклейку. Старая наклейка на этой грани исчезнет.",
+  "Select a face and a sticker. Replaces any sticker on that face."
  ],
  "forgeHelp3": [
   "Удалите одно свойство. Перед очисткой основы снимите второе свойство.",
@@ -36,8 +36,8 @@
   "Secondary trait"
  ],
  "clean191": [
-  "Гравировка",
-  "Engraving"
+  "Наклейка",
+  "Sticker"
  ],
  "clean192": [
   "Материал",
@@ -97,23 +97,23 @@
  ],
  "pname191": [
   "Подгонка",
-  "Fine cut"
+  "Tune-up"
  ],
  "pname192": [
-  "Притяжение",
-  "Magnet"
+  "Общий счёт",
+  "Majority"
  ],
  "pname193": [
-  "Преломление",
-  "Refraction"
+  "Переворот",
+  "Flip"
  ],
  "pname194": [
-  "Импульс",
-  "Pulse"
+  "Дай пять",
+  "High five"
  ],
  "pname195": [
-  "Сингулярность",
-  "Singularity"
+  "Соло",
+  "Solo"
  ],
  "power191": [
   "Добавляет 1 к значению. Шестёрка становится единицей.",
@@ -132,8 +132,8 @@
   "Sets a free die to five."
  ],
  "power195": [
-  "Сжимает значение свободного кубика до единицы.",
-  "Collapses a free die to one."
+  "Ставит единицу на свободном кубике.",
+  "Sets a free die to one."
  ],
  "res191": [
   "3+  За удар +1 фишка.   5  Ещё +30 очков случайной грани.",
@@ -152,8 +152,8 @@
   "3+  Add 3 to the next hand’s multiplier on reroll.   5  Recover one failed reroll per battle."
  ],
  "res195": [
-  "3+  Повтор свойства первого космического кубика.   5  Повтор всех пяти свойств.",
-  "3+  Repeat the first cosmic die’s effect.   5  Repeat all five effects."
+  "3+  Повтор свойства первого кубика группы «Эфир».   5  Повтор всех пяти свойств.",
+  "3+  Repeat the first Airwaves die’s effect.   5  Repeat all five effects."
  ],
  "threshold19": [
   "До бонуса",
@@ -200,8 +200,8 @@
   "Strikes"
  ],
  "forges19": [
-  "Кузница",
-  "Forge"
+  "Гараж",
+  "Garage"
  ],
  "spells19": [
   "Приёмы",
@@ -220,16 +220,16 @@
   "Charge spent"
  ],
  "none19": [
-  "Найдите материал в магазине или кузнице.",
-  "Find materials in a shop or forge."
+  "Найдите материал в магазине или гараже.",
+  "Find materials in a shop or garage."
  ],
  "noattack19": [
   "Нанесите первый удар, чтобы увидеть его здесь.",
   "Land a strike to see it here."
  ],
  "powerhint19": [
-  "Меняет значение до следующего броска этого кубика. Грань и гравировка сохраняются.",
-  "Changes the value until this die rolls again. Keeps the physical face and engraving."
+  "Меняет значение до следующего броска этого кубика. Грань и наклейка сохраняются.",
+  "Changes the value until this die rolls again. Keeps the physical face and sticker."
  ],
  "fusehint19": [
   "Сначала выберите кубик с основным материалом без второго свойства.",
@@ -244,8 +244,8 @@
   "Active bonuses"
  ],
  "nobonus19": [
-  "Сейчас нет активных реликвий и трофеев.",
-  "No active relics or trophies yet."
+  "Сейчас нет активных вещей и трофеев.",
+  "No active items or trophies yet."
  ],
  "itemdetail19": [
   "Наведите на значок, чтобы увидеть эффект.",

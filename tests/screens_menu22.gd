@@ -35,7 +35,7 @@ func _initialize()->void:
 	ui.prefs.merge({"lang":1,"scale":1.2,"reduced":true,"tray3d":false},true)
 	ui.render()
 	await move_to(bounds.get_center())
-	var disabled:Button=ui.layer.get_child(1)
+	var disabled:Button=ui.layer.find_children("*","Button",false,false).filter(func(btn):return btn.text==ui.t("continue")).front()
 	verify(disabled.disabled and disabled.get_child(0).lift==0.,"locked continue")
 	var fresh:Button=ui.buttons[0]
 	await move_to(fresh.get_rect().get_center())

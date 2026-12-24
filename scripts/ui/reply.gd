@@ -14,7 +14,7 @@ func start(src:Vector2,dst:Vector2,ice:bool,dead:bool,seconds:float,contact:floa
 	frost=ice
 	fatal=dead
 	toxic=poison and not dead
-	color=Color("cbff6a" if toxic else ("82ecff" if ice else "ff76ac"))
+	color=Color("bcf23c" if toxic else ("459bd8" if ice else "f26335"))
 	z_index=25
 	var tw:=create_tween()
 	var delay:=contact+.03 if fatal else .55
@@ -31,9 +31,10 @@ func point(v:float)->Vector2:
 func shard(center:Vector2,angle:float,length:float,tone:Color)->void:
 	if length<1.:return
 	var axis:=Vector2.from_angle(angle)*length
-	var normal:=axis.orthogonal()*.32
-	draw_colored_polygon(PackedVector2Array([center-axis,center+normal,center+axis,center-normal]),tone)
-	draw_colored_polygon(PackedVector2Array([center-axis,center+normal,center+axis]),Color(1.,1.,1.,tone.a*.55))
+	var normal:=axis.orthogonal()*.33
+	var points:=PackedVector2Array([center-axis+normal,center+axis,center-axis-normal,center-axis+normal])
+	draw_colored_polygon(points,tone)
+	draw_polyline(points,Color("19191d",tone.a),2.,true)
 
 func _draw()->void:
 	if t<=0. or t>=1.:return
@@ -43,11 +44,10 @@ func _draw()->void:
 			var a:=TAU*i/16.+.18
 			var axis:=Vector2.from_angle(a)
 			var radius:float=(42.+float(i%4)*19.)
-			var center:=origin+axis*radius*(1.+.62*t if frost else 1.-t)
+			var center:=origin+axis*radius*(1.+.62*t)
 			if frost:center+=Vector2(0.,-133.*t+203.*t*t)
-			else:center=origin+(center-origin).rotated(t*3.4)
+			else:center+=Vector2(0.,148.*t*t)
 			shard(center,a+t*4.,(8.+i%3*5.)*fade,color)
-		if not frost:draw_arc(origin,94.*(1.-t),0.,TAU,48,color,6.*fade,true)
 		return
 	var u:=smoothstep(0.,.82,t)
 	for i in 15:
@@ -62,18 +62,17 @@ func _draw()->void:
 			draw_circle(bubble,17.*strength,Color(color,.81*strength),true,-1.,true)
 			draw_circle(bubble-Vector2(4,4)*strength,6.*strength,Color.WHITE,true,-1.,true)
 		else:
-			var wave:=axis.orthogonal()*sin(v*TAU*2.)*21.
-			for side in [-1,1]:draw_circle(center+wave*side,10.*strength,color)
+			var wing:=axis.orthogonal()*17.
+			shard(center,axis.angle(),32.*strength,color)
+			if i%2==0:shard(center+wing,axis.angle(),18.*strength,Color("f8b62d"))
 	if t>.53:
 		var flare:=smoothstep(.53,.87,t)
 		var hue:=Color(color,fade*flare)
-		draw_arc(destination,101.-flare*21.,0.,TAU,48,hue,5.,true)
 		for j in (6 if frost else 4):
 			var a:=j*TAU/(6. if frost else 4.)+(.2 if frost else PI*.25)
 			shard(destination+Vector2.from_angle(a)*87.,a,17.*flare*fade,hue)
 	if t>.67:
 		var v:=(t-.67)/.33
-		draw_arc(destination,24.+64.*v,0.,TAU,40,color,7.*fade,true)
 		for j in 8:
 			var a:=TAU*j/8.
 			shard(destination+Vector2.from_angle(a)*(39.+67.*v),a,19.*fade,color)
