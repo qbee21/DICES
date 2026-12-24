@@ -83,7 +83,6 @@ func integration()->void:
 	var control:=Run.new("",0,r.s.duplicate(true))
 	for i in 12:
 		r.recalc()
-		r.exchange_preview(i%5)
 		expect(r.forecast()==control.forecast() and before==r.s,"forecast pure")
 	r=restore(r)
 	expect(r.preview==control.preview,"preview on load")

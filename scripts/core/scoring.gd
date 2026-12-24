@@ -270,7 +270,7 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 		rel[2]*=1.5
 		trace.append(["r65",2,1.5])
 	if ids and (ids.back()>=78 or s.ranks):Builds.score(s,id,ids,rel,trace,fire,cursed,counts,etched,indices)
-	if s.stats.trophies:T.score(s,id,rel,trace)
+	if s.stats.trophies:T.score(s,id,indices,rel,trace)
 	var bonuses:=G.evolve_score(s,id,counts,indices)
 	extra[0]+=bonuses[0]
 	extra[1]+=bonuses[1]

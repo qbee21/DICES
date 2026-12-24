@@ -1,5 +1,7 @@
 extends "res://scripts/ui/table.gd"
 
+const WorkshopCup=preload("res://scripts/ui/dice_cup.gd")
+
 func shelf_page()->void:
 	header(t("prices10"),true,true)
 	panel(65,145,1790,156,DIM,TEAL)
@@ -64,8 +66,7 @@ func orders_page()->void:
 		label(t("family"+str(g.family)).to_upper(),x,282,340,46,22,CREAM)
 		button("",x-5,328,350,429,"order_pick",i,col)
 		item_card(key,x,333,340,419)
-		var num:=label(str(i+1),x+14,346,45,46,26,SUN)
-		num.add_theme_stylebox_override("normal",skin(INK,TEAL,12))
+		label(str(i+1),x+14,346,45,46,26,SUN)
 		button((t("partner13") if g.partner else t("choose16"))+"   /   "+str(g.price),x,770,340,68,"order_pick",i,col,true,26)
 	panel(65,864,1790,157,DIM,TEAL,22,7)
 	if order_pick<0 or order_pick>=offers.size():
@@ -91,10 +92,9 @@ func orders_page()->void:
 func shop_page() -> void:
 	pic("textures/logo",52,16,268,103)
 	var title:=t(s.free if s.free else "shop")
-	panel(637,16,646,89,DIM,RIM,20,6)
-	label(title,661,18,598,82,51)
+	page_title(title,637,646)
 	if not s.free:
-		button("J   ·   "+t("board16"),345,37,240,62,"orders",0,SUN,not M.order_board(s).is_empty(),26)
+		button("J   ·   "+t("board16"),345,37,240,62,"orders",0,TEAL,not M.order_board(s).is_empty(),26)
 	trophy_button(1297,42)
 	chips(1590,42)
 	panel(56,130,620,139,DIM,RIM,20)
@@ -108,9 +108,6 @@ func shop_page() -> void:
 			var line:=t("trunk"+str((s.stage+s.goods.size())%6))
 			panel(903,180,323,117,CREAM,INK,7,5).set_meta("shop_line",true)
 			label(line,917,186,296,105,24,INK,1,true,true).set_meta("shop_line",true)
-		var sale:=label("SALE!",754 if prefs.reactions else 895,303,145,54,34,CREAM)
-		sale.rotation=-.1
-		sale.add_theme_stylebox_override("normal",skin(Color("d94343"),INK,3,3))
 	var prompt:="nav10"
 	if s.free:prompt="choose1"
 	if s.free=="black":prompt="blackinfo"
@@ -157,17 +154,23 @@ func shop_page() -> void:
 				txt=t("collect9" if g.get("claimed",false) else "notPicked")
 				if not g.get("claimed",false):panel(x,385,width,375,Color("19191da6"))
 		else:
-			var shortcut:=label(str(i+1),x+15,400,46,46,25,SUN)
-			shortcut.add_theme_stylebox_override("normal",skin(INK,RIM,12))
+			label(str(i+1),x+15,400,46,46,27,SUN)
 		var claim:=button(txt,x,775,width,78,"claim",i,SUN,not g.sold and (s.chips>=g.price or (s.mode!=3 and 60 in s.active and not s.debt and not s.free)))
-		claim.add_theme_stylebox_override("focus",skin(Color.TRANSPARENT,CREAM,13))
+		claim.add_theme_stylebox_override("focus",brush(Color.TRANSPARENT,INK))
 		claim.set_meta("slot",i)
 		if claim.disabled and not g.sold and s.chips<g.price:
 			tip(claim,t("short16")+" "+str(g.price-s.chips))
 		if g.get("claimed",false) and s.free:claim.add_theme_color_override("font_disabled_color",MINT)
 	if not s.free and s.get("counterfeit",false):
 		label(item("r117")+"   ·   "+item("r117","desc"),90,860,1220,42,21,SUN,0)
-	row_dice(79,909,94,false)
+	var cup:=WorkshopCup.new()
+	layer.add_child(cup)
+	cup.scale=Vector2.ONE*.83
+	cup.position=Vector2(350,919)
+	if not s.free and s.get("counterfeit",false):
+		cup.scale=Vector2.ONE*.66
+		cup.position.y=950
+	cup.setup(self,s.dice.size(),true)
 	button(hand_title(),653,918,298,78,"combos")
 	var price:=M.refresh_price(s)
 	if not s.free:button(t("refresh")+"   /   "+str(price),977,918,360,78,"refresh",0,SAPPHIRE,s.chips>=price).set_meta("shop_refresh",true)
@@ -317,7 +320,7 @@ func shop_direction(code:int)->void:
 	var lower:Array=[]
 	for b in buttons:
 		if b.has_meta("slot"):upper.append(b)
-		elif b.has_meta("shop_exit") or b.has_meta("shop_refresh"):lower.append(b)
+		elif b.has_meta("shop_exit") or b.has_meta("shop_refresh") or b.has_meta("cup_die"):lower.append(b)
 	var focused:=get_viewport().gui_get_focus_owner()
 	if code==KEY_DOWN:
 		lower.back().grab_focus()

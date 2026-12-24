@@ -57,6 +57,7 @@ static func allowed(s:Dictionary,index:int)->bool:
 			if not index:return s.event.rid>0 and (s.active.size()<M.capacity(s) or s.reserve.size()<3)
 			return s.uses.size()<2
 		"spring14":return s.bolts>0 or index==1
+		"crypt14":return not s.charge19 or index==1
 		"toll14":return s.bolts<2 or index==1
 	return true
 
@@ -91,7 +92,7 @@ static func act(s:Dictionary,index:int)->bool:
 				if not M.give(s,ev.rid,price):return false
 			else:s.uses.append([2,price])
 		"crypt14":
-			if not index:s.flips+=1
+			if not index:s.charge19=1
 			else:chips=5
 		"tower14":
 			if not index:
@@ -103,18 +104,4 @@ static func act(s:Dictionary,index:int)->bool:
 	ev.done=true
 	ev.pick=index
 	s.stats.events+=1
-	return true
-
-static func stake(s:Dictionary)->int:
-	if s.phase!="reward" or s.fight.has("gamble"):return 0
-	return mini(s.chips,int(s.paid_out/2.0))
-
-static func gamble(s:Dictionary,pick:int)->bool:
-	var wager:=stake(s)
-	if not wager or pick not in [0,1]:return false
-	var die:=1+D.rand(s,"gamble",6)
-	var delta:=wager if int(die>3)==pick else -wager
-	s.chips+=delta
-	s.stats.earned+=maxi(0,delta)
-	s.fight.gamble={"die":die,"delta":delta,"pick":pick}
 	return true

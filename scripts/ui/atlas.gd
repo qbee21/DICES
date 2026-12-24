@@ -75,13 +75,9 @@ func arrow(a:Vector2,b:Vector2,col:Color,lit:bool)->void:
 			for i in count:
 				dots.draw_circle(start.lerp(finish,(i+.5)/count),3.7,col,true,-1,true))
 		return
-	for thickness in [17,7]:
-		var line:=Line2D.new()
-		line.points=PackedVector2Array([start,finish-unit*9])
-		line.width=thickness
-		line.default_color=Color(col,.18) if thickness>7 else col
-		line.antialiased=true
-		layer.add_child(line)
+	var length:=start.distance_to(finish)-7.
+	var mid:=start+unit*(length*.5)
+	paint(mid.x-length*.5,mid.y-5,length,10,col).rotation=unit.angle()
 	var triangle:=Polygon2D.new()
 	var base:=finish-unit*18
 	var w:=unit.orthogonal()*11
@@ -132,7 +128,7 @@ func show_map()->void:
 	button("II",1650,40,90,64,"pause")
 	button("×" if playable else "‹",1760,40,90,64,"saves" if playable else "back")
 	panel(53,141,1257,690,Color("19191dd9"),RIM,28,9)
-	panel(62,148,1238,63,DIM)
+	paint(84,206,1175,4,Color(CREAM,.24))
 	label(t("stage")+"   %02d"%s.stage+"  /  "+("∞" if s.endless else str(s.goal)),88,151,344,62,32,CREAM,0)
 	label(t("pathkey"),442,151,559,62,23,LOW,2,true)
 	button("‹",1042,156,78,46,"select_node",[first-6,0],TEAL,first>s.stage)
@@ -143,7 +139,7 @@ func show_map()->void:
 		var x:=point8(st,0).x
 		var stage_color:=MINT if st==s.stage else LOW
 		var cap:=180 if st==s.stage else 82
-		panel(x-cap*.5,218,cap,39,INK,MINT if st==s.stage else RIM,13)
+		if st==s.stage:paint(x-cap*.5,254,cap,5,MINT)
 		label((t("where")+"  " if st==s.stage else "")+"%02d"%st,x-cap*.5+5,218,cap-10,39,22,stage_color)
 		for j in s.map[st-1].size():
 			var entry:Dictionary=s.map[st-1][j]
@@ -156,20 +152,14 @@ func show_map()->void:
 			var hit:=button("",pt.x-75,pt.y-58,150,116,"select_node",[st-1,j],TEAL,st>=s.stage)
 			var border:=SUN if chosen else (MINT if live or passed else (RIM if viable else TEAL))
 			for state in ["normal","disabled"]:hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-			hit.add_theme_stylebox_override("hover",skin(Color("ffecb917"),Color("ffde8680"),21))
-			var plinth:=preload("res://scripts/ui/gilt22.gd").new()
-			plinth.kind="pedestal"
-			plinth.position=pt+Vector2(-68,4)
-			plinth.extent=Vector2(136,31)
-			plinth.trim=border
-			plinth.lit=chosen
-			layer.add_child(plinth)
+			hit.add_theme_stylebox_override("hover",brush(Color("ffecb921"),CREAM))
+			if chosen:paint(pt.x-75,pt.y-58,150,116,Color(SUN,.19))
 			var art:String=s.stats.hidden.get(st,s.stats.rivals.get(st,entry.art))
 			if chosen:art=node.art
 			var side:=124 if entry.type=="boss" else (96 if entry.type=="pack" and s.map[st-1].size()<4 else 77)
 			var img:=route_portrait(art,pt+Vector2(0,21-side*.5),side)
 			if not viable and not passed and not chosen:img.modulate.a=.26
-			panel(pt.x-66,pt.y+23,132,34,INK,border,11)
+			paint(pt.x-69,pt.y+53,138,7 if chosen else 4,border)
 			var badge:String=entry.get("affix21","")
 			if badge:
 				pic(AFFIX_ICONS21[badge],pt.x-60,pt.y+19,34,34)
@@ -178,7 +168,7 @@ func show_map()->void:
 				tip(hit,t(art)+"   ·   "+t(badge)+"\n"+t(badge+"info"))
 			else:label(t(entry.type),pt.x-69,pt.y+21,138,33,23,tint if viable or chosen else LOW)
 			if live and playable:
-				panel(pt.x-72,pt.y-54,32,31,INK,border,10)
+				paint(pt.x-73,pt.y-55,35,34,INK)
 				label(str(j+1),pt.x-70,pt.y-54,28,30,19,SUN if chosen else MINT)
 			if viable and not passed and entry.type!="cache":
 				pic(entry.room,pt.x+46,pt.y-56,32,32)
@@ -223,14 +213,13 @@ func show_map()->void:
 		var hp_line:=label(hp_text+"   /   "+t("reward")+" +"+str(R.payout(s,node)),1358,434,486,43,26,col)
 		tip(hp_line,t("adaptationHint" if view_stage==s.stage else "futureHpHint"))
 	var hint:=t("loot8" if free else node.art+"info")
-	if s.mode==3 and boss and not node.get("hidden",false):hint=t("wagerMap") if not node.get("rival",false) else t(node.art+"info")
 	if node.elite:
 		hint=item("c"+str(node.challenge),"desc")
 		if node.challenge==8:hint+="  +"+str(node.shift)
 		if node.challenge==9:hint+="  "+t("h"+str(node.limit))
 		if R.victim(s,node):hint+="  "+item("r"+str(R.victim(s,node)))
 	if node.art in Run.E.ELITES:hint+="  "+t(node.art+"info")
-	if node.get("hidden",false):hint=t(node.art+"short17") if s.mode!=3 else t("wagerMap")
+	if node.get("hidden",false):hint=t(node.art+"short17")
 	if node.get("hidden",false):hint+="  "+t("sealsmall17")
 	if not free and 98 in s.active and R.victim(s,node)!=98:
 		hint+="   ·   "+t("pact16")+("  −1 / ×4" if r.attempts_for(node).pact else "  ×1")
@@ -268,7 +257,7 @@ func show_map()->void:
 			var selected:=alt==bool(i)
 			var active_color:=SUN if selected else TEAL
 			var b:=button("",1366,y,470,52,"detour19",0,active_color,playable and view_stage==s.stage and view_lane in open and not selected)
-			if selected:b.add_theme_stylebox_override("disabled",skin(INK,SUN,12,2))
+			if selected:b.add_theme_stylebox_override("disabled",brush(INK,SUN))
 			pic(room_id,1373,y+1,50,48)
 			label(("✓   " if selected else "")+t(room_id),1438,y,316,52,24,SUN if selected else CREAM,0)
 			label("B" if not selected and view_stage==s.stage and playable else "",1760,y,64,52,23,MINT)
@@ -326,28 +315,13 @@ func gate_choices(node:Dictionary)->void:
 		tip(pick,t(art+"info")+"  "+t("sealhelp17"))
 
 func guide_page()->void:
-	var move:Array=Run.Boss.MOVES[guide_id]
-	var ice:bool=move[0]=="ice17"
-	var tone:=BLUE if ice else Color("ff91b5")
 	var hidden:bool=guide_id in Run.Boss.HIDDEN.values()
-	header(t("book17")+"   /   "+t(guide_id))
-	panel(76,156,614,842,DIM,tone,28,8)
-	panel(106,188,554,412,INK,TEAL,25)
-	route_portrait(guide_id,Vector2(383,386),332)
-	label(t(guide_id),113,621,540,65,41,tone)
-	label(t(guide_id+"info"),127,701,512,142,28,CREAM,1,true,true)
-	if hidden:label(t("sealhelp17"),127,841,512,127,23,SUN,1,true,true)
-	else:label(t("rivalRule14" if guide_id in Run.E.RIVALS else "sealplan17"),127,841,512,127,23,LOW,1,true,true)
-	panel(725,156,1116,356,PANEL,TEAL,23)
-	label(t("pattern17")+"    /    "+t("phase17")+"  II",764,177,1007,60,35,SUN,0)
-	label(t("phasehelp17"),766,240,1025,106,26,CREAM,0,true,true)
-	for j in 3:pic("d"+str(4 if ice or j!=2 else 3),766+j*103,372,89,89)
-	label(t("icecast17" if ice else "hexcast17"),1099,339,690,148,25,LOW,0,true,true)
-	panel(725,539,1116,459,DIM,tone,23)
-	pic(move[0],761,562,109,109)
-	label(t(move[0])+"    /    "+t("counterI17" if hidden else "counterII17"),896,563,892,53,33,tone,0)
-	label(t("pair17" if move[1]==1 else "triple17"),896,615,894,48,26,LOW,0)
-	label(t(move[0]+"info"),768,671,1027,114,27,CREAM,0,true,true)
-	panel(756,800,1049,168,INK)
-	label(t("defend17"),780,805,993,55,28,MINT,0)
-	label(t(guide_id+"stop")+"  "+t("prevent17"),780,860,994,96,26,CREAM,0,true,true)
+	var condition:="sealhelp17" if hidden else ("rivalRule14" if guide_id in Run.E.RIVALS else "sealplan17")
+	header(t("book17"))
+	panel(181,235,1558,605,DIM)
+	route_portrait(guide_id,Vector2(490,498),401)
+	paint(287,706,406,11,SUN).rotation=-.032
+	label(t(guide_id),801,275,839,97,62,SUN,0)
+	label(t(guide_id+"info"),804,382,808,135,32,CREAM,0,true,true)
+	label(t("bossFreezeHelp"),804,529,808,134,29,MINT,0,true,true)
+	label(t(condition),804,688,808,112,25,LOW,0,true,true)

@@ -8,8 +8,8 @@ func menu_button(key:String,x:int,y:int,w:int,h:int,sz:int,arg:Variant=0)->void:
 	var b:=button(title,x,y,w,h,key,arg,TEAL,enabled,sz)
 	var face:=MenuFace.new()
 	b.add_child(face)
-	var font_size:=fit(HEAD,title.to_upper(),sz,w-face.padding(key,h))
-	face.setup(b,key,mini(font_size,int(h*.52)),not prefs.reduced and prefs.speed!=2)
+	var font_size:=fit(HEAD,title,roundi(sz*1.35),w-face.padding(key,h))
+	face.setup(b,key,mini(font_size,int(h*.67)),not prefs.reduced and prefs.speed!=2)
 
 func menu() -> void:
 	pic("textures/logo",86,10,650,319)
@@ -25,7 +25,7 @@ func menu() -> void:
 	if prefs.tray3d:menu_button("hall",743,965,257,66,23)
 	menu_button("setting",1676,965,204,66,24,"lang")
 	var version:=str(ProjectSettings.get_setting("application/config/version")).trim_suffix("-dev")
-	label("BLOCK ROLLERS    /    "+version+"     •     D E V",124,975,580,46,21,CREAM)
+	label("Block Rollers    /    "+version,124,975,580,46,21,LOW)
 	if error:label(t(error),72,299,688,51,23,RED)
 
 func reward_page() -> void:
@@ -34,23 +34,20 @@ func reward_page() -> void:
 		return
 	header(t("won"),false,true,855)
 	trophy_button(1256,43)
-	panel(386,393,1148,508,DIM,TEAL,27,9)
+	panel(386,338,1148,555,DIM)
 	var secret:bool=Run.E.unlocked(s)
 	var next_room:String=s.side.prize if s.side.prize else ("rare" if s.bonus else (s.route.secret if secret else s.route.room))
-	gilt("pedestal",855,449,210,41,PANEL,SUN)
-	pic(next_room,882,325,156,156)
+	paint(847,447,226,11,SUN).rotation=-.035
+	pic(next_room,866,264,188,188)
 	if secret:
 		panel(404,222,353,194,INK,MINT)
 		pic("chip" if s.route.secret==next_room else s.route.secret,533,237,95,95)
 		label(t("seal17"),419,324,324,38,22,MINT)
 		label(t(Run.Boss.HIDDEN[s.route.secret]),419,363,324,43,27,SUN)
-	label(t("stage")+"  %02d"%s.stage+"     /     "+form(s.bank)+"   ≥   "+form(s.target),452,488,1016,76,45,CREAM)
-	tip(label(t("reward")+"    +"+str(s.paid_out)+("   /   "+t("cleanbonus") if s.banks>=2 and not s.busts else ""),528,588,864,63,38,SUN),t("clean"))
-	if s.fight.get("prize",0) or s.fight.get("cleared",0):
-		var reward:=t("wagerCash") if s.fight.prize else t("wagerClean")
-		label(t("wagerWon")+"   "+reward,585,551,750,39,23,MINT)
-	elif s.fight.get("tax",0)>0:
-		label("−"+str(s.fight.tax)+" "+t("steal8"),585,548,750,39,23,RED)
+	label(t("stage")+"  %02d"%s.stage+"     /     "+form(s.bank)+"   ≥   "+form(s.target),452,467,1016,88,49,CREAM)
+	tip(label(t("reward")+"    +"+str(s.paid_out)+("   /   "+t("cleanbonus") if s.banks>=2 and not s.busts else ""),528,556,864,74,38,SUN),t("clean"))
+	if s.fight.get("tax",0)>0:
+		label("−"+str(s.fight.tax)+" "+t("steal8"),585,620,750,36,22,RED)
 	if s.contract>=0:label(t("mission")+"   /   "+(t("bonus"+str(s.contract)) if s.side.done else t("miss")),512,648,896,54,26,MINT if s.side.done else LOW)
 	if s.route.type=="boss" and Run.T.SETS.has(s.stage):
 		for rid in s.stats.trophies:
@@ -58,18 +55,6 @@ func reward_page() -> void:
 				var key:="r"+str(rid)
 				tip(pic(key,652,830,54,54),info(key))
 				label(t("trophyActive12")+"   ·   "+item(key),720,832,607,51,26,MINT,0)
-	if s.fight.has("gamble"):
-		var result:Dictionary=s.fight.gamble
-		panel(1163,222,342,194,INK,TEAL)
-		pic("d"+str(result.die),1288,240,92,92)
-		label("%+d"%result.delta,1172,328,324,41,29,MINT if result.delta>0 else RED)
-		var total:=label(t("net14")+"   +"+str(s.paid_out+result.delta),1172,368,324,42,23,CREAM)
-		tip(total,t("betResult14"))
-	elif Run.E.stake(s)>0:
-		panel(1163,211,342,216,DIM,RIM)
-		pic("bet14",1275,221,108,108)
-		var bet:=button(t("risk14")+"  "+str(Run.E.stake(s))+"   G",1181,338,300,67,"bet14",0,SUN,true,27)
-		tip(bet,t("bet14info")%Run.E.stake(s))
 	button(t(next_room)+"   ›",531,714,858,102,"advance",0,SUN,true,39)
 	button(t("pause"),780,947,360,68,"pause")
 
@@ -174,13 +159,14 @@ func settings() -> void:
 	var themes:=button(t("look")+"   /   "+t("look"+str(prefs.look)),1004,41,575,64,"setting","look",TEAL,profile.unlocked>0)
 	if not profile.unlocked:tip(themes,t("locked"))
 	var list:=["lang","master","music","sound","speed","reduced","crt","grain","chroma","particles","flash","shake","mode","size","vsync","fps","scale","keys","materials","reflections","reactions"]
+	panel(71,125,883,947,DIM)
+	panel(959,125,883,861,DIM)
 	for i in list.size():
 		var k:String=list[i]
 		var x:=82+888*(i%2)
 		var y:=136+84*int(i/2.0)
-		panel(x,y,856,79,PANEL)
 		var title:String={"lang":"language","mode":"window","vsync":"VSync","crt":"CRT","fps":"FPS"}.get(k,k)
-		label(t(title),x+27,y+4,380,72,29,LOW,0)
+		label(t(title),x+27,y+4,380,72,29,CREAM,0)
 		var txt:=str(prefs[k])
 		match k:
 			"lang": txt=["Русский","English"][prefs.lang]
@@ -215,7 +201,6 @@ func controls() -> void:
 
 func paused() -> void:
 	header(t("pause"))
-	panel(571,184,779,731,DIM,TEAL)
 	for i in 5:
 		var key:String=["resume","options","journal","copy","saves"][i]
 		button(t(key),636,231+i*129,648,89,"back" if not i else key,0,SUN if i==0 else TEAL,true,35)
@@ -236,7 +221,6 @@ func trophy_gallery(picking:bool)->void:
 		route_portrait(boss,Vector2(224,230),150)
 		label(t(boss),321,171,493,58,39,CREAM,0)
 		var reward:=t("reward")+"    +"+str(s.paid_out)
-		if s.fight.orders:reward+="     /     "+t("ordersPaid12")+"  +"+str(s.fight.orders)
 		label(reward,321,242,506,46,26,SUN,0)
 		label(t("trophyHint12"),862,164,875,135,31,MINT,0,true,true)
 	else:
@@ -245,7 +229,7 @@ func trophy_gallery(picking:bool)->void:
 			var icon:String=data.stats.get("rivals",{}).get(5*(i+1),"boss"+str(i+1))
 			var selected_tab:bool=i==chapter
 			var card:=button("",x,154,531,145,"trophy_chapter",i,PANEL)
-			card.add_theme_stylebox_override("normal",skin(PANEL,MINT if selected_tab else TEAL,20,5))
+			card.add_theme_stylebox_override("normal",brush(DIM,MINT if selected_tab else Color.TRANSPARENT))
 			route_portrait(icon,Vector2(x+76,226),126)
 			label(t("stage")+"  %02d"%((i+1)*5),x+158,177,351,36,23,SUN,0)
 			label(t(icon),x+158,218,347,55,33,MINT if selected_tab else CREAM,0)
@@ -261,8 +245,7 @@ func trophy_gallery(picking:bool)->void:
 			buttons.erase(area)
 		item_card(key,x,345,531,465)
 		if picking:
-			var digit:=label(str(i+1),x+17,361,52,52,29,accent)
-			digit.add_theme_stylebox_override("normal",skin(INK,accent,13))
+			label(str(i+1),x+17,361,52,52,29,accent)
 			button(t("take"),x,836,531,87,"take_trophy",i,SUN,true,35)
 		else:
 			panel(x,835,531,87,DIM,MINT if taken else TEAL)
@@ -276,17 +259,3 @@ func trophy_gallery(picking:bool)->void:
 			label(state,x+14,844,503,69,26,MINT if taken else LOW)
 	if picking:button(t("pause"),777,963,364,71,"pause")
 	else:label(t("trophyHistory12" if archived else "trophyGuide12"),173,950,1574,97,26,LOW,1,true,true)
-
-func bet_page()->void:
-	header(t("bet14"),true,true,930)
-	var wager:=Run.E.stake(s)
-	panel(212,157,1496,740,DIM,TEAL,30,7)
-	pic("bet14",825,164,270,237)
-	label(t("bet14info")%wager,374,408,1172,127,33,CREAM,1,true,true)
-	for j in 2:
-		var x:=338+j*665
-		var choice:=button("",x,571,580,247,"gamble14",j,PANEL)
-		choice.add_theme_stylebox_override("normal",skin(PANEL,[MINT,SUN][j],22,6))
-		label(str(j+1)+"   ·   "+t("lower14" if not j else "higher14"),x+22,586,536,64,36,[MINT,SUN][j])
-		for i in 3:pic("d"+str(j*3+i+1),x+76+152*i,670,123,123)
-	button(t("cancel14")+"    Esc",628,933,664,78,"back",0,MINT)

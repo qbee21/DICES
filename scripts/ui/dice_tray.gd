@@ -51,13 +51,14 @@ func attitude(i:int,value:int)->Basis:
 	var turn:=Basis(Vector3.RIGHT,PI) if value==6 else Basis(Quaternion(TOPS[value],Vector3.UP))
 	return Basis(Vector3.UP,toss.yaw[i])*turn
 
-func pose(i:int,ground:Vector2,rot:Basis,lift:float)->void:
-	var edge:=MOON_EDGE if toss and toss.playfield==Toss.MOON else EDGE
+func pose(i:int,ground:Vector2,rot:Basis,lift:float,factor:float=1.)->void:
+	var edge:=(MOON_EDGE if toss and toss.playfield==Toss.MOON else EDGE)*factor
 	var dz:float=(ground.y-CENTER.y+sin(TILT)*edge*50.)/(100*cos(TILT))
 	# Support height follows the lowest rotating corner, even at contact.
 	var h:float=(.355*(absf(rot.x.y)+absf(rot.y.y)+absf(rot.z.y))+.145)*edge
 	var pos:=Vector3((ground.x-CENTER.x)*.01,h+lift,dz)
 	bodies[i].transform=Transform3D(rot.scaled(Vector3.ONE*edge),pos)
+	shadows[i].scale=Vector3.ONE*factor
 	shadows[i].position=Vector3(pos.x+.095,0,dz+.081)
 	shadows[i].material_override.set_shader_parameter("strength",.82/(1.+lift*.8))
 
@@ -113,9 +114,13 @@ func play(values:Array,held:int,seconds:float)->void:
 func frame(t:float,values:Array,held:int)->void:
 	for i in values.size():
 		if held&(1<<i):continue
+		var factor:=toss.fly_scale(i,t)
+		bodies[i].visible=factor>0.
+		shadows[i].visible=factor>0.
+		if factor==0.:continue
 		var point:=toss.position(i,t)
 		var rot:=toss.rotation(i,t)*attitude(i,tops[i])
-		pose(i,Vector2(point.x,point.y),rot,point.z)
+		pose(i,Vector2(point.x,point.y),rot,point.z,factor)
 	redraw()
 
 func lift_die(i:int,seconds:float)->void:

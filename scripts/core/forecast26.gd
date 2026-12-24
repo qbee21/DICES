@@ -37,8 +37,9 @@ func _init(r:Run,all_in:bool=false)->void:
 	# scoring it again (especially expensive with several wild dice).
 	_probe=Run.new("FORECAST26")
 	if all_in:_state.wager26=true
+	var held:int=r.frozen_mask() if hot else _state.held
 	for i in _state.values.size():
-		if hot or not _state.held&(1<<i):_free.append(i)
+		if not held&(1<<i):_free.append(i)
 	if not hot:
 		odds=Run.Risk.odds(_state,r.next_risk())
 		if r.insured() or Run.S.Res19.protected_roll(_state,_hand):odds.misses=0

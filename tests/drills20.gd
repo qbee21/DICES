@@ -20,15 +20,11 @@ func _initialize()->void:
 		verify(not Drills.solved(art,first),art+" needs action")
 		verify(Drills.deal(i).s==copy,art+" repeatable")
 		match art:
-			"boss1","boss3","oracle17":
-				if art=="boss3":verify(game.exchange(3),art+" trade")
-				if art=="oracle17":verify(game.exchange(4),art+" trade")
-				verify(game.tactic("pin",1) and game.tactic("pin",2),art+" pins")
+			"boss1","boss2","boss3","boss4","winter17","oracle17":
+				var slot:int={"boss1":2,"boss2":4,"boss3":3,"boss4":1,"winter17":0,"oracle17":4}[art]
+				verify(game.power(1,slot),art+" craft")
 			"pack","sappers":verify(game.tactic("target",0),art+" support")
 			"medics":verify(game.tactic("target",1),art+" guard")
-			"boss2":verify(game.exchange(1) and game.tactic("pin",2),art+" timed")
-			"boss4":verify(game.tactic("flip",0),art+" flip")
-			"winter17":verify(game.exchange(1),art+" trade")
 		var before:=game.s.duplicate(true)
 		var hit:=game.forecast()
 		verify(Drills.solved(art,hit),art+" goal "+str(hit))

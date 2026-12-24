@@ -16,7 +16,7 @@ static func claim(s:Dictionary,slot:int)->bool:
 	s.stats.used.append(options[slot])
 	return true
 
-static func score(s:Dictionary,id:int,rel:Array,trace:Array)->void:
+static func score(s:Dictionary,id:int,indices:Array,rel:Array,trace:Array)->void:
 	for rid in s.stats.trophies:
 		var col:=2
 		var amount:=1.5
@@ -31,6 +31,11 @@ static func score(s:Dictionary,id:int,rel:Array,trace:Array)->void:
 				if id not in [4,6,7,8]:continue
 				col=0
 				amount=25.
+			72:
+				if s.fight.get("effect","")!="ice17":continue
+				if s.fight.marked not in indices and s.fight.get("extra21",-1) not in indices:continue
+				col=0
+				amount=25.
 			75:
 				if id not in [3,6]:continue
 			76:
@@ -41,9 +46,6 @@ static func score(s:Dictionary,id:int,rel:Array,trace:Array)->void:
 		if col==2:rel[2]*=amount
 		else:rel[col]+=amount
 		trace.append(["r"+str(rid),col,amount])
-
-static func exchanges(s:Dictionary)->int:
-	return 2 if 72 in s.stats.trophies else 1
 
 static func record(s:Dictionary,rid:int)->void:
 	s.stats.trophy_hits[rid]=s.stats.trophy_hits.get(rid,0)+1

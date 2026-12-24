@@ -69,7 +69,7 @@ func _initialize()->void:
 	await key(KEY_S)
 	verify(ui.gate_node().art=="winter17" and r.s==before,"no writes during selection")
 	await snap("gate")
-	await click(Vector2(1430,280))
+	await key(KEY_D)
 	verify(ui.page=="book17" and ui.guide_id=="winter17","dossier")
 	await snap("guide")
 	await key(KEY_ESCAPE)
@@ -82,7 +82,7 @@ func _initialize()->void:
 	await create_timer(.41).timeout
 	await snap("preview")
 	var forecast:=r.forecast()
-	verify(forecast.second and forecast.effect=="ice17","counter")
+	verify(forecast.effect=="ice17","counter")
 	ui.last_action=-1000
 	ui.dispatch("bank")
 	verify(ui.busy and r.s.fight.effect=="ice17","commit then animate")
@@ -97,16 +97,13 @@ func _initialize()->void:
 	await process_frame
 	verify(marked()==forecast.marked,"marker on die")
 	await key(KEY_1+forecast.marked)
-	verify(not r.s.held,"frost")
+	verify(r.s.held==(1<<forecast.marked) and r.iced(forecast.marked),"frozen die stays held")
 	ui.notice.hide()
 	await snap("frost")
-	await key(KEY_D)
+	await click(Vector2(720,225))
 	verify(ui.page=="book17","book in combat")
 	await key(KEY_D)
-	verify(ui.page=="round" and r.s.fight.second,"back in combat")
-	await key(KEY_F)
-	verify(ui.page=="exchange9" and not r.exchange_preview(forecast.marked),"frozen trade")
-	await key(KEY_ESCAPE)
+	verify(ui.page=="round" and r.iced(forecast.marked),"back in combat")
 	ui.prefs.lang=1
 	ui.prefs.scale=1.15
 	r=gate()
@@ -124,23 +121,23 @@ func _initialize()->void:
 	ui.last_action=-1000
 	ui.dispatch("bank")
 	await create_timer(.68).timeout
-	verify(not ui.busy and r.s.fight.effect=="hex17","hex reply")
+	verify(not ui.busy and r.s.fight.effect=="ice17","oracle frost")
 	r.s.bolts=2
 	r.roll(false,[1,1,2,3,5])
 	ui.render()
-	await snap("hex_en")
-	verify(r.forecast().loss>0 and marked()==0,"forecast third mark")
+	await snap("frost_en")
+	verify(not r.forecast().loss and marked()==r.s.fight.marked,"single frozen die")
 	ui.prefs.tray3d=false
 	ui.prefs.lang=0
 	ui.prefs.scale=1.
 	ui.render()
-	await snap("hex")
+	await snap("frost_flat")
 	r.s.defer=3000.
 	ui.render()
 	ui.last_action=-1000
 	ui.dispatch("bank")
 	await create_timer(.68).timeout
-	verify(ui.page=="reward" and r.s.flips==3 and not r.s.fight.effect,"defeat animation")
+	verify(ui.page=="reward" and r.s.charge19==1 and not r.s.fight.effect,"defeat animation")
 	ui.prefs.reduced=true
 	r=gate()
 	await key(KEY_S)
@@ -149,7 +146,7 @@ func _initialize()->void:
 	ui.render()
 	ui.last_action=-1000
 	ui.dispatch("bank")
-	verify(not ui.busy and marked()==0,"instant")
+	verify(not ui.busy and r.iced(r.s.fight.marked),"instant")
 	await live_route()
 	print("Screens17 ",checks," checks, ",bad," failures")
 	ui.queue_free()

@@ -101,13 +101,10 @@ func _initialize()->void:
 		await key(KEY_T)
 		verify(ui.page=="round" and before==r.s,"return to preview")
 		if depth==20:
-			await key(KEY_F)
-			await snap("trade")
-			await key(KEY_4)
-			verify(r.s.fight.trades==1 and r.can_exchange(),"trade still available")
-			await key(KEY_F)
-			await key(KEY_5)
-			verify(r.s.fight.trades==2 and not r.can_exchange(),"second exchange")
+			verify(r.bank() and r.roll(false,[1,1,1,1,1]),"score with a frozen die")
+			ui.changed()
+			verify(r.frozen_mask()==r.s.held and ui.item_nodes.has("r72"),"frozen bonus on table")
+			await snap("frost")
 	ui.prefs.lang=1
 	ui.prefs.scale=1.15
 	ui.launch(killed(15))

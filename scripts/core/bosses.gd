@@ -1,15 +1,5 @@
 extends RefCounted
-const D=preload("res://scripts/core/data.gd")
-const P=preload("res://scripts/core/numbers.gd")
-
-# Effect, minimum enemy rank, and the face that cancels it. Zero uses a hand condition.
-const MOVES={
-	"boss1":["ice17",2,6], "boss2":["ice17",1,-1],
-	"boss3":["hex17",1,0], "boss4":["hex17",2,0],
-	"raven14":["hex17",1,1], "glass14":["ice17",1,0],
-	"hound14":["ice17",2,0], "shade14":["hex17",1,0],
-	"winter17":["ice17",1,5], "oracle17":["hex17",1,0],
-}
+const IDS=["boss1","boss2","boss3","boss4","raven14","glass14","hound14","shade14","winter17","oracle17"]
 const HIDDEN={"crypt14":"oracle17","tower14":"winter17"}
 
 static func unlock(s:Dictionary)->void:
@@ -27,37 +17,9 @@ static func hidden(s:Dictionary,node:Dictionary,depth:int,art:String)->Dictionar
 	other.hidden=true
 	return other
 
-static func second(s:Dictionary,left:float)->bool:
-	return left>0. and (s.fight.second or left<=P.mul(s.target,D.balance.phase_hp) or s.fight.turn>=1)
-
-static func counter(s:Dictionary,p:Dictionary,rank:int,next_phase:bool)->String:
-	var art:String=s.route.art
-	var hand:int=p.get("id",-1)
-	if hand<0:return ""
-	if art=="warden14" and hand<4:return "ice17"
-	if art=="moth14" and not has_face(p,5):return "hex17"
-	if not MOVES.has(art) or not (next_phase or s.route.get("hidden",false)):return ""
-	var move:Array=MOVES[art]
-	if rank<move[1]:return ""
-	var safe:int=s.fight.aim if move[2]<0 else move[2]
-	if safe and has_face(p,safe):return ""
-	match art:
-		"boss3":
-			if hand==order_hand(s):return ""
-		"boss4":
-			if s.series>0:return ""
-		"glass14":
-			if not (has_face(p,1) or has_face(p,3) or has_face(p,5)):return ""
-		"hound14":
-			if hand in [3,5,6,7,8]:return ""
-		"shade14":
-			if hand!=s.fight.last_hand:return ""
-		"oracle17":
-			if hand>=4:return ""
-	return move[0]
-
-static func order_hand(s:Dictionary)->int:
-	return [4,3,6][s.fight.turn%3]
+static func frozen_mask(s:Dictionary)->int:
+	if s.fight.get("effect","")!="ice17" or s.route.type!="boss":return 0
+	return 1<<s.fight.marked
 
 static func has_face(p:Dictionary,value:int)->bool:
 	if not p.has("resolved"):return false
@@ -66,7 +28,12 @@ static func has_face(p:Dictionary,value:int)->bool:
 	return false
 
 static func slot(s:Dictionary)->int:
-	return (s.fight.turn+maxi(0,s.fight.aim-1)+s.stage)%(4 if s.rule==2 else s.dice.size())
+	var count:int=4 if s.rule==2 else s.dice.size()
+	if s.route.type=="boss":
+		# Chapter ends usually fall on a multiple of five. Vary the slot without a draw.
+		var key:String=s.key+"/ice/"+str(s.stage)
+		return key.sha256_text().left(8).hex_to_int()%count
+	return (s.fight.turn+s.stage)%count
 
 static func clear_mark(f:Dictionary)->void:
 	f.erase("extra21")

@@ -20,7 +20,7 @@ static func change(s:Dictionary,offer:Dictionary,die:int,face:int,value:int,choi
 	var shadow:=s.duplicate(true)
 	return shadow if Market.upgrade(shadow,offer.kind,id,die,face,value,0,0) else {}
 
-# Physical sides are equiprobable. Mirrors, wildcards, exchanges and copied results
+# Physical sides are equiprobable. Mirrors, wildcards and copied results
 # can still alter the value that ultimately scores.
 static func sides(s:Dictionary,die:int)->Array:
 	var values:=[]

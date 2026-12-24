@@ -61,7 +61,6 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 		var dealt:=C.minus(old.hp[i],low)
 		var dead:bool=old.hp[i]>0. and hit.hp[i]<=0.
 		if dead and (i==picked or break_kind<0):break_kind=Finish.break_kind(kind,i,team)
-		var phase:bool=hit.second and not old.second
 		var action:=""
 		var col:=GOLD
 		if hit.hp[i]>0.:
@@ -77,16 +76,15 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 			elif hit.tax and i==0:
 				action="take"
 			elif hit.block and not ally:
-				action="guard" if team or kind not in ["boss1","boss2","boss3","boss4"] else "ward"
-				col=VIOLET if hit.echo else ICE
-			elif phase:action="phase"
+				action="guard"
+				col=ICE
 		var pos:=Vector2(552.+446*i,254.)
 		var dest:=Vector2(650.+350*i,578.) if team else Vector2(782,589)
 		var at:=.32 if i==picked else (.48 if dealt>0. else 2.)
 		if retaliate_only:at=2.
 		var blocked:bool=i==picked and shielded and not pierce and hit.damage<=0.
 		actors.append({"origin":pos,"dest":dest if full else pos,"size":61. if team else 69.,
-			"time":at,"alive":old.hp[i]>0. or revived,"dead":dead,"revived":revived,"absent":old.hp[i]<=0.,"phase":phase,"blocked":blocked,
+			"time":at,"alive":old.hp[i]>0. or revived,"dead":dead,"revived":revived,"absent":old.hp[i]<=0.,"blocked":blocked,
 			"action":action,"color":col,"low":low,"restore":restore,"dealt":dealt})
 		if action:text_color=col
 	if hit.heal:text_color=HEAL
@@ -190,12 +188,8 @@ func _draw()->void:
 			Finish.emblem(self,center,(beat-a.time)/(1.-a.time),art,excess)
 		elif reply.effect:
 			crest(center,radius,col,fade)
-		elif a.phase:
-			for j in 12:
-				var dir:=Vector2.from_angle(j*PI/6.-beat*1.1)
-				draw_line(center+dir*(radius*.68),center+dir*radius,Color(col,.65*fade),7.,true)
 
-# Silhouettes around the second-phase attack keep the foul and the block distinct
+# Silhouettes around the attack keep the foul and the block distinct
 # even when red and blue are difficult to tell apart.
 func crest(center:Vector2,radius:float,col:Color,alpha:float)->void:
 	var v:=smoothstep(.38,.70,beat)
@@ -291,7 +285,7 @@ func foreground()->void:
 		var v:=smoothstep(.48,.88,beat)
 		var radius:=(103. if full else 56.)*v
 		if reply.block and (actors.size()==1 or i==1):
-			var col:=ICE if not reply.echo else VIOLET
+			var col:=ICE
 			barrier(pt+Vector2(0,40 if full else 19),radius*.86,col,f*v,0.)
 		if a.action=="interrupt21":
 			var mark:=pt+Vector2(0,-radius*.82)

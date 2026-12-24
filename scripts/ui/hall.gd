@@ -23,7 +23,7 @@ var moon:=false
 var boss22:=false
 
 static func spot22(i:int,team:bool,boss:bool)->Vector2:
-	return Vector2((738 if not i else 1182) if team else (720 if boss else 817),225)
+	return Vector2((738 if not i else 1182) if team else (720 if boss else 285),225)
 
 var eyes_on:=""
 var flight:Tween

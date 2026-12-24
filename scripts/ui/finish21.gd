@@ -15,7 +15,7 @@ static func overkill(old:Dictionary,hit:Dictionary)->bool:
 	return left>0. and hit.damage>=P.mul(left,1.5)
 
 static func dramatic(art:String,old:Dictionary,hit:Dictionary)->bool:
-	return hit.hand>=0 and hit.hp.max()<=0. and (art in Boss.MOVES or overkill(old,hit))
+	return hit.hand>=0 and hit.hp.max()<=0. and (art in Boss.IDS or overkill(old,hit))
 
 static func duration(seconds:float,mode:int,art:String,old:Dictionary,hit:Dictionary,particles:bool=true)->float:
 	if seconds<=0. or mode not in [0,3] or not particles or not dramatic(art,old,hit):return seconds
@@ -123,7 +123,7 @@ func reset()->void:
 # 2D portrait fragments and the chips share the same damped flight as 3D pieces.
 static func scatter(ink:Node2D,center:Vector2,t:float,kind:String,excess:bool,flat:bool,team:bool)->void:
 	if t<=0. or t>=1.:return
-	var boss:=kind in Boss.MOVES
+	var boss:=kind in Boss.IDS
 	var color:=GOLD
 	if kind in ["winter17","mage21","glass14"]:color=FROST
 	elif kind in ["boss4","oracle17","shade14"]:color=VIOLET

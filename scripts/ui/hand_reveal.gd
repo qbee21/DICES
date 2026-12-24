@@ -23,7 +23,12 @@ var cue:AudioStreamPlayer
 
 func start(ui,hand:Dictionary)->void:
 	moon=ui.moon_table()
-	if moon:center_ui=Vector2(960,404)
+	if moon:
+		var name_label:=ui.layer.get_node_or_null("CourtHand") as Label
+		if name_label:
+			var tw:=name_label.create_tween()
+			tw.tween_property(name_label,"scale",Vector2.ONE*1.07,.08)
+			tw.tween_property(name_label,"scale",Vector2.ONE,.15)
 	particles=ui.prefs.particles
 	flash=ui.prefs.flash
 	seconds=.45 if ui.prefs.speed==1 else .7
@@ -86,9 +91,10 @@ func _draw()->void:
 	var fade:=smoothstep(0.,.065,t)*(1.-smoothstep(.85,1.,t))
 	for i in centers.size():
 		if card.mask & (1<<i):highlight(i,t,fade)
+	if moon:return
 	# Keep the static score and the temporary card from reading as two awards.
 	draw_set_transform(center_ui)
-	draw_rect(Rect2(-744,-35,1488,69) if moon else Rect2(-674,-22,1348,45),Color(INK,smoothstep(0.,.04,t)))
+	draw_rect(Rect2(-674,-22,1348,45),Color(INK,smoothstep(0.,.04,t)))
 	for side in [-1,1]:
 		for j in 3:
 			var x:float=side*(643.-j*42.-t*84.)

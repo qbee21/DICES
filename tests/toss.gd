@@ -10,7 +10,40 @@ func verify(ok:bool,what:String)->void:
 		if bad<4:print("FAIL ",what)
 		bad+=1
 
+func cup_flights()->void:
+	var toss:=Toss.new()
+	toss.rng.seed=123826
+	var releases:Array[Vector3]=[Vector3(787,585,.34),Vector3(930,552,.362),Vector3(1064,574,.39),Vector3(860,648,.42),Vector3(999,615,.47)]
+	for field in [Toss.AREA,Toss.MOON]:
+		toss.playfield=field
+		for n in [4,5]:
+			var max_step:=0.
+			var top:=INF
+			for k in 50:
+				toss.throw_dice(k,n,0,[],releases.slice(0,n))
+				for i in n:
+					var r:=releases[i]
+					verify(toss.fly_scale(i,r.z-.001)==0. and is_equal_approx(toss.fly_scale(i,r.z),.55) and toss.fly_scale(i,r.z+.16)==1.,"scale at rim")
+					verify(toss.position(i,r.z).is_equal_approx(Vector3(r.x,r.y,0.)),"leave from rim")
+					for contact in toss.flights[i].hits:
+						verify(contact.x>r.z and contact.x<1.,"contact after release")
+					for step in range(1,Toss.STEPS+1):
+						var t:=step*Toss.DT
+						if t<r.z:continue
+						var point:=toss.position(i,t)
+						var prev:=toss.position(i,t-Toss.DT)
+						top=minf(top,point.y-point.z*31.)
+						max_step=maxf(max_step,point.distance_to(prev))
+					var p:=toss.centers[i]
+					verify(toss.position(i,1.)==Vector3(p.x,p.y,0.) and toss.rotation(i,1.).is_equal_approx(Basis.IDENTITY),"settles upright")
+			print("Cup ",n," top ",top," max step ",max_step)
+			verify(max_step<55.,"continuous flight from cup")
+			verify(top>=459.99,"dice within viewport")
+			toss.throw_dice(51,n,1)
+			verify(toss.fly_scale(1,0.)==1. and toss.fly_scale(0,0.)==1.,"standard reroll resets cup")
+
 func _initialize()->void:
+	cup_flights()
 	var toss:=Toss.new()
 	toss.rng.seed=123826
 	var sample:=Foley.new()

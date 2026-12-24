@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="818" height="506" viewBox="0 0 409 253">
+  <!-- Metal carry handle and tuner knobs behind the front panel. -->
+  <g stroke="#120f12" stroke-linejoin="round" stroke-width="4">
+    <path d="M7 68L29 10Q32 5 41 5L266 17Q279 17 282 26L294 63L267 64L257 38L49 28L33 69Z" fill="#746254"/>
+    <path d="M5 66L25 9Q27 3 35 3L260 15Q268 15 271 23L284 63H266L256 33L41 21L26 67Z" fill="#d8b892"/>
+    <path d="M47 6L249 17L252 33L43 22Z" fill="#322929"/>
+    <path d="M51 46L57 34L99 36L104 50L108 38L151 40L153 54L158 42L201 44L204 58L209 46L241 48L244 61Z" fill="#c19d78"/>
+    <path d="M291 66L294 44Q302 39 320 44L323 69ZM331 69L334 47Q347 40 359 48L363 73Z" fill="#917964"/>
+    <path d="M-9 47L16 38L368 58L390 71L408 237L405 268H-13Z" fill="#211e22" stroke-width="6"/>
+    <path d="M-9 47L16 38L366 56L380 69L-6 69Z" fill="#b69472" stroke-width="3"/>
+    <path d="M-12 48L365 62Q382 63 384 79L400 223V264H-12Z" fill="#927b6b" stroke-width="6"/>
+  </g>
+  <g fill="none" stroke="#fff1d2" stroke-linecap="round">
+    <path d="M15 45L27 12Q28 5 36 6L47 7M51 9L125 13M133 13L165 15M252 18L265 20L270 33M56 37L89 39M111 41L130 42M161 44L184 45M212 48L227 49M297 46L295 52M301 45L300 52M337 48L336 54M343 47L342 54" stroke-width="2"/>
+    <path d="M0 50L252 59M288 61L362 64Q378 65 380 78L390 157" stroke-width="3"/>
+  </g>
+  <!-- Recessed display with a chamfered cream rim. -->
+  <path d="M-3 54L363 66Q376 66 377 79L391 229H-5Z" fill="#c0a184" stroke="#282021" stroke-width="2"/>
+  <path d="M-4 60L359 70L359 74L-4 70ZM-5 156H377V168L-5 172Z" fill="#8e7663"/>
+  <path d="M31 67L342 74Q354 74 357 85L363 132Q364 146 351 146L33 146Q21 146 21 135L20 80Q20 67 31 67Z" fill="#fee4bf" stroke="#281d1b" stroke-width="3"/>
+  <path d="M33 70L342 77Q352 77 353 87L359 133Q360 142 349 142H34Q25 142 25 134V80Q25 70 33 70Z" fill="#141317"/>
+  <path d="M28 103L28 82Q28 74 35 74L344 80Q349 80 350 86L351 101Z" fill="#262326"/>
+  <path d="M33 76L152 78L112 91L28 95L28 82Z" fill="#393334"/>
+  <path d="M131 85V134M230 85V134" stroke="#a79581" stroke-width="2"/>
+  <!-- Vents, tape well, reel windows and hardware. -->
+  <g stroke="#21191b" fill="none" stroke-linecap="round">
+    <path d="M0 77H13M0 84H13M0 91H13M0 98H13M0 105H13M0 112H13M0 119H13M0 126H13M0 133H13M363 84H372M364 91H373M365 98H374M365 105H375M366 112H375M367 119H376M368 126H377M369 133H378" stroke-width="4"/>
+    <path d="M-5 148L387 151M112 154L112 265M273 154V264M124 236H269" stroke-width="3"/>
+    <path d="M121 152H263V228H121Z" fill="#65554e" stroke-width="3"/>
+    <path d="M127 159H257V221H127Z" fill="#272224" stroke-width="2"/>
+    <path d="M135 167H248V211H135Z" fill="#b07541" stroke-width="3"/>
+    <path d="M145 174H239V201H145Z" fill="#eed0a0"/>
+    <path d="M155 175H230V200H155Z" fill="#402c25"/>
+    <circle cx="158" cy="188" r="13" fill="#151416" stroke="#b57f59" stroke-width="4"/>
+    <circle cx="226" cy="188" r="13" fill="#151416" stroke="#b57f59" stroke-width="4"/>
+    <path d="M181 182H204V193H181Z" fill="#a58667"/>
+    <path d="M143 157H194M203 157H241M127 224H255M129 237H257" stroke="#f8debf" stroke-width="2"/>
+    <path d="M137 257V240H246V257" fill="#d5b891" stroke-width="4"/>
+    <path d="M158 241V256M180 241V256M201 241V256M223 241V256" stroke-width="4"/>
+    <path d="M230 242H242V254H230Z" fill="#b93824"/>
+    <path d="M51 12L75 14M181 21L244 25M36 8L32 16M261 21L265 26M142 60L168 60M122 59L128 59M280 66L295 68M331 65L337 66M19 93V116M370 143L373 138M88 150L120 152M267 163L274 155" stroke-width="1.5"/>
+  </g>
+  <g fill="#4a3731">
+    <circle cx="36" cy="12" r="2"/><circle cx="261" cy="23" r="2"/><circle cx="365" cy="74" r="3"/>
+    <circle cx="144" cy="209" r="2"/><circle cx="242" cy="209" r="2"/><circle cx="129" cy="154" r="2"/><circle cx="254" cy="154" r="2"/>
+    <path d="M34 14L39 10M258 24L264 21M363 75L367 73M157 184V192M154 188H162M225 184V192M222 188H230" stroke="#e8caae" stroke-width="2"/>
+  </g>
+</svg>

@@ -8,6 +8,8 @@ const P=preload("res://scripts/core/numbers.gd")
 const Save=preload("res://scripts/core/storage.gd")
 const HEAD=preload("res://assets/fonts/russoone.ttf")
 const TEXT=preload("res://assets/fonts/rubik.ttf")
+const CHALK=preload("res://assets/block/chalk/Caveat-Bold.ttf")
+const STROKE=preload("res://assets/block/chalk/stroke.svg")
 const Block=preload("res://scripts/ui/block.gd")
 var talk=preload("res://scripts/ui/reactions_block.gd").new()
 const INK=Color("19191d")
@@ -112,12 +114,52 @@ func skin(bg: Color,border: Color=Color.TRANSPARENT,rad: int=16,shadow: int=0) -
 		st.shadow_offset=Vector2(3,shadow)
 	return st
 
+# Keep the brush on the control itself so hover, focus and page motion stay in sync.
+class Brush extends StyleBox:
+	var fill:Color
+	var mark:Color
+
+	func _init(bg:Color,line:Color)->void:
+		fill=bg
+		mark=line
+
+	func _draw(canvas:RID,rect:Rect2)->void:
+		var w:=rect.size.x
+		var h:=rect.size.y
+		if fill.a>0:
+			if h<=145 and w<=1024:
+				STROKE.draw_rect(canvas,rect,false,fill)
+			else:
+				# Use short passes at the edges of wide sheets to keep corners legible.
+				draw_rect_body(canvas,rect)
+		if mark.a>0:
+			STROKE.draw_rect(canvas,Rect2(rect.position+Vector2(w*.09,h-6),Vector2(w*.82,7)),false,mark)
+
+	func draw_rect_body(canvas:RID,rect:Rect2)->void:
+		var edge:=minf(24,rect.size.y*.2)
+		var top:=Rect2(rect.position,Vector2(rect.size.x,edge))
+		RenderingServer.canvas_item_add_rect(canvas,rect.grow_individual(-5,-edge*.5,-5,-edge*.5),fill)
+		STROKE.draw_rect(canvas,top,false,fill)
+		top.position.y=rect.end.y-edge
+		STROKE.draw_rect(canvas,top,false,fill)
+
+func brush(bg:Color,line:Color=Color.TRANSPARENT)->StyleBox:
+	return Brush.new(bg,line)
+
+func chalk_page()->bool:
+	return page!="round" and page!="practice20"
+
 func panel(x:float,y:float,w:float,h:float,bg:Color=PANEL,border:Color=Color.TRANSPARENT,rad:int=16,shadow:int=0) -> Panel:
 	var n:=Panel.new()
-	var trim:=RIM if border==TEAL and w>=300 and h>=90 else border
-	var frame:=skin(bg,trim,rad,shadow)
-	if trim==RIM:frame.set_border_width_all(2)
-	n.add_theme_stylebox_override("panel",frame)
+	if chalk_page() and rad>0 and w>=32 and h>=30:
+		var base:=Color("17171bec") if bg==PANEL else bg
+		var mark:=Color.TRANSPARENT if border in [TEAL,RIM,INK] else border
+		n.add_theme_stylebox_override("panel",brush(base,mark))
+	else:
+		var trim:=RIM if border==TEAL and w>=300 and h>=90 else border
+		var frame:=skin(bg,trim,rad,shadow)
+		if trim==RIM:frame.set_border_width_all(2)
+		n.add_theme_stylebox_override("panel",frame)
 	put(n,x,y,w,h)
 	return n
 
@@ -129,9 +171,12 @@ func fit(font: Font,txt: String,sz:int,w:float) -> int:
 
 func label(txt:String,x:float,y:float,w:float,h:float,sz:int=32,col:Color=CREAM,align:int=1,body:bool=false,wrap:bool=false) -> Label:
 	var n:=Label.new()
-	var font:=TEXT if body else HEAD
+	var handwritten:=chalk_page() and not body
+	var font:=TEXT if body else (CHALK if handwritten else HEAD)
+	if handwritten:sz=roundi(sz*1.28)
 	n.add_theme_font_override("font",font)
 	var actual:=int(sz*prefs.scale) if wrap else fit(font,txt,sz,w-4)
+	if handwritten:actual=mini(actual,roundi(h*.79))
 	if wrap:
 		while actual>16 and font.get_multiline_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,w-4,actual).y>h-3:
 			actual-=1
@@ -142,6 +187,30 @@ func label(txt:String,x:float,y:float,w:float,h:float,sz:int=32,col:Color=CREAM,
 	if wrap: n.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	n.text=txt
 	n.clip_text=true
+	put(n,x,y,w,h)
+	return n
+
+func chalk_font()->Font:
+	return CHALK
+
+func chalk(txt:String,x:float,y:float,w:float,h:float,sz:int,color:Color=CREAM,align:int=1)->Label:
+	var n:=label(txt,x,y,w,h,sz,color,align)
+	n.add_theme_font_override("font",CHALK)
+	var actual:=fit(CHALK,txt,sz,w-4)
+	n.add_theme_font_size_override("font_size",mini(actual,roundi(h*.95)))
+	n.add_theme_color_override("font_shadow_color",Color("151417dd"))
+	n.add_theme_constant_override("shadow_offset_x",1)
+	n.add_theme_constant_override("shadow_offset_y",2)
+	return n
+
+func paint(x:float,y:float,w:float,h:float,color:Color)->TextureRect:
+	var n:=TextureRect.new()
+	n.texture=STROKE
+	n.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	n.stretch_mode=TextureRect.STRETCH_SCALE
+	n.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	n.self_modulate=color
+	n.pivot_offset=Vector2(w,h)*.5
 	put(n,x,y,w,h)
 	return n
 
@@ -190,6 +259,45 @@ func hide_tip() -> void:
 func button(txt:String,x:float,y:float,w:float,h:float,key:String,arg:Variant=0,color:Color=TEAL,enabled:bool=true,sz:int=29) -> Button:
 	var n:=Button.new()
 	n.text=txt
+	if chalk_page():
+		brush_button(n,w,h,key,color,sz)
+	else:
+		table_button(n,h,w,key,color,sz)
+	n.disabled=not enabled
+	put(n,x,y,w,h)
+	n.mouse_filter=Control.MOUSE_FILTER_STOP
+	n.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
+	n.pressed.connect(dispatch.bind(key,arg))
+	if enabled: buttons.append(n)
+	return n
+
+func brush_button(n:Button,w:float,h:float,key:String,color:Color,sz:int)->void:
+	var plain:=color.a==0
+	var accent:=color
+	if key in ["start","node","confirm"]:accent=SUN
+	var base:=Color("35353dfa")
+	if plain:base=Color.TRANSPARENT
+	elif accent==SUN or accent==RED:base=accent
+	elif accent==MINT or accent==SAPPHIRE:base=Color("225049")
+	elif accent==PANEL:base=DIM
+	var fg:=INK if base in [SUN,RED] else CREAM
+	var line:=MINT if accent in [SAPPHIRE,MINT] else Color.TRANSPARENT
+	var hover:=Color("fff2cc28") if plain else base.lightened(.14)
+	n.add_theme_stylebox_override("normal",brush(base,line))
+	n.add_theme_stylebox_override("hover",brush(hover,fg))
+	n.add_theme_stylebox_override("disabled",brush(Color.TRANSPARENT if plain else Color("26252ad9")))
+	n.add_theme_stylebox_override("pressed",brush(hover.darkened(.24),fg))
+	n.add_theme_stylebox_override("hover_pressed",n.get_theme_stylebox("pressed"))
+	n.add_theme_stylebox_override("focus",brush(Color.TRANSPARENT,CREAM))
+	n.add_theme_font_override("font",CHALK)
+	n.add_theme_font_size_override("font_size",mini(roundi(h*.74),fit(CHALK,n.text,roundi(sz*1.38),w*.86)))
+	n.clip_text=true
+	for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+		n.add_theme_color_override(state,fg)
+	n.add_theme_color_override("font_disabled_color",Color("a6a4a1"))
+
+func table_button(n:Button,h:float,w:float,key:String,color:Color,sz:int)->void:
+	var txt:=n.text
 	n.add_theme_font_override("font",HEAD)
 	n.add_theme_font_size_override("font_size",fit(HEAD,txt,sz,w-34))
 	var fill:=PANEL if color==TEAL else color
@@ -219,55 +327,45 @@ func button(txt:String,x:float,y:float,w:float,h:float,key:String,arg:Variant=0,
 	var fg:=INK if fill.srgb_to_linear().get_luminance()>.28 else CREAM
 	for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]: n.add_theme_color_override(state,fg)
 	n.add_theme_color_override("font_disabled_color",Color("aaa9a4"))
-	n.disabled=not enabled
-	put(n,x,y,w,h)
-	n.mouse_filter=Control.MOUSE_FILTER_STOP
-	n.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
-	n.pressed.connect(dispatch.bind(key,arg))
-	if enabled: buttons.append(n)
-	return n
 
 func edit(txt:String,x:float,y:float,w:float,h:float) -> LineEdit:
 	var box:=LineEdit.new()
-	box.add_theme_stylebox_override("normal",skin(INK,TEAL,12))
-	box.add_theme_stylebox_override("focus",skin(INK,SUN,12))
+	box.add_theme_stylebox_override("normal",brush(INK,LOW))
+	box.add_theme_stylebox_override("focus",brush(INK,SUN))
 	box.add_theme_color_override("font_color",CREAM)
 	box.add_theme_color_override("font_placeholder_color",LOW)
 	box.text=txt
 	box.alignment=HORIZONTAL_ALIGNMENT_CENTER
-	box.add_theme_font_override("font",HEAD)
-	box.add_theme_font_size_override("font_size",32)
+	box.add_theme_font_override("font",CHALK)
+	box.add_theme_font_size_override("font_size",39)
 	box.max_length=64
 	put(box,x,y,w,h)
 	box.mouse_filter=Control.MOUSE_FILTER_STOP
 	return box
 
+func page_title(title:String,x:float,w:float)->void:
+	var span:=minf(w,CHALK.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,68).x+104)
+	var left:=x+(w-span)*.5
+	paint(left,18,span,102,Color("141318ef"))
+	chalk(title,left+19,19,span-38,85,62)
+	paint(left+span*.17,98,span*.66,8,SUN).rotation=-.025
+
 func header(title:String,back:bool=true,money:bool=false,title_width:int=1110) -> void:
 	pic("textures/logo",52,20,280,106)
 	if back and money:title_width=mini(966,title_width)
-	var span:=minf(title_width,HEAD.get_string_size(title.to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,50).x+118)
-	var x:=350.+(title_width-span)*.5
-	panel(x,29,span,89,DIM,RIM,20,5)
-	var pad:=16 if span<390 else 47
-	if pad>16:
-		for side in [x+7,x+span-49]:label("//",side,31,42,83,27,SUN)
-	label(title.to_upper(),x+pad,30,span-2*pad,84,48)
+	page_title(title,350,title_width)
 	if back: button("‹   "+t("back"),1610,41,240,64,"back")
 	if money: chips(1575 if not back else 1340,43)
 
 func chips(x:float,y:float) -> void:
-	panel(x,y,204,62,INK,RIM)
-	var stack:=preload("res://scripts/ui/gilt22.gd").new()
-	stack.kind="chips"
-	stack.position=Vector2(x+46,y+30)
-	stack.scale=Vector2(.58,.58)
-	stack.seed_id=5
-	layer.add_child(stack)
+	paint(x,y-5,204,74,INK)
+	pic("chip",x+19,y+1,60,60)
 	label(str(s.chips),x+68,y,125,62,35,SUN)
 
 func relic_help(key:String,x:float,y:float)->void:
 	var info_icon:=label("i",x,y,48,48,30,CREAM)
-	info_icon.add_theme_stylebox_override("normal",skin(INK,TIER[int(D.items[key].tier)],24))
+	info_icon.add_theme_color_override("font_color",TIER[int(D.items[key].tier)])
+	info_icon.add_theme_stylebox_override("normal",brush(Color("3c3b42")))
 	info_icon.set_meta("relic_help",key)
 	info_icon.mouse_default_cursor_shape=Control.CURSOR_HELP
 	tip(info_icon,card_help(key))
@@ -281,26 +379,17 @@ func item_card(key:String,x:float,y:float,w:float,h:float,training:int=-1,banner
 	var tier:=int(D.items[key].tier) if special else 0
 	var col:Color=SUN
 	if special:col=RED if D.items[key].get("cursed",false) else (MINT if banner else TIER[tier])
-	panel(x,y,w,h,Color("19191dfa"),RIM,21,6)
-	panel(x+6,y+6,w-12,h-12,Color.TRANSPARENT,Color(col,.65),6)
-	var tape:=panel(x+w*.33,y-6,w*.34,17,Color("eac78aed"),Color.TRANSPARENT,0)
-	tape.rotation=-.034
-	var art:=preload("res://scripts/ui/gilt22.gd").new()
-	art.kind="relic"
-	art.extent=Vector2(w,158)
-	art.position=Vector2(x,y+12)
-	art.trim=col
-	layer.add_child(art)
+	panel(x,y,w,h,Color("17171bf7"))
 	var side:=142
 	pic(key,x+(w-side)*.5,y+90-side*.5,side,side)
 	if special:relic_help(key,x+w-64,y+15)
-	if special:label((banner if banner else rarity(key)).to_upper(),x+14,y+163,w-28,32,21,col)
+	if special:label(banner if banner else rarity(key),x+14,y+153,w-28,38,23,col)
 	var title:=item(key) if special else t(key)
 	var desc:=item(key,"desc") if special else t(key+"info")
-	panel(x+13,y+199,w-26,53,Color("353638"),Color(col,.6),13)
-	label(title,x+26,y+199,w-52,53,31)
+	label(title,x+16,y+190,w-32,53,33)
+	paint(x+w*.23,y+242,w*.54,6,col).rotation=-.018
 	var extra:=48 if training>=0 else 0
-	label(desc,x+23,y+256,w-46,h-272-extra,25,CREAM,1,true,true)
+	label(desc,x+23,y+252,w-46,h-265-extra,25,CREAM,1,true,true)
 	if training>=0:
 		panel(x+20,y+h-56,w-40,41,INK)
 		label(t("h"+str(training))+"    +1 LV",x+22,y+h-56,w-44,41,22,SUN)

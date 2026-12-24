@@ -26,6 +26,18 @@ var last: Dictionary={}
 func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) -> void:
 	if save:
 		s=save
+		# Older runs stored the opponent's dice even in ordinary fights.
+		s.erase("flips")
+		s.streams.erase("foe")
+		s.stats.erase("phases")
+		if s.fight.has("cast"):
+			for field in ["cast","aim","mask","flip","second","last_hand","trades","exchanged","reflected","orders","wager","prize","cleared"]:
+				s.fight.erase(field)
+			if s.route.get("type")=="boss":
+				Boss.clear_mark(s.fight)
+				s.fight.block=0.0
+				s.fight.tax=0
+				s.fight.stun=false
 		if not s.has("rerolls26"):
 			s.rerolls26=s.series
 			s.doubles=mini(Heat.MAX_DOUBLES,s.doubles)
@@ -49,13 +61,11 @@ func _init(key: String="",diff: int=0,save: Dictionary={},kit:int=0,mode:int=0) 
 	s.stats.tiers19=[0,0,0,0,0,0]
 	s.stats.top19=[]
 	s.stats.forged19=0
-	s.stats.phases=0
 	s.stats.counters={"ice17":0,"hex17":0,"poison21":0}
 	s.stats.hex_hits=0
 	s.stats.hidden={}
 	s.trail=[]
 	s.fight={}
-	s.flips=1
 	s.stats.trophies=[]
 	s.stats.events=0
 	s.stats.rivals={}
@@ -182,37 +192,8 @@ func forecast()->Dictionary:
 func iced(i:int)->bool:
 	return Combat.Intents.iced(s.fight,i)
 
-func can_exchange()->bool:
-	return choosing() and s.route.type=="boss" and s.bank<s.target and s.fight.trades<T.exchanges(s)
-
-# Preview with private copies of only the mutable fields. Keep face upgrades and the boss aim.
-func exchange_preview(i:int)->Dictionary:
-	if not can_exchange() or iced(i) or i<0 or i>=s.values.size() or (s.held|s.locked)&(1<<i):return {}
-	var given:int=s.values[i]
-	if given==s.fight.cast[0]:return {}
-	var shadow:=s.duplicate()
-	shadow.values=s.values.duplicate()
-	shadow.fight=s.fight.duplicate()
-	shadow.fight.cast=s.fight.cast.duplicate()
-	shadow.values[i]=s.fight.cast[0]
-	shadow.fight.cast[0]=given
-	if shadow.fight.flip==0:shadow.fight.flip=-1
-	shadow.fight.exchanged=true
-	shadow.fight.trades+=1
-	var next:=S.evaluate(shadow)
-	if next.id<0 or next.reach<s.risk:return {}
-	var hit:=Combat.preview(shadow,P.add(s.defer,P.add(s.temp,next.score)),next)
-	return {"values":shadow.values,"fight":shadow.fight,"hand":next,"hit":hit}
-
-func exchange(i:int)->bool:
-	var option:=exchange_preview(i)
-	if option.is_empty():return false
-	s.values=option.values
-	s.fight=option.fight
-	if s.fight.trades==2:T.record(s,72)
-	preview=option.hand
-	s.state=State.SelectingDice if s.held else (State.HotDiceAvailable if preview.hot else State.AwaitingDecision)
-	return true
+func frozen_mask()->int:
+	return Boss.frozen_mask(s)
 
 func power_preview(group:int,slot:int)->Dictionary:
 	if not choosing():return {}
@@ -357,7 +338,7 @@ func roll(hot: bool=false,forced: Array=[],odds:Dictionary={}) -> bool:
 		s.temp=hot_total()
 		if 1 in preview.resolved:s.side.hot_one=true
 		s.involved|=preview.mask
-		s.held=0
+		s.held=frozen_mask()
 	s.locked=s.held
 	var n:=4 if s.rule==2 else 5
 	s.faces.resize(n)
@@ -368,10 +349,12 @@ func roll(hot: bool=false,forced: Array=[],odds:Dictionary={}) -> bool:
 		s.faces[i]=f
 		s.values[i]=D.face(s,i,f)
 	K.after_roll(s,again,hot)
+	# Roll the frozen slot normally on entry, then keep it through every reroll.
+	if not again:s.held|=frozen_mask()
 	s.stats.rolls+=1
 	s.side.rolls+=1
 	if not again:s.side.attempts+=1
-	if s.locked:s.side.held=true
+	if s.locked & ~frozen_mask():s.side.held=true
 	s.state=State.Evaluating
 	if again:
 		Heat.advance(s)
@@ -381,6 +364,7 @@ func roll(hot: bool=false,forced: Array=[],odds:Dictionary={}) -> bool:
 			if double:s.doubles+=1
 		if hot: s.hot+=1
 	S.Res19.charge(s,energy)
+	if again and s.fight.effect=="ice17" and s.route.type!="boss":Boss.clear_mark(s.fight)
 	recalc()
 	if preview.reach<s.risk:
 		if S.Res19.rescue(s,energy):
@@ -398,7 +382,6 @@ func roll(hot: bool=false,forced: Array=[],odds:Dictionary={}) -> bool:
 			return true
 		bust()
 	else:
-		if again and s.fight.effect=="ice17":Boss.clear_mark(s.fight)
 		s.stats.max_risk=maxi(s.stats.max_risk,s.risk)
 		if again:s.side.rerolls+=1
 		if hot:
@@ -436,12 +419,8 @@ func bust() -> void:
 		if s.bank<old:
 			Combat.penalty(s)
 			s.fight.block=0.0
-			if s.route.type=="boss" and not s.fight.second and Boss.second(s,s.fight.hp[0]):
-				s.fight.second=true
-				s.stats.phases+=1
 			s.fight.turn+=1
 			s.fight.stun=false
-			if s.route.type=="boss" and s.tries>1:Combat.prepare(s)
 		else:
 			response=Combat.preview(s,0.0,{})
 			Combat.commit(s,response)
@@ -475,7 +454,6 @@ func bank() -> bool:
 	Combat.commit(s,hit)
 	record_passives()
 	if hit.cracked:T.record(s,74)
-	if hit.bounty:earn(hit.bounty)
 	last={"event":"bank","score":value,"attack":hit,"preview":preview,"values":s.values.duplicate()}
 	Actions19.record(s,preview,value)
 	s.stats.best=maxf(s.stats.best,value)
@@ -533,9 +511,8 @@ func finish_attempt() -> void:
 		s.state=State.RoundWon
 		var ids:=D.relics(s)
 		if s.route.type=="boss":s.charge19=1
-		if s.route.type=="boss":s.flips+=1+int(s.route.get("hidden",false))
 		if E.unlocked(s):Boss.unlock(s)
-		s.paid_out=maxi(0,R.payout(s,s.route)-int(s.fight.tax))+int(s.fight.prize)+s.tries*(2 if 24 in ids else 1)
+		s.paid_out=maxi(0,R.payout(s,s.route)-int(s.fight.tax))+s.tries*(2 if 24 in ids else 1)
 		if s.banks>=2 and not s.busts:s.paid_out+=int(D.balance.clean_bonus)
 		if 83 in ids and s.chips<=4:s.paid_out+=3
 		earn(s.paid_out)
@@ -552,10 +529,6 @@ func finish_attempt() -> void:
 		s.muted=0
 		s.rule=0
 	else: s.state=State.AwaitingRoll
-
-func gamble(pick:int)->bool:
-	if T.choices(s):return false
-	return E.gamble(s,pick)
 
 func take_trophy(slot:int)->bool:
 	return T.claim(s,slot)

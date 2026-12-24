@@ -29,6 +29,7 @@ func _initialize()->void:
 	expect(r.s.defer==110,"second bust adds 40 percent")
 	r.roll(false,[1,1,2,3,5])
 	var total:=r.total()
+	r.s.fight.block=1000.
 	var blocked:=r.forecast()
 	expect(total==124 and r.bank() and r.s.defer==0 and r.last.attack==blocked,"deferred consumed once even against a shield")
 	r=store([96,97])
@@ -120,7 +121,6 @@ func _initialize()->void:
 	before=r.s.duplicate(true)
 	for i in 10:
 		r.forecast()
-		r.exchange_preview(0)
 	expect(before==r.s and has(r,"y20") and r.strike_fee()==2,"idol preview")
 	expect(r.bank() and r.s.chips==1 and not r.bank(),"one idol fee")
 	r.roll(false,[1,1,2,3,5])

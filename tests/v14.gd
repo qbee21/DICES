@@ -47,39 +47,18 @@ func bosses14()->void:
 	var invalid:=Run.new("ALT")
 	var before:=invalid.s.duplicate(true)
 	expect(not invalid.start(0,true) and invalid.s==before,"no rival on normal room")
-	var r:=alt(5,[5,5,5,1,3])
-	expect(r.forecast().tax==2,"raven")
-	r=alt(5,[0,0,0,1,3])
-	expect(not r.forecast().tax,"one saves wallet")
-	r.s.defer=r.s.target
-	expect(r.bank() and not r.gamble(1) and r.take_trophy(1),"cannot bypass trophy")
-	r=alt(10,[1,1,1,0,3])
-	expect(not r.forecast().block,"only scored dice count")
-	r=alt(10,[2,2,2,0,3])
-	expect(r.forecast().block==floor(r.s.target*.32),"odd")
-	r=alt(15,[5,5,5,0,3])
-	expect(r.forecast().tax==3,"hound bites")
-	r.tactic("pin",1)
-	r.tactic("pin",2)
-	expect(not r.forecast().tax,"pins")
-	r=alt(15,[1,1,2,2,3])
-	expect(not r.forecast().tax,"four dice")
-	r=alt(20,[5,5,5,1,3])
-	r.tactic("pin",1)
-	r.tactic("pin",2)
-	expect(not r.forecast().repeated and r.bank(),"first hand")
-	r=restore(r)
-	r.roll(false,[2,2,2,1,3])
-	var hit:=r.forecast()
-	expect(hit.repeated and hit.damage==floor(floor(r.total()*.5)*1.1+.00001),"repeat after save")
-	r.s.tries=1
-	expect(not r.forecast().block and r.forecast().repeated,"last turn")
-	expect(r.bank() and r.last.score==floor(r.last.preview.score*.5),"half damage")
+	for depth in [5,10,15,20]:
+		var rival:=alt(depth,[5,5,5,1,3])
+		var plan:=rival.forecast()
+		expect(plan.effect=="ice17" and not plan.tax and not plan.block and plan.damage==rival.total(),"rival frost")
+		rival.s.defer=rival.s.target
+		expect(not rival.forecast().effect and rival.bank() and not rival.s.fight.effect,"no lethal reaction")
+		if depth<20:expect(not rival.advance() and rival.take_trophy(1),"cannot bypass trophy")
 	for art in E.ELITES:
-		r=game(10,"boss")
+		var r:=game(10,"boss")
 		r.s.route={"art":art,"type":"elite","elite":true}
 		r.roll(false,[1,1,3,2,5])
-		hit=r.forecast()
+		var hit:=r.forecast()
 		expect(hit.block>0 or hit.tax==2,"elite response")
 		r.s.series=1
 		r.s.values=[5,5,5,1,3]
@@ -102,6 +81,7 @@ func rooms14()->void:
 			M.give(r.s,79)
 			r.s.chips=10
 			r.s.bolts=1
+			if name=="crypt14":r.s.charge19=0
 			Run.Rooms.enter(r.s,name)
 			r=restore(r)
 			var before:=r.s.duplicate(true)
@@ -124,7 +104,9 @@ func rooms14()->void:
 	safe.roll(false,[0,0,0,0,0])
 	safe.bank()
 	expect(E.unlocked(safe.s) and safe.advance() and safe.s.free=="crypt14","unlock safe")
-	expect(E.act(safe.s,0) and safe.s.flips==2 and safe.advance() and safe.s.free=="","still visit shop")
+	expect(not E.allowed(safe.s,0),"cannot refill full charge")
+	safe.s.charge19=0
+	expect(E.act(safe.s,0) and safe.s.charge19==1 and safe.advance() and safe.s.free=="","still visit shop")
 	safe=game(3,"fight")
 	safe.bust()
 	expect(not E.unlocked(safe.s),"safe closed")
@@ -135,29 +117,23 @@ func rooms14()->void:
 	tower.s.side.rerolls+=1
 	expect(E.unlocked(tower.s),"two rerolls")
 
-func gamble14()->void:
+func reward14()->void:
 	var r:=game(1,"fight")
 	r.roll(false,[0,0,0,0,0])
-	r.bank()
-	var before:=r.s.duplicate(true)
-	var price:=E.stake(r.s)
-	expect(price==int(r.s.paid_out/2.) and not r.gamble(-1) and r.s==before,"invalid")
-	var twin:=restore(r)
-	expect(r.gamble(0) and twin.gamble(1),"take chance")
-	expect(r.s.fight.gamble.die==twin.s.fight.gamble.die and r.s.chips+twin.s.chips==2*before.chips,"complementary")
-	expect(absi(r.s.chips-before.chips)==price and r.s.stats.earned==before.stats.earned+maxi(0,r.s.chips-before.chips),"wallet")
-	for key in before.streams:
-		expect((before.streams[key]!=r.s.streams[key])==(key=="gamble"),"isolated "+key)
+	var chips:int=r.s.chips
+	var earned:int=r.s.stats.earned
+	var stream:int=r.s.streams.gamble
+	expect(r.bank() and r.s.phase=="reward" and r.s.paid_out>0,"reward ready")
+	expect(r.s.chips==chips+r.s.paid_out and r.s.stats.earned==earned+r.s.paid_out,"full payout")
 	r=restore(r)
-	before=r.s.duplicate(true)
-	expect(not r.gamble(1) and E.stake(r.s)==0 and r.s==before,"once")
-	expect(r.advance() and not r.gamble(1),"closed")
+	expect(r.advance() and r.s.phase!="reward","continue after reload")
+	expect(r.s.chips==chips+r.s.paid_out and r.s.streams.gamble==stream,"keep payout once")
 
 func _initialize()->void:
 	Save.prefix="user://qa17_cases_"
 	bosses14()
 	rooms14()
-	gamble14()
+	reward14()
 	for suffix in ["",".bak"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.prefix+"state.dat"+suffix))
 	print("V14 ",checks," checks, ",bad," failures")
 	quit(int(bad>0))

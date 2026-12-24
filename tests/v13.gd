@@ -42,7 +42,6 @@ func _initialize()->void:
 		expect(r.s.synergies==[i+1] and has(r,"y"+str(i+1)),"set "+str(i))
 		var before:=r.s.duplicate(true)
 		r.forecast()
-		r.exchange_preview(3)
 		expect(before==r.s,"pure preview")
 		r.s.muted=r.s.active[0]
 		r.recalc()

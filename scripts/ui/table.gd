@@ -4,6 +4,8 @@ const Momentum22=preload("res://scripts/ui/momentum22.gd")
 const Tray=preload("res://scripts/ui/dice_tray.gd")
 const TrayScene=preload("res://scenes/dice_tray.tscn")
 const Toss=preload('res://scripts/ui/toss.gd')
+const CupThrow=preload("res://scripts/ui/cup_throw.gd")
+var opening_cup:CupThrow
 var toss:=Toss.new()
 var tray:Tray
 var tray_view:SubViewport
@@ -113,7 +115,7 @@ func risk_line(choosing:bool,duel:bool,hit:Dictionary={})->void:
 			if extra:gain+=" +"+str(extra)
 		if s.rule==4:gain="—"
 		var col:Color=[MINT,MINT,SUN,RED,RED][grade]
-		if moon:gilt("plate",544,804,634,72)
+		if moon:paint(536,807,645,66,Color("19191db8"))
 		else:
 			for k in 5:panel(498+k*32,817,27,12,col if k<=grade else TEAL)
 		var bar:=label(t("risk")+" "+str(grade+1)+"   /   "+t("risk"+str(grade))+"   "+gain,567 if moon else 700,815 if moon else 797,346 if moon else 551,49,23,col,0)
@@ -160,7 +162,7 @@ func legacy_controls(choosing:bool,duel:bool,prediction:Dictionary)->void:
 func board_attack(choosing:bool,duel:bool,prediction:Dictionary,tut:bool)->void:
 	var attack:=t("hit8")+("    "+form(prediction.net) if choosing else "") if duel else t("bank")
 	if duel and choosing and not prediction.damage and s.fight.block>0:attack=t("blocked10")
-	var attack_button:=moon_key(attack,1193,503,"bank",choosing,true) if moon_table() else button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
+	var attack_button:=moon_key(attack,1236,470,"bank",choosing,true) if moon_table() else button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
 	if duel and choosing:
 		tip(attack_button,t("damage26")%[form(prediction.damage),form(prediction.loss),form(prediction.net),form(prediction.removed)])
 
@@ -170,16 +172,16 @@ func board_links(choosing:bool,duel:bool,tut:bool)->void:
 		actions.insert(2,"shelf10")
 		actions.insert(3,"trophies")
 	if not tut and choosing and (51 in D.relics(s) or 89 in D.relics(s) or 56 in D.relics(s) or 57 in D.relics(s)):actions.insert(2,"tricks")
-	if duel and 64 in D.relics(s) and not s.fight.spent:actions.insert(2,"jam8")
-	if duel and r.can_exchange():actions.insert(2,"exchange9")
+	if duel and s.route.type!="boss" and 64 in D.relics(s) and not s.fight.spent:actions.insert(2,"jam8")
 	if not tut and choosing and Run.Actions19.available(s):
 		actions.insert(2,"cast19")
-	var moon:=moon_table()
-	if moon:actions.erase("pause")
-	var step:=(1488. if moon else 1376.)/actions.size()
-	var x:=222 if moon else 486
-	var y:=1022 if moon else 985
-	var h:=48 if moon else 57
+	if moon_table():
+		court_links(actions)
+		return
+	var step:=1376./actions.size()
+	var x:=486
+	var y:=985
+	var h:=57
 	for j in actions.size():
 		var key:String=actions[j]
 		if key=="cast19":
@@ -192,24 +194,134 @@ func board_links(choosing:bool,duel:bool,tut:bool)->void:
 			tip(badge,t("trophyGuide12"))
 		elif key=="shelf10":
 			tip(button(t(key),x+j*step,y,step-12,h,key,0,TEAL,true,24),t("navtray10"))
-		elif key=="exchange9":
-			var shortcut:="" if KEY_F in prefs.keys.values() else "   F"
-			var extra:bool=72 in s.stats.trophies
-			var count:=" ×"+str(Run.T.exchanges(s)-s.fight.trades) if extra else ""
-			tip(button(t(key)+count+shortcut,x+j*step,y,step-12,h,key,0,MINT,true,24),t("tradeHelp12" if extra else "exchangeHelp9"))
 		elif key=="jam8":
 			button(t(key)+("  ✓" if s.fight.stun else "  %d/2"%mini(2,s.side.rerolls)),x+j*step,y,step-12,h,"tactic",["jam",0],MINT if s.fight.stun else SUN,s.side.rerolls>=2 and s.tries>1,24)
 		else:button(hand_title() if j==0 else t(key),x+j*step,y,step-12,h,key,0,SUN if key=="tricks" else TEAL,not tut,24)
-		if moon:
-			var link:=layer.get_child(layer.get_child_count()-1) as Button
-			if link:
-				link.add_theme_stylebox_override("normal",skin(Color("19191df7"),Color("887f73"),11))
-				link.add_theme_stylebox_override("hover",skin(Color("48494b"),BRASS,11))
-				link.add_theme_color_override("font_color",SUN if key in ["cast19","exchange9","tricks","jam8"] else CREAM)
+
+var court_menu:Control
+
+func court_links(actions:Array)->void:
+	var y:=480
+	for key in actions:
+		var action:Button
+		match key:
+			"cast19":
+				if not s.charge19:continue
+				action=moon_hit(1703,y,207,64,"powers19",0)
+				tip(action,t("pay19"))
+			"jam8":
+				action=moon_hit(1703,y,207,64,"tactic",["jam",0],s.side.rerolls>=2 and s.tries>1)
+			"tricks":
+				action=moon_hit(1703,y,207,64,key,0)
+			_:continue
+		var text:=t(key)
+		if key=="jam8":text+="   %d/2"%mini(2,s.side.rerolls)
+		paint(1714,y+50,178,7,SUN if not action.disabled else LOW)
+		chalk(text,1711,y,190,53,35,SUN if not action.disabled else LOW)
+		y+=80
+	var toggle:=moon_hit(1740,889,141,127,"court_menu",0)
+	toggle.set_meta("court_menu",true)
+	tip(toggle,t("courtMenu"))
+	for j in 3:
+		paint(1761+j*4,917+j*22,96-j*6,14,CREAM)
+	court_menu=Control.new()
+	court_menu.name="CourtMenu"
+	put(court_menu,0,0,1920,1080)
+	court_menu.z_index=35
+	var start:=layer.get_child_count()
+	var close:=moon_hit(0,0,1920,1080,"court_menu",0)
+	close.focus_mode=Control.FOCUS_NONE
+	close.mouse_default_cursor_shape=Control.CURSOR_ARROW
+	buttons.erase(close)
+	close.add_theme_stylebox_override("hover",StyleBoxEmpty.new())
+	var links:=["combos","dice","shelf10","arsenal19","trophies","map"]
+	if hall_image:links.append("hall")
+	var top:=868-68*links.size()
+	panel(1425,top-18,455,904-top,Color("19191dfc"),Color("eac987"),8,6)
+	for i in links.size():
+		var key:String=links[i]
+		var text:=hand_title() if key=="combos" else t(key)
+		if key=="hall":text=t("hall15")
+		if key=="trophies":text=t("trophies12")+"  "+str(s.stats.trophies.size())
+		var link:=button(text,1440,top+i*68,425,63,key,0,Color(INK,0.),true,28)
+		link.add_theme_font_override("font",chalk_font())
+		link.add_theme_font_size_override("font_size",fit(chalk_font(),text,40,393))
+		link.add_theme_stylebox_override("focus",skin(Color("433526"),SUN,5))
+		link.add_theme_stylebox_override("hover",skin(Color("433526"),SUN,5))
+		link.set_meta("court_link",key)
+		link.name=key
+	for child in layer.get_children().slice(start):child.reparent(court_menu,false)
+	court_menu.hide()
+
+func cup_releases(count:int)->Array[Vector3]:
+	var releases:Array[Vector3]=[]
+	for i in count:
+		var t:=.47 if i==count-1 else .34+.026*i
+		var point:=opening_cup.release_position(i,t)
+		releases.append(Vector3(point.x,point.y,t))
+	return releases
+
+func flat_frame(t:float,i:int,ratio:float=1.)->void:
+	var node:TextureRect=die_nodes[i]
+	var pos:=toss.position(i,t)
+	node.position=Vector2(pos.x,pos.y-pos.z*31.)-node.size*.5
+	node.rotation=toss.yaw[i]*.66+toss.spin_2d(i,t)
+	node.scale=Vector2.ONE*(.74+.05*pos.z)*ratio
+
+# Sample the grip and both renderers on the same clock, including the handoff frame.
+func cup_frame(t:float,values:Array)->void:
+	opening_cup.frame(t)
+	for i in values.size():
+		var ratio:=toss.fly_scale(i,t)
+		opening_cup.cup.set_released(i,ratio>0.)
+		if not tray_image:
+			die_nodes[i].visible=ratio>0.
+			if ratio>0.:flat_frame(t,i,ratio)
+	if tray_image:tray.frame(t,values,0)
+
+func pour_dice(values:Array,seconds:float)->void:
+	if seconds<=0.:return
+	if prefs.tray3d:
+		display_dice(values,true)
+		tray_image.z_index=12
+	for i in values.size():
+		var at:=toss.centers[i]
+		var node:=pic("d"+str(values[i]),at.x-84.5,at.y-84.5,169,169)
+		die_nodes.append(node)
+		node.hide()
+		if not tray_image:
+			node.z_index=12
+			polish(node,s.dice[i].trait_id,s.dice[i].etch[s.faces[i]] if i<s.faces.size() else 0,values[i])
+	cup_frame(0.,values)
+	opening_cup.create_tween().tween_method(cup_frame.bind(values),0.,1.,seconds)
+
+func roll_from_table(values:Array,held:int,seconds:float)->void:
+	for i in die_nodes.size():
+		if held&(1<<i):continue
+		var node:TextureRect=die_nodes[i]
+		for decoration in ornaments[i]:
+			if decoration!=node:decoration.hide()
+		node.texture=load("res://assets/icons/d"+str(values[i])+".svg")
+		node.position=toss.centers[i]-node.size*.5
+		if not tray_image:
+			polish(node,s.dice[i].trait_id,s.dice[i].etch[s.faces[i]] if i<s.faces.size() else 0,values[i])
+			node.modulate=Color.WHITE
+			node.z_index=12
+			flat_frame(0. if seconds>0. else 1.,i)
+			if seconds>0.:
+				node.create_tween().tween_method(flat_frame.bind(i),0.,1.,seconds)
+	if tray_image:
+		tray.present(values,held,s,true)
+		tray.play(values,held,seconds)
 
 func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 	var p:=r.preview
 	toss.ensure(-s.stage-1 if practice else r.get_instance_id(),s.stats.rolls,4 if s.rule==2 else 5)
+	if not practice and not choosing and s.side.rolls==0 and s.state==Run.State.AwaitingRoll:
+		opening_cup=CupThrow.new()
+		layer.add_child(opening_cup)
+		opening_cup.setup(self,toss.centers.size())
+		return
 	if prefs.tray3d:
 		var faces:Array=p.resolved if choosing else [1,2,3,4,5].slice(0,4 if s.rule==2 else 5)
 		display_dice(faces,choosing)
@@ -229,8 +341,8 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 		var scoring:=choosing and bool(p.mask & (1<<i))
 		var d:Dictionary=s.dice[i]
 		var v:int=p.resolved[i] if choosing else i+1
-		var can_click:=not r.exchange_preview(i).is_empty() if practice else choosing and not locked and not r.iced(i)
-		var hit:=button("",x+4,y+1,161,171,"trade20" if practice else "toggle",i,Color.TRANSPARENT,can_click)
+		var can_click:=not r.power_preview(1,i).is_empty() if practice else choosing and not locked and not r.iced(i)
+		var hit:=button("",x+4,y+1,161,171,"craft20" if practice else "toggle",i,Color.TRANSPARENT,can_click)
 		for state in ["normal","disabled"]: hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 		hit.add_theme_stylebox_override("hover",skin(Color.TRANSPARENT,CREAM,27))
 		hit.add_theme_stylebox_override("pressed",skin(Color.TRANSPARENT,SUN,27))
@@ -254,13 +366,22 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 			pic("f"+str(5 if i==s.joker else mark),x+4,y+1,47,47)
 		if s.mark==i or i in s.frozen:pic("r56",x+5,y+115,44,44)
 		if choosing and moon_table():
+			var frozen:bool=r.iced(i) and s.route.type=="boss"
+			var tint:=BLUE if frozen else (MINT if held else CREAM)
 			if held:
-				var ring:=gilt("ring",at.x,at.y+36,0,0,VELVET,MINT)
+				var ring:=gilt("ring",at.x,at.y+36,0,0,VELVET,tint)
 				ring.set_meta("held_ring",i)
-			var width:=71 if locked else 50
-			var badge:=gilt("plate",at.x-width*.5,at.y+76,width,39,VELVET,MINT if held else BRASS)
-			badge.z_index=2
-			label(str(i+1)+(" ◆" if locked else ""),at.x-width*.5,at.y+76,width,39,23,CREAM).z_index=3
+			if scoring:
+				var outline:=Line2D.new()
+				outline.position=at
+				outline.points=preload("res://scripts/ui/hand_reveal.gd").contour(toss.yaw[i],prefs.tray3d,Tray.MOON_EDGE)
+				outline.width=7.
+				outline.antialiased=true
+				outline.default_color=SUN
+				layer.add_child(outline)
+			var number:=chalk(str(i+1)+(" ◆" if locked else ""),at.x-39,at.y+92,78,43,40,tint)
+			number.z_index=3
+			paint(at.x-19,at.y+132,38,5,tint).z_index=2
 		elif choosing:
 			var caption:=str(i+1)
 			if held and not locked:caption+="  "+t("heldKey")
@@ -274,15 +395,20 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 			if held and scoring:panel(at.x-29,at.y+87,58,4,MINT)
 		if duel and (s.fight.marked==i or s.fight.get("extra21",-1)==i):
 			var tone:=BLUE if r.iced(i) else (ACID21 if s.fight.effect=="poison21" else Color("ff91b5"))
-			panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
-			panel(at.x-51,y-2,102,40,INK,tone,14)
-			pic(s.fight.effect,at.x-44,y-6,46,46)
-			label("№"+str(i+1),at.x,y,45,36,22,tone)
+			if moon_table() and s.route.type=="boss":
+				# Keep the marker above the 3D face and clear of the scoring outline.
+				paint(at.x-39,y-42,78,56,INK).z_index=4
+				pic("ice17",at.x-26,y-40,52,52).z_index=5
+			else:
+				panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
+				panel(at.x-51,y-2,102,40,INK,tone,14)
+				pic(s.fight.effect,at.x-44,y-6,46,46)
+				label("№"+str(i+1),at.x,y,45,36,22,tone)
 			hit.set_meta("effect17",s.fight.effect)
 		ornaments.append(layer.get_children().slice(begin))
 		if practice:
-			if can_click:tip(hit,t("exchange9")+"   "+str(v)+"   ›   "+str(s.fight.cast[0]))
-		elif hit.has_meta("effect17"):tip(hit,t(s.fight.effect+"info"))
+			if can_click:tip(hit,t("cast19")+"   "+str(v)+"   ›   "+str(v%6+1))
+		elif hit.has_meta("effect17"):tip(hit,t("bossFreezeHelp" if s.route.type=="boss" else s.fight.effect+"info"))
 		else:tip(hit,t("die")+"  "+str(i+1)+("   ·   "+t("locked_dice") if locked else "")+"    "+str(d.faces)+"\n"+(info("f"+str(mark)) if mark else (info("m"+str(d.trait_id)) if d.trait_id else t("hint"))))
 
 	# Reorder only after collecting each die's decorations for the next throw.
@@ -355,17 +481,20 @@ func traditional_board(p:Dictionary,choosing:bool)->void:
 		button(t("skip"),1605,65,235,68,"back")
 
 func moon_value(title:String,summary_line:String,choosing:bool,p:Dictionary,hit:Dictionary)->void:
-	gilt("plate",737,894,446,103)
-	var detail:=summary_line
 	if choosing:
-		detail=form(p.base)+" × "+form(p.mult)+"     ·     "+t("before8")+"  "+form(r.total())
-	var score:=label(title,757,901,406,53,36,CREAM)
-	tip(score,summary_line)
-	label(detail,757,951,406,36,21,LILAC)
+		var name8:String=preload("res://scripts/ui/hand_reveal.gd").caption(self,p).title
+		if Intent.poisoned(s.fight,p):name8+=" · "+t("poisonLoss21")
+		var score:=chalk(name8,899,903,335,87,63)
+		score.name="CourtHand"
+		paint(933,984,267,11,CREAM)
+		score.pivot_offset=score.size*.5
+		tip(score,form(p.base)+" × "+form(p.mult)+"   ·   "+t("before8")+"  "+form(r.total())+"\n"+summary_line)
+	elif r.last.get("event") in ["bust","bank"]:
+		chalk(title,899,900,335,92,48)
 	if p.has("resonance"):
 		var z:Dictionary=p.resonance
 		var text:=t("fam18"+str(z.family))+" ×"+form(z.factor)
-		gilt("plate",1213,375,300,49)
+		paint(1213,375,300,49,INK)
 		var stamp:=label(text,1224,375,278,49,22,PAPER[z.family])
 		stamp.set_meta("resonance18",z.count)
 		tip(stamp,t("res19"+str(z.family)))
@@ -373,7 +502,7 @@ func moon_value(title:String,summary_line:String,choosing:bool,p:Dictionary,hit:
 	if s.series or effects:
 		var msg:=t("nerve22")+"  "+str(mini(5,s.series))+"/5"
 		if effects.get("bonus",0):msg+="   +"+str(effects.bonus)+"%"
-		gilt("plate",694,374,284,50)
+		paint(694,374,284,50,INK)
 		var badge:=label(msg,707,374,258,50,21,MINT)
 		var note:=t("nerveInfo22")
 		if effects.get("link",""):note=t(effects.link)+"   "+t(effects.link+"info")+"\n"+note
@@ -381,10 +510,10 @@ func moon_value(title:String,summary_line:String,choosing:bool,p:Dictionary,hit:
 		if "ember22" in s.get("elements22",[]):note=t("burn22")+"  "+str(s.fight.get("burn22",0))+"\n"+note
 		tip(badge,note)
 	if choosing and (s.temp or s.defer or s.streak or s.doubles):
-		gilt("plate",235,379,423,46)
+		paint(235,379,423,46,INK)
 		label(summary_line,251,379,391,46,21,CREAM)
 	if s.route.type=="pack" and not choosing:
-		gilt("plate",536,376,848,56)
+		paint(536,376,848,56,INK)
 		label(pack_advice(),552,379,816,50,23,CREAM)
 	if s.shield:pic("u8",1010,370,54,54)
 
@@ -393,11 +522,11 @@ func moon_controls(choosing:bool,hit:Dictionary)->void:
 	var hot:=r.can_roll(true)
 	var split:=hot and r.can_roll()
 	if split:
-		var hot_btn:=moon_key(t("hot"),480,247,"hot",true)
+		var hot_btn:=moon_key(t("hot"),658,240,"hot",true)
 		tip(hot_btn,form(r.hot_total()))
 	var primary:=hot and not split
 	var text:=t("hot") if primary else t("reroll" if choosing else "throw")
-	var roll_btn:=moon_key(text,224,246 if split else 503,"hot" if primary else "roll",primary or r.can_roll())
+	var roll_btn:=moon_key(text,409,249 if split else 489,"hot" if primary else "roll",primary or r.can_roll())
 	if primary:tip(roll_btn,form(r.hot_total()))
 	elif choosing and not r.can_roll():tip(roll_btn,t("stop26" if Heat.full(s) else "holdGuide"))
 	board_attack(choosing,true,hit,false)
