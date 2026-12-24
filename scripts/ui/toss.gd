@@ -2,7 +2,7 @@ extends RefCounted
 
 # Cosmetic only. Values, ownership and the run's random streams live in DiceRun.
 const AREA:=Rect2(554,482,1212,211)
-const MOON:=Rect2(338,527,1244,163)
+const MOON:=Rect2(338,518,1244,145)
 var playfield:=AREA
 const GAP:=Vector2(171,183)
 const STEPS:=80
@@ -11,6 +11,8 @@ var centers:Array[Vector2]=[]
 var yaw:Array[float]=[]
 var flights:Array[Dictionary]=[]
 var paths:Array[PackedVector3Array]=[]
+# Per-die rim position (xy) and release time (z), on the same clock as contacts.
+var _releases:Array[Vector3]=[]
 # x = fraction of throw, y = strength, z = horizontal pixel, w = contact profile
 var contacts:Array[Vector4]=[]
 const Surface=preload("res://scripts/audio/impact_profile.gd")
@@ -81,8 +83,9 @@ func scatter(count:int,held:int)->void:
 	for i in count:
 		if not held&(1<<i):yaw[i]=rng.randf_range(-.52,.52)
 
-func throw_dice(rolls:int,count:int,held:int,dice:Array=[])->void:
+func throw_dice(rolls:int,count:int,held:int,dice:Array=[],releases:Array[Vector3]=[])->void:
 	serial=rolls
+	_releases=releases.duplicate()
 	if centers.size()!=count:held=0
 	var previous:=centers.duplicate()
 	for trial in 5:
@@ -140,9 +143,18 @@ func simulate(count:int,held:int,dice:Array)->void:
 func launch(i:int,hand:Vector2,material:int)->void:
 	var surface:Vector3=Surface.RESPONSE[material]
 	var dest:=centers[i]
-	var start:=hand+Vector2((dest.x-playfield.get_center().x)*.29+rng.randf_range(-69.,69.),rng.randf_range(-81.,81.))
-	var delay:=rng.randf_range(0.,.079)
-	var land:=rng.randf_range(.40,.51)
+	var start:Vector2
+	var delay:float
+	var duration:=1.
+	if _releases:
+		var release:=_releases[i]
+		start=Vector2(release.x,release.y)
+		delay=release.z
+		duration=1.-delay
+	else:
+		start=hand+Vector2((dest.x-playfield.get_center().x)*.29+rng.randf_range(-69.,69.),rng.randf_range(-81.,81.))
+		delay=rng.randf_range(0.,.079)
+	var land:=rng.randf_range(.40,.51)*duration
 	var bounce:=surface.y*rng.randf_range(.91,1.04)
 	var friction:=surface.z*rng.randf_range(.92,1.08)
 	var aim:=dest+Vector2(rng.randf_range(-95.,95.),rng.randf_range(-74.,53.))
@@ -157,7 +169,7 @@ func launch(i:int,hand:Vector2,material:int)->void:
 	# fraction of incident velocity, so the peak falls with its square.
 	var span:=land
 	var elapsed:=delay
-	var peak:=16.*span*span
+	var peak:=16.*span*span/(duration*duration)
 	var path:=paths[i]
 	path[0]=Vector3(start.x,start.y,0.)
 	var next:=1
@@ -167,7 +179,7 @@ func launch(i:int,hand:Vector2,material:int)->void:
 			path[next]=Vector3(0.,0.,4.*u*(1.-u)*peak)
 			next+=1
 		elapsed+=span
-		d.hits.append(Vector4(elapsed,span*1.89*pow(surface.x,.23),0.,material))
+		d.hits.append(Vector4(elapsed,span/duration*1.89*pow(surface.x,.23),0.,material))
 		span*=bounce
 		peak*=bounce*bounce
 
@@ -218,8 +230,15 @@ func bump(step:int,held:int)->void:
 		for j in i:
 			var delta:=points[i]-points[j]
 			if delta.length_squared()>=DIAMETER*DIAMETER:continue
+			var diameter:=DIAMETER
+			if _releases:
+				# A die still inside the cup cannot deflect one already in flight.
+				var a_scale:=fly_scale(i,now)
+				var b_scale:=fly_scale(j,now)
+				if not a_scale or not b_scale:continue
+				diameter*=.5*(a_scale+b_scale)
 			var dz:float=(paths[i][step].z-paths[j][step].z)*100.
-			var radius_sq:=DIAMETER*DIAMETER-dz*dz
+			var radius_sq:=diameter*diameter-dz*dz
 			if delta.length_squared()>=radius_sq:continue
 			var a:=flights[i]
 			var b:=flights[j]
@@ -293,13 +312,21 @@ func finish(i:int)->void:
 	var d:=flights[i]
 	var adjustment:=centers[i]-points[i]
 	var onset:=clampf(.82-adjustment.length()*.0018,.26,.7)
+	if _releases:onset=maxf(onset,d.delay)
+	var arc_scale:=1.
 	for step in STEPS:
 		var p:=path[step]
 		var weight:=smoothstep(onset,1.,step*DT)
 		var xy:=Vector2(p.x,p.y)+weight*adjustment
 		xy.x=clampf(xy.x,playfield.position.x,playfield.end.x)
 		xy.y=maxf(xy.y,playfield.position.y)
+		# An early deflection can carry the apex close to the back rail.
+		# Keep the shell in frame by scaling the full arc, never clipping its peak.
+		if _releases and p.z>0.:
+			arc_scale=minf(arc_scale,(xy.y-460.)/(31.*p.z))
 		path[step]=Vector3(xy.x,xy.y,p.z)
+	if arc_scale<1.:
+		for step in STEPS:path[step].z*=arc_scale
 	path[STEPS]=Vector3(centers[i].x,centers[i].y,0.)
 	# Reconstruct spin backwards from the prescribed final face. Once on
 	# the cloth, translation and rotation are coupled like a rolling wheel.
@@ -337,9 +364,21 @@ func finish(i:int)->void:
 	if hit.y>hits[2].y:hits[2]=Vector4(hit.x,hit.y,hit.z,d.material)
 	for tap in hits:contacts.append(tap)
 
+func fly_scale(i:int,t:float)->float:
+	if not _releases:return 1.
+	var dt:=t-_releases[i].z
+	if dt<0.:return 0.
+	return .55+.45*smoothstep(0.,.15,dt)
+
 func position(i:int,t:float)->Vector3:
 	var p:=clampf(t,0.,1.)*STEPS
 	var k:=mini(floori(p),STEPS-1)
+	if _releases and k*DT<_releases[i].z:
+		# Interpolate only the part of this step after leaving the rim.
+		var release:=_releases[i]
+		var origin:=Vector3(release.x,release.y,0.)
+		if t<=release.z:return origin
+		return origin.lerp(paths[i][k+1],(t-release.z)/((k+1)*DT-release.z))
 	return paths[i][k].lerp(paths[i][k+1],p-k)
 
 func spin_2d(i:int,t:float)->float:

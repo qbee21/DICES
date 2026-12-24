@@ -1,10 +1,10 @@
 extends Node2D
 # The Button keeps the localized text, native hit area, shortcuts and focus.
-const FONT=preload("res://assets/fonts/russoone.ttf")
+const FONT=preload("res://assets/block/chalk/Caveat-Bold.ttf")
+const STROKE=preload("res://assets/block/chalk/stroke.svg")
 const INK=Color("19191d")
 const GOLD=Color("ffcc45")
-const RED=Color("ed6249")
-const TEAL=Color("247666")
+const CREAM=Color("f5e9ce")
 var control:Button
 var action:String
 var caption:String
@@ -17,14 +17,14 @@ var lift:=0.0:
 		queue_redraw()
 
 func padding(key:String,h:int)->int:
-	if key in ["new","continue"]:return 142
+	if key in ["new","continue"]:return 66
 	if key=="exit":return 44
-	return 90 if h>70 else 76
+	return 62 if h>70 else 42
 
 func setup(b:Button,key:String,sz:int,moving:bool)->void:
 	control=b
 	action=key
-	caption=b.text.to_upper()
+	caption=b.text
 	pixels=sz
 	animate=moving
 	b.clip_text=true
@@ -49,52 +49,28 @@ func highlight(active:bool)->void:
 	motion=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(self,"lift",goal,.17 if active else .12)
 
-func box(rect:Rect2,radius:int,color:Color)->void:
-	var style:=StyleBoxFlat.new()
-	style.bg_color=color
-	style.set_corner_radius_all(radius)
-	style.draw(get_canvas_item(),rect)
-
 func _draw()->void:
 	var size:=control.size
 	var big:=action in ["continue","new"]
 	var down:=control.button_pressed
-	var rad:=7
 	var rect:=Rect2(Vector2(0,4 if down else 0),size)
-	var bg:=Color("222328")
-	if action=="continue":bg=Color("f8b62d")
-	if action=="new":bg=Color("f26335")
-	if control.disabled:bg=Color("48494a")
-	var edge:=Color("91887a") if control.disabled else Color("f5e9ce").lerp(GOLD,lift)
-	if control.has_focus():box(rect.grow(6),rad+6,GOLD)
-	box(Rect2(rect.position+Vector2(5,7),size),rad,INK)
-	box(rect,rad,edge)
-	box(rect.grow(-4),rad-2,INK)
-	box(rect.grow(-8),rad-4,bg.darkened(.13) if down else bg.lightened(lift*.1))
-	if big:
-		for i in 3:
-			for side in [0,1]:
-				var x:=float(32+11*i) if side==0 else size.x-54+11*i
-				draw_line(Vector2(x-8,size.y*.67),Vector2(x+5,size.y*.33),INK,6,true)
+	var bg:=Color("17171bf4")
+	if big:bg=Color("f8b62d") if action=="new" else Color("444348")
+	if control.disabled:bg=Color("26262cdb")
+	var color:=INK if action=="new" else CREAM
+	if control.disabled:color=Color("a7a5a4")
+	draw_texture_rect(STROKE,rect,false,bg.darkened(.13) if down else bg.lightened(lift*.1))
 	var center:=rect.get_center()
 	if not big and action!="exit":
-		icon(Vector2(36,center.y),.85 if size.y>70 else .68)
-		center.x+=22
+		icon(Vector2(34,center.y),.72 if size.y>70 else .6)
+		center.x+=20
 	var width:=FONT.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
-	var base:=Vector2(-width*.5,(FONT.get_ascent(pixels)-FONT.get_descent(pixels))*.5)
-	var depth:=pixels*.37*lift
-	# Lift the white face while unfolding two solid print layers underneath.
-	var pose:=Transform2D(-.035,Vector2.ONE,.16,center+Vector2(1,-depth*.45))
-	draw_set_transform_matrix(pose)
-	var stroke:=7 if big else 4
-	if depth>.1:
-		for i in [2,1]:
-			var at:=base+Vector2(0,depth*i*.5)
-			FONT.draw_string_outline(get_canvas_item(),at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,stroke,INK)
-			draw_string(FONT,at,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,TEAL if i==2 else RED)
-	FONT.draw_string_outline(get_canvas_item(),base,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,stroke,INK)
-	draw_string(FONT,base,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,Color("b1a8bc") if control.disabled else Color.WHITE)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var base:=center+Vector2(-width*.5,(FONT.get_ascent(pixels)-FONT.get_descent(pixels))*.5-lift*4.)
+	draw_string(FONT,base,caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,color)
+	var length:=size.x*.78 if control.has_focus() else width*lift
+	if length>1.:
+		var mark:=Rect2(center.x-length*.5,rect.end.y-size.y*.17,length,6.)
+		draw_texture_rect(STROKE,mark,false,INK if action=="new" else GOLD)
 
 func icon(center:Vector2,factor:float)->void:
 	draw_set_transform(center,0,Vector2.ONE*factor)

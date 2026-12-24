@@ -32,6 +32,9 @@ func emblem21(id:int,x:float,hit:Dictionary)->void:
 		else:return
 	var tone:=MINT if stopped else (BLUE if icon=="ice17" else (ACID21 if icon=="poison21" else SUN))
 	var stamp:=panel(x+3,164,50,50,INK,tone,24,3)
+	if moon_table() and s.route.type=="fight":
+		stamp.position.y=200
+		stamp.scale=Vector2.ONE*1.52
 	stamp.set_meta("intent21",action)
 	stamp.set_meta("stopped21",stopped)
 	stamp.pivot_offset=Vector2(25,25)
@@ -44,7 +47,7 @@ func emblem21(id:int,x:float,hit:Dictionary)->void:
 		bar.pivot_offset=Vector2(25,3)
 		bar.rotation=-.79
 		bar.reparent(stamp,false)
-	elif not prefs.reduced and prefs.speed not in [1,2]:
+	elif not moon_table() and not prefs.reduced and prefs.speed not in [1,2]:
 		var pulse:=stamp.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		pulse.tween_property(stamp,"scale",Vector2.ONE*1.12,.52)
 		pulse.tween_property(stamp,"scale",Vector2.ONE,.52)
@@ -80,10 +83,20 @@ func solo21(hit:Dictionary,w:float)->void:
 			shade=MINT
 			title="✓    "+t("interrupt21")+"    ·    "+title
 	if hit.get("loss",0.)>0:line+="   /   "+t("curse8")+" −"+form(hit.loss)
-	var heading:=label(title,959,185 if line else 206,w-15,59,34,shade,0)
+	var heading:Label
+	if moon_table():
+		heading=chalk(title,1088,155 if line else 193,w-48,80,54,shade,0)
+		heading.rotation=-.025
+	else:heading=label(title,959,185 if line else 206,w-15,59,34,shade,0)
 	heading.set_meta("threat21",move)
 	tip(heading,t(art+"info"))
-	if line:label(line,959,244,w-15,65,26,CREAM,0,true,true)
+	if line:
+		if moon_table():
+			var note:=chalk(line,1088,231,w-48,66,40,Color("afe0fb"),0)
+			note.rotation=-.025
+			var width:=chalk_font().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,note.get_theme_font_size("font_size")).x
+			paint(1091,302,minf(width,w-48),6,Color("99d1f2")).rotation=-.025
+		else:label(line,959,244,w-15,65,26,CREAM,0,true,true)
 
 func choreograph21(fx,hit:Dictionary)->void:
 	if fx.actors.is_empty() or fx.actors[0].dead:return

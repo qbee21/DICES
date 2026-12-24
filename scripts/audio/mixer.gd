@@ -141,7 +141,10 @@ func reveal(step:int)->AudioStreamPlayer:
 	return voice(foley.reveal(),[1.,1.12246,1.25992,1.49831][mini(step,3)])
 
 func marker()->void:
-	if not quiet():voice(load(AUDIO+"marker.ogg"),foley.rng.randf_range(.89,1.08),.29)
+	if not quiet():voice(load(AUDIO+"pick.wav"),foley.rng.randf_range(.96,1.02),.52)
+
+func collect()->void:
+	if not quiet():voice(load(AUDIO+"collect.wav"),1.,.66)
 
 func crowd()->void:
 	if not quiet():voice(load(AUDIO+"crowd.ogg"),foley.rng.randf_range(.93,1.03),.78)

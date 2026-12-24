@@ -110,15 +110,11 @@ func _initialize()->void:
 	ui.launch(boss)
 	await snap("boss")
 	var before:Dictionary=boss.s.duplicate(true)
-	await key(KEY_F)
-	verify(ui.page=="exchange9" and before==boss.s,"preview")
-	await snap("swap")
-	await key(KEY_ESCAPE)
-	verify(ui.page=="round" and before==boss.s,"cancel")
-	await key(KEY_F)
+	for code in [KEY_F,KEY_X,KEY_V,KEY_Z]:
+		await key(code)
+		verify(ui.page=="round" and before==boss.s,"retired shortcuts leave the hand alone")
 	await key(KEY_3)
-	verify(ui.page=="round" and boss.s.fight.exchanged and boss.preview.id==4,"trade")
-	await snap("traded")
+	verify(boss.s.held==4 and boss.s.values==before.values,"numbers still hold player dice")
 	ui.prefs.lang=1
 	ui.prefs.scale=1.15
 	ui.launch(game(3,"cache"))

@@ -48,14 +48,8 @@ func check_battle()->void:
 	var loaded:=Run.new("",0,Save.read("run.dat"))
 	verify(loaded.preview==r.preview and not loaded.s.charge19,"saved")
 	s.tries=5
-	r.tactic("pin",1)
-	r.tactic("pin",2)
 	verify(r.bank(),"first strike")
 	for faces in [[0,0,2,2,2],[4,4,0,1,3],[0,1,2,3,4],[1,1,1,3,4]]:
-		if s.fight.turn%2==0:
-			r.tactic("pin",1)
-			r.tactic("pin",2)
-		elif s.flips:r.tactic("flip",0)
 		verify(r.roll(false,faces) and r.bank(),"record strike")
 	verify(s.phase=="lost" and s.stats.top19.size()==5 and s.stats.top19[0].damage==s.stats.best,"top five")
 	ui.changed()

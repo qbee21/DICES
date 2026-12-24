@@ -4,6 +4,15 @@ const Run=preload("res://scripts/core/run.gd")
 const ROSTER=["boss1","pack","boss2","medics","boss3","sappers","boss4","winter17","oracle17"]
 const STAGES=[5,2,10,7,15,12,20,5,10]
 const SQUADS=["pack","medics","sappers"]
+# Face indices, required hand, and points still needed for a one-hit win.
+const FINISHERS={
+	"boss1":[[1,1,0,3,5],4,100],
+	"boss2":[[0,1,2,3,3],5,400],
+	"boss3":[[5,5,1,0,3],3,100],
+	"boss4":[[2,1,2,2,5],7,700],
+	"winter17":[[3,4,4,4,4],8,1060],
+	"oracle17":[[5,5,1,1,0],6,500],
+}
 
 # A lesson always owns its streams and uses the regular combat and scoring rules.
 static func deal(index:int)->Run:
@@ -21,8 +30,6 @@ static func deal(index:int)->Run:
 			break
 	var f:Dictionary=s.fight
 	var faces:=[1,1,2,3,5]
-	# Stored points put the bosses just within reach of their second phase.
-	s.defer=floor(s.target*.47)
 	match art:
 		"pack","sappers":
 			s.defer=floor(s.target*.32)
@@ -30,37 +37,22 @@ static func deal(index:int)->Run:
 			if art=="sappers":f.turn=1
 		"medics":
 			s.defer=floor(s.target*.41)
-		"boss2":
-			faces=[5,1,1,2,3]
-		"boss3":
-			faces=[5,5,1,2,3]
-		"boss4":
-			f.turn=1
-			f.cast=[4,4,5]
-			f.aim=4
-		"winter17":
-			f.turn=2
-			f.second=true
-			f.cast=[5,6,2]
-			f.aim=5
-			faces=[4,1,1,2,3]
-		"oracle17":
-			faces=[5,5,1,1,2]
+		_:
+			s.dice[0].trait_id=1
+			faces=FINISHERS[art][0]
+			s.defer=s.target-FINISHERS[art][2]
 	if not game.roll(false,faces):push_error("Invalid training hand "+art)
 	return game
 
 # The live checklist and the final verdict use the same predicates.
 static func objectives(art:String,hit:Dictionary)->Dictionary:
 	match art:
-		"boss1":return {"noShield20":hit.block==0,"noIce20":not hit.effect}
 		"pack":return {"thiefOut20":hit.hp[0]==0,"safeCoins20":not hit.tax}
-		"boss2":return {"six20":hit.timed,"charge10_20":hit.plan.charge==1,"noShield20":not hit.block}
 		"medics":return {"guardOut20":hit.hp[1]==0,"noHeal20":not hit.heal}
-		"boss3":return {"bounty20":hit.bounty>0,"safeCoins20":not hit.tax}
 		"sappers":return {"fuseOut20":hit.hp[0]==0,"alive20":hit.hp[1]>0}
-		"boss4":return {"noEcho20":not hit.echo,"noShield20":not hit.block}
-		"winter17":return {"noIce20":not hit.effect,"charge20_20":hit.plan.charge==2}
-		"oracle17":return {"h6":hit.hand==6,"noShield20":not hit.block}
+	if art in FINISHERS:
+		var hand:int=FINISHERS[art][1]
+		return {"h"+str(hand):hit.hand==hand,"noIce20":not hit.effect and hit.hp[0]==0}
 	return {}
 
 static func solved(art:String,hit:Dictionary)->bool:

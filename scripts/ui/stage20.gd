@@ -72,7 +72,7 @@ func pose(slot:int,point:Vector2,zoom:float,beat:float,role:Dictionary,heavy:boo
 	var crack:float=role.time+.075
 	if split and role.dead and beat>=crack:
 		if not breaks.has(slot):
-			pawn.perform20(base,crack,role.time,role.action,heavy,true,role.blocked,role.phase)
+			pawn.perform20(base,crack,role.time,role.action,heavy,true,role.blocked)
 			# Keep the fracture's gravity in table space rather than on the tumbling actor.
 			pawn.transform=base
 			var burst:=Finish.new()
@@ -80,4 +80,4 @@ func pose(slot:int,point:Vector2,zoom:float,beat:float,role:Dictionary,heavy:boo
 			breaks[slot]=burst
 		breaks[slot].pose((beat-crack)/(1.-crack))
 		return
-	pawn.perform20(base,beat,role.time,role.action,heavy,role.dead,role.blocked,role.phase)
+	pawn.perform20(base,beat,role.time,role.action,heavy,role.dead,role.blocked)

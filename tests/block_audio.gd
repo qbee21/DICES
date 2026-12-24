@@ -71,10 +71,15 @@ func _initialize()->void:
 		var stream:=mixer.street.stream
 		mixer.place(i)
 		verify(stream==mixer.street.stream,"keep playing")
-	for sample in ["paper","register","marker","grit","groan","stop","crowd"]:
+	for sample in ["paper","register","grit","groan","stop","crowd"]:
 		var clip:AudioStream=load(mixer.AUDIO+sample+".ogg")
 		verify(clip.get_length()>.1 and clip.get_length()<2 and not clip.loop,"one shot "+sample)
-	mixer.marker()
+	for cue in ["pick","collect"]:
+		var slot:=mixer.cursor
+		if cue=="pick":mixer.marker()
+		else:mixer.collect()
+		var effect:=mixer.voices[slot]
+		verify(effect.stream.resource_path.ends_with(cue+".wav") and effect.stream.get_length()<.7 and effect.get_meta("gain")<.7,"soft "+cue)
 	mixer.play("buy")
 	mixer.crowd()
 	ui.r=Run.new("BLOCK_AUDIO")
@@ -139,6 +144,7 @@ func _initialize()->void:
 	var cursor:=mixer.cursor
 	mixer.crowd()
 	mixer.marker()
+	mixer.collect()
 	mixer.vinyl(true)
 	verify(mixer.cursor==cursor,"no sound on mute")
 	ui.free()

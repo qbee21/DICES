@@ -19,26 +19,13 @@ func hint22(id:int,asset:String,hit:Dictionary)->String:
 		else:hint=t("thief")+" −"+str(Intent.theft(s))
 	elif s.route.elite:hint=t(asset+"hint") if asset in Run.E.ELITES else t("elite")
 	elif s.route.type=="boss":
-		hint=t(asset+"hint") if asset in Run.Boss.HIDDEN.values() else (t("boss1stop") if asset=="boss1" else t("boss"))
-		if asset in Run.E.RIVALS:
-			hint=t(asset+"hint")
-			if asset=="shade14" and f.last_hand>=0:
-				hint=t("repeat14") if hit.repeated else t("avoid14")+"  "+t("h"+str(f.last_hand))
-		match asset:
-			"boss2":
-				if s.tries>1:hint=t("clockOK12") if hit.timed and hit.block else t("clock12")%f.aim
-			"boss3":hint=t("bounty12")+"   "+t("h"+str(Run.Combat.order_hand(s)))+"  +2"
-			"boss4":
-				if f.last_hand>=0 and s.tries>1:hint=t("copyGoal21")+"  ·  "+t("h"+str(f.last_hand))
-				elif f.reflected:hint=t("mirrorDone12")
-				elif s.tries>1 and not hit.plan.rank:hint=t("noMirror12")
-				elif s.tries>1:hint=t("mirrorHit12")%form(hit.echo) if hit.echo else t("mirror12")%form(floor(P.mul(s.target,D.balance.echo_cap)))
+		if f.effect=="ice17":hint=t("bossFrozen")%(f.marked+1)
+		elif hit.effect=="ice17" or (not s.banks and s.tries>1):hint=t("bossFreeze")
+		else:hint=t("boss")
 	elif asset in Intent.SOLO:hint=t(hit.get("intent21","hp8"))
 	elif f.turn==0:hint=t("fight")
-	if hit.repeated:hint=t("repeat14")
 	if hp==0.0:hint="✓"
-	elif not hit.hp[id] and not hit.bounty:hint=t("fatal8")
-	elif hit.bounty:hint="✓   "+hint
+	elif not hit.hp[id]:hint=t("fatal8")
 	elif hit.cracked and s.route.type!="boss" and focused:hint=t("shieldHalf12")
 	return hint
 
@@ -76,31 +63,10 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	bar.visible=current>0.
 	var predicted:=panel(x+142,260,261*after,13,RED) if after else null
 	health_bars.append([reading,bar,limit,current,predicted])
-	var color:=MINT if hit.bounty or hit.timed else (SUN if hit.echo else BLUE if s.route.type=="boss" else LOW)
+	var color:=BLUE if s.route.type=="boss" else LOW
 	var intent_text:=label(hint,x+141,279,267,39,22,color,0,true)
-	if s.route.type=="boss":tip(intent_text,t("clockHelp12" if asset=="boss2" else asset+"info"))
+	if s.route.type=="boss":tip(intent_text,t("bossFreezeHelp"))
 	emblem21(id,x,hit)
-
-func boss_badge(hit:Dictionary)->void:
-	var art:String=s.route.art
-	var effect:String=Run.Boss.MOVES[art][0]
-	var tone:=BLUE if effect=="ice17" else Color("ff91b5")
-	var btn:=button("",63,47,287,100,"book17",0,TEAL)
-	btn.add_theme_stylebox_override("normal",skin(INK,tone))
-	pic(effect,74,65,66,66)
-	label(t("book17")+("   D" if KEY_D not in prefs.keys.values() else ""),149,56,183,36,23,tone,0)
-	var warning:=t("counterI17" if s.route.get("hidden",false) else "counterII17")
-	if s.tries<=1:warning=t("last8")
-	elif hit.effect:warning=t("next17")+"  №"+str(hit.marked+1)
-	elif s.fight.second or s.route.get("hidden",false):warning=t("counter17")+"  —"
-	label(warning,149,95,183,38,22,SUN if hit.effect else CREAM,0)
-	tip(btn,t(art+"stop")+"  "+t(effect+"info"))
-
-func marks17(hit:Dictionary)->String:
-	var text:=""
-	if hit.cursed:text+="   /   "+t("hexhit17")
-	if hit.effect:text+="   /   "+t(hit.effect)+marks21(hit)
-	return text
 
 func pack_advice()->String:
 	var f:Dictionary=s.fight
@@ -136,34 +102,10 @@ func arena(hit:Dictionary)->void:
 	if hit.get("interrupt21",false):msg=t("interrupt21")+("   ·   "+msg if hit.block or hit.effect else "")
 	if hit.has("copy21"):msg=t("copy21")+"   ·   "+msg
 	if hit.has("revived21"):msg=t("raised21")+"   +"+form(hit.hp[hit.revived21])
-	if Run.Combat.final_duel(s):
-		wager_panel(hit)
-	elif mode8=="boss":
-		var flip:bool=bool(f.turn%2)
-		for j in 3:
-			var x:=930+j*146
-			var marked:bool=f.flip==j if flip else bool(f.mask&(1<<j))
-			var enabled:bool=s.tries>1 and (s.flips>0 if flip else j!=0)
-			var n:=button("",x,169,135,156,"tactic",["flip" if flip else "pin",j],TEAL,enabled)
-			n.add_theme_stylebox_override("normal",skin(VELVET if moon_table() else PANEL,MINT if marked else (BRASS if moon_table() else TEAL)))
-			if moon_table():n.add_theme_stylebox_override("disabled",skin(VELVET,Color("86629c")))
-			pic("d"+str(f.cast[j]),x+32,177,72,72)
-			var result:=t("fixed8") if j==0 and not flip else t("pinned8") if marked and not flip else "› "+str(hit.plan.out[j])
-			if flip and not marked:result="↻ "+str(7-f.cast[j])
-			label(result if s.tries>1 else "—",x+5,250,125,39,25,MINT if marked else (SUN if enabled else LOW))
-			label(["Z","X","V"][j] if enabled else "",x+8,289,119,30,19,LOW)
-			tip(n,t("fliphelp8" if flip else "pinhelp8"))
-		var act:=t("flip8")+"  ×"+str(s.flips) if flip else t("pin8")+"  ·  X / V"
-		if s.tries<=1:act=t("last8")
-		panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
-		if s.tries>1:act+="   /   "+t("rank17"+str(hit.plan.rank))
-		label(act,1388,176,437,41,25,MINT)
-		label(t("atk8")+"   +%d%%"%int(round(100*D.balance.focus_rate*hit.plan.charge))+"     /     "+" · ".join(hit.plan.out),1388,221,437,44,26,SUN)
-		var reply:=label(msg,1388,268,437,47,24,SUN if hit.effect or hit.cursed else CREAM)
-		if hit.effect:tip(reply,t(s.route.art+"stop")+"  "+t(hit.effect+"info"))
-	elif mode8=="pack":
+	if mode8=="boss":return
+	if mode8=="pack":
 		if moon_table():return
-		panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
+		rival_note()
 		var advice:=pack_advice()
 		label(advice,1390,175,436,86,24,LOW,0,true,true)
 		label(msg,1390,267,436,45,24,SUN,0)
@@ -172,8 +114,8 @@ func arena(hit:Dictionary)->void:
 		var w:=559 if secret else 870
 		if moon_table():
 			secret=""
-			w=698
-			gilt("plate",935,142,743,179)
+			w=739
+			paint(899,122,934,229,Color("131317ed")).rotation=-.018
 		else:panel(930,167,914,163,DIM,TEAL)
 		if mode8=="fight":solo21(hit,w)
 		else:
@@ -196,30 +138,9 @@ func arena(hit:Dictionary)->void:
 			label(detail,1536,266,280,40,22,mark)
 			tip(box,t(secret+"hint")+"\n"+t(secret+"info"))
 
-func wager_panel(hit:Dictionary)->void:
-	var f:Dictionary=s.fight
-	var titles:=["wagerPower","wagerCash","wagerClean"]
-	for j in 3:
-		var x:=930+j*146
-		var active:bool=f.wager==j
-		var matches:=Run.Combat.matches_face(r.preview,f.cast[j])
-		var edge:=MINT if active and matches else (SUN if active else TEAL)
-		var btn:=button("",x,169,135,156,"tactic",["wager",j],TEAL)
-		btn.add_theme_stylebox_override("normal",skin(VELVET if moon_table() else PANEL,edge))
-		pic("d"+str(f.cast[j]),x+34,177,67,67)
-		label(t(titles[j]),x+6,248,123,37,22,MINT if matches else CREAM)
-		label(["Z","X","V"][j]+("  ✓" if active else ""),x+7,283,121,36,22,SUN if active else LOW)
-		tip(btn,t("wagerHelp"))
-	panel(1372,167,472,163,VELVET if moon_table() else DIM,BRASS if moon_table() else TEAL)
-	label(t("wagerTitle"),1389,173,437,43,26,SUN)
-	var msg:=t("wagerPick")
-	if f.wager>=0:
-		msg=t("wagerNeed")%f.cast[f.wager] if hit.matched<0 else t("wagerMatch")+"   "+t(titles[f.wager])
-		if hit.matched==2 and not s.bolts:msg=t("wagerEmpty")
-	label(msg,1388,214,439,64,23,CREAM,1,true,true)
-	var result:=t("fatal8") if hit.hp.max()<=0 else t("wagerLeft")+"   "+form(hit.hp[0])
-	if hit.loss:result+="   /   "+t("shade22" if hit.get("elements22",{}).get("dark",false) else "curse8")+" −"+form(hit.loss)
-	label(result,1388,280,438,40,23,MINT if hit.hp.max()<=0 else LOW)
+func rival_note()->void:
+	if moon_table():paint(1355,138,535,209,Color("131317ef"))
+	else:panel(1372,167,472,163,DIM,TEAL)
 
 const Reply=preload("res://scripts/ui/reply.gd")
 const Strike=preload("res://scripts/ui/strike.gd")
@@ -232,7 +153,7 @@ func response20(fx:Clash)->String:
 	var parts:=PackedStringArray()
 	if hit.hp.max()<=0:
 		if fx.excess:return t("excess21")
-		return t("ko21" if fx.art in Run.Boss.MOVES else "fatal8")
+		return t("ko21" if fx.art in Run.Boss.IDS else "fatal8")
 	if hit.has("revived21"):return t("raised21")+"   +"+form(hit.hp[hit.revived21])
 	if hit.get("interrupt21",false):parts.append(t("interrupt21"))
 	if hit.has("copy21"):parts.append(t("copy21"))
@@ -244,12 +165,10 @@ func response20(fx:Clash)->String:
 	if fx.actors[fx.picked].blocked:parts.append(t("hitstop20"))
 	elif fx.shielded and hit.pierce:parts.append(t("break8"))
 	if fx.actors.size()==2 and fx.actors[1-fx.picked].dealt:parts.append(t("spill20"))
-	if fx.actors[fx.picked].phase:parts.append(t("phase17")+" II")
 	if hit.heal:parts.append(t("healing9")+" +"+form(hit.heal))
 	if hit.effect:parts.append(t(hit.effect)+marks21(hit))
 	if hit.tax:parts.append("−"+str(hit.tax)+" "+t("steal8"))
 	if hit.block:parts.append(t("shield8")+" +"+form(hit.block))
-	if parts.is_empty() and hit.bounty:return "+"+str(hit.bounty)+" "+t("chips")
 	return "   ·   ".join(parts)
 
 func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool,tally=null)->void:
@@ -264,7 +183,7 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool,tal
 	if moon_table():
 		for i in fx.actors.size():
 			var actor:Dictionary=fx.actors[i]
-			actor.origin=Hall.spot22(i,fx.actors.size()>1,art in Run.Boss.MOVES)
+			actor.origin=Hall.spot22(i,fx.actors.size()>1,art in Run.Boss.IDS)
 			if not fx.full:actor.dest=actor.origin
 			actor.start_size=62.
 	choreograph21(fx,hit)
@@ -353,48 +272,3 @@ func contact20(style:int,point:Vector2,seconds:float)->void:
 	var fx:=sprite.create_tween()
 	fx.tween_method(func(frame:int):sprite.frame=frame,0,data[4]-1,seconds*.38)
 	fx.tween_callback(sprite.queue_free)
-
-func reply_summary(hit:Dictionary)->String:
-	if hit.hp.max()<=0:
-		if hit.prize:return t("fatal8")+"   "+t("wagerCash")
-		if hit.cleared:return t("fatal8")+"   "+t("wagerClean")
-		return t("fatal8")
-	if hit.loss>0:return t("shade22" if hit.get("elements22",{}).get("dark",false) else "curse8")+" −"+form(hit.loss)+"   ›   "+form(hit.bank)
-	if not hit.block and not hit.tax:return t("none8")+marks17(hit)
-	return t("shield8")+" "+form(hit.block)+("   /   −%d "%hit.tax+t("steal8") if hit.tax else "")+marks17(hit)
-
-func exchange_page()->void:
-	header(t("exchangeTitle9"))
-	var current:=r.forecast()
-	var incoming:int=s.fight.cast[0]
-	panel(76,154,1768,205,DIM,TEAL,26,8)
-	pic(s.route.art,101,168,173,170)
-	pic("d"+str(incoming),303,198,112,112)
-	label(t(s.route.art)+"     /     "+t("trades12")+"  "+str(Run.T.exchanges(s)-s.fight.trades),470,179,846,49,34,MINT,0)
-	label(t("tradeHelp12" if 72 in s.stats.trophies else "exchangeHelp9"),470,230,850,105,25,CREAM,0,true,true)
-	panel(1366,179,439,155,INK)
-	label(t("exchangeNow9"),1386,191,399,39,23,LOW)
-	label(t("dam8")+"   "+form(current.net),1386,235,399,44,33,CREAM)
-	label(reply_summary(current)+("   /   +2" if current.bounty else ""),1386,282,399,36,23,BLUE)
-	label(t("exchangeAfter9").to_upper(),81,388,1758,49,29,LOW)
-	for i in s.values.size():
-		var x:int=76+i*358
-		var option:=r.exchange_preview(i)
-		var good:bool=not option.is_empty()
-		var tint:=TEAL
-		if good:tint=MINT if option.hit.bank>current.bank else SUN
-		panel(x,459,336,372,PANEL if good else DIM,tint,23,8)
-		label(t("exchangeGive9"),x+21,480,118,40,22,LOW)
-		label(t("exchangeGet9"),x+196,480,119,40,22,LOW)
-		pic("d"+str(s.values[i]),x+27,526,108,108)
-		label("›",x+138,543,60,67,48,tint)
-		pic("d"+str(incoming),x+202,526,108,108)
-		if good:
-			label(t("h"+str(option.hand.id)),x+15,652,306,42,27,CREAM)
-			label(t("dam8")+"   "+form(option.hit.net),x+14,700,308,54,38,tint)
-			label(reply_summary(option.hit)+("   /   +2" if option.hit.bounty else ""),x+13,768,310,40,24,BLUE)
-		else:
-			var reason:="frost17" if r.iced(i) else "held9" if (s.held|s.locked)&(1<<i) else ("equal9" if s.values[i]==incoming else "invalid9")
-			label(t(reason),x+19,654,298,131,28,LOW,1,true,true)
-		button(str(i+1)+"   ·   "+t("exchange9"),x,855,336,79,"trade9",i,tint,good,31)
-	button(t("cancel9"),764,969,392,61,"back",0,TEAL,true,24)

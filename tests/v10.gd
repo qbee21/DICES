@@ -120,42 +120,36 @@ func penalties()->void:
 	expect(insured.s.rescued and not insured.insured() and not insured.s.busts,"insurance spent")
 
 func survival()->void:
-	var classic:=game(5,"boss")
-	classic.s.tries=1
-	expect(not classic.tactic("wager",0),"mode boundary")
 	for stage in [5,10,15,20]:
-		for j in 3:
-			var r:=Run.new("EDGE",0,{},0,3)
-			var s:=r.s
-			s.stage=stage
-			r.start(0)
-			s.bolts=1
-			s.defer=s.target
-			expect(s.tries==1 and not r.tactic("wager",3) and not r.tactic("pin",1),"final controls")
-			r.roll(false,[1,2,3,4,5])
-			var normal:=r.forecast()
-			var price:int=Run.R.payout(s,s.route)
-			expect(r.tactic("wager",j),"pick")
-			var copy:=s.duplicate(true)
-			var hit:=r.forecast()
-			expect(hit.matched==j and copy==s,"scoring mask and pure forecast")
-			expect(hit.damage==(floor(r.total()*1.2+.000001) if j==0 else normal.damage),"power")
-			expect(not hit.block and hit.prize==(3 if j==1 else 0) and hit.marks==(0 if j==2 else 1),"award")
-			expect(r.tactic("wager",j) and r.forecast()==normal,"toggle off")
-			r.tactic("wager",j)
-			var clone:=Run.new("",0,s.duplicate(true))
-			expect(clone.forecast()==hit and clone.bank(),"restore selected die")
-			expect(r.bank() and not r.bank() and s==clone.s and s.paid_out==price+hit.prize and s.bolts==hit.marks,"one award")
+		var r:=Run.new("EDGE",0,{},0,3)
+		var s:=r.s
+		s.stage=stage
+		r.start(0)
+		s.bolts=1
+		s.defer=s.target
+		expect(s.tries==1 and r.roll(false,[1,2,3,4,5]),"single attempt")
+		var price:int=Run.R.payout(s,s.route)
+		var hit:=r.forecast()
+		expect(hit.damage==r.total() and not hit.effect and hit.marks==1,"no final reply")
+		var clone:=Run.new("",0,s.duplicate(true))
+		expect(clone.forecast()==hit and clone.bank(),"restore final hit")
+		expect(r.bank() and not r.bank() and s==clone.s and s.paid_out==price and s.bolts==hit.marks,"one award")
+	var refunded:=Run.new("EXTRA",0,{},0,3)
+	refunded.s.stage=5
+	refunded.start(0)
+	refunded.s.mastery[2]=3
+	refunded.roll(false,[1,1,2,3,5])
+	var frost:=refunded.forecast()
+	expect(frost.effect=="ice17" and not refunded.s.rebate,"refund predicted on final attempt")
+	expect(refunded.bank() and refunded.s.tries==1 and refunded.s.rebate and refunded.iced(frost.marked),"refund allows frost")
+	refunded.roll(false,[1,1,2,3,5])
+	expect(not refunded.forecast().effect and refunded.bank() and refunded.s.phase=="lost","no repeat refund")
 	var fail:=Run.new("EDGE",0,{},0,3)
 	fail.s.stage=5
 	fail.start(0)
 	fail.roll(false,[3,3,3,1,5])
-	fail.tactic("wager",0)
-	expect(fail.forecast().matched==-1,"unscored six")
-	fail.tactic("wager",2)
 	fail.s.bolts=2
-	expect(fail.forecast().matched==2 and fail.forecast().cleared==0,"no refund on loss")
-	fail.bank()
+	expect(not fail.forecast().effect and fail.bank(),"no freeze on loss")
 	expect(fail.s.bolts==2 and fail.s.phase=="lost","failed attempt")
 
 func market_paths()->void:

@@ -44,8 +44,7 @@ func _initialize()->void:
 	verify(ui.page=="practice20" and ui.hall.cast_key=="boss1","first")
 	await hit(false)
 	await key(KEY_H)
-	await key(KEY_X)
-	await key(KEY_V)
+	await key(KEY_3)
 	await hit(true)
 	await shot("king")
 	await key(KEY_RIGHT)
@@ -58,23 +57,22 @@ func _initialize()->void:
 	await key(KEY_H)
 	await shot("clock")
 	var layout:Array=ui.toss.centers.duplicate()
-	await click(ui.toss.centers[1])
-	verify(ui.s.fight.trades==1,"die click")
-	await key(KEY_V)
+	await click(ui.toss.centers[4])
+	verify(not ui.s.charge19 and ui.r.preview.id==5,"craft straight by clicking die")
 	await hit(true)
 	await key(KEY_R)
 	verify(layout==ui.toss.centers,"reset keeps positions")
-	verify(ui.last20.is_empty() and not ui.s.fight.trades and ui.completed20.size()==3,"reset")
+	verify(ui.last20.is_empty() and ui.s.charge19==1 and ui.completed20.size()==3,"reset")
 	await key(KEY_ESCAPE)
 	ui.prefs.tray3d=false
 	ui.prefs.lang=1
 	ui.prefs.scale=1.15
 	ui.render()
 	await shot("grid_en")
-	var moves:=[[KEY_E],[KEY_4,KEY_X,KEY_V],[KEY_Q],[KEY_Z],[KEY_2],[KEY_5,KEY_X,KEY_V]]
+	var moves:=[KEY_E,KEY_4,KEY_Q,KEY_2,KEY_1,KEY_5]
 	for i in moves.size():
 		await key(KEY_4+i)
-		for code in moves[i]:await key(code)
+		await key(moves[i])
 		await hit(true)
 		if i==5:await shot("oracle")
 		await key(KEY_ESCAPE)

@@ -55,7 +55,7 @@ static func rand(s: Dictionary, stream: String, n: int) -> int:
 
 static func streams(key: String) -> Dictionary:
 	var result := {}
-	for stream in ["map","dice","shop","reward","challenge","items","foe","events","gamble"]:
+	for stream in ["map","dice","shop","reward","challenge","items","events","gamble"]:
 		var gen := RandomNumberGenerator.new()
 		gen.seed=(key+"/"+stream).sha256_text().left(15).hex_to_int()
 		result[stream]=gen.state

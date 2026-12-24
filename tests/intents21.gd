@@ -75,12 +75,9 @@ func counters()->void:
 	r=scenario("pack",[1,1,2,2,5])
 	check(r.forecast().tax==0 and r.forecast().interrupt21,"two pairs")
 	r=scenario("boss4")
-	commit(r)
+	check(commit(r).effect=="ice17","first hit triggers frost")
 	r.roll(false,[1,1,2,3,5])
-	check(r.forecast().copy21==floor(.05*r.s.target),"mirror repeats")
-	r.s.values=[2,2,2,3,6]
-	r.recalc()
-	check(r.forecast().interrupt21 and not r.forecast().has("copy21"),"mirror disrupted")
+	check(not r.forecast().effect and not r.forecast().block,"repeat hand has no extra penalty")
 	r=scenario("necro21")
 	r.tactic("target",1)
 	r.s.defer=r.s.target*.41

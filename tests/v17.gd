@@ -40,10 +40,10 @@ func gates()->void:
 		expect(R.target(sealed,node,5)==expected and R.payout(sealed,node)==19 and sealed==before,"price preview")
 		expect(not r.start(0,true,art) and not r.start(0,false,"boss1") and sealed==before,"invalid tiers")
 		expect(r.start(0,false,art) and sealed.map[4][0].art=="boss1" and sealed.target==expected,"immutable map")
-		var flips:int=sealed.flips
+		sealed.charge19=0
 		r.roll(false,PAIR)
 		sealed.defer=2000.
-		expect(r.bank() and not r.bank() and sealed.flips==flips+2,"bonus flip once")
+		expect(r.bank() and not r.bank() and sealed.charge19==1 and not sealed.fight.effect,"no lethal freeze, recharge once")
 		expect(sealed.paid_out==21 and sealed.stats.hidden[5]==art,"bonus chips once")
 		expect(r.take_trophy(1) and not r.take_trophy(2),"trophies preserved")
 		expect(not B.hidden(sealed,sealed.map[9][0],10,art),"own chapter only")
@@ -70,113 +70,52 @@ func gates()->void:
 		expect(miss.bank() and miss.s.seals.is_empty(),"missed condition")
 
 func ice()->void:
-	var r:=secret("winter17",0,6)
-	r.s.tries=4
-	r.roll(false,PAIR)
-	var first:=r.forecast()
-	expect(first.effect=="ice17" and first.marked==0,"ice first")
-	r.tactic("pin",1)
-	r.tactic("pin",2)
-	expect(not r.forecast().effect,"break formation")
-	r.tactic("pin",1)
-	expect(r.forecast().effect=="ice17","pair remains")
-	r.s.defer=520.
-	expect(r.bank() and r.s.fight.second and r.s.fight.cast.count(r.s.fight.aim)==3,"cold phase two")
-	r.roll(false,PAIR)
-	r=restore(r)
-	var old:=r.s.duplicate(true)
-	expect(r.iced(0) and not r.toggle(0) and not r.trick(1,0) and not r.exchange(0) and old==r.s,"ice blocks edits")
-	expect(r.toggle(1) and r.roll(false,PAIR) and not r.iced(0) and r.toggle(0),"reroll thaws")
-	expect(r.s.stats.counters.ice17==1 and r.s.stats.phases==1,"applied once")
-	r=secret("winter17")
-	r.roll(false,[4,4,4,1,3])
-	expect(not r.forecast().effect,"five saves")
-	r=secret("winter17")
-	r.roll(false,PAIR)
-	r.bank()
-	r.roll(false,[1,1,1,1,1])
-	expect(r.roll(true,[1,1,1,1,1]) and not r.iced(0) and r.s.fight.turn==1,"hot dice clears ice")
-	r=secret("winter17")
-	r.roll(false,PAIR)
-	r.bank()
-	r.s.shield=true
-	r.bust()
-	expect(not r.iced(0) and r.s.fight.turn==1 and r.s.tries==2,"shielded bust clears temporary mark")
+	for art in ["winter17","oracle17"]:
+		var r:=secret(art,0,6)
+		r.roll(false,PAIR)
+		var first:=r.forecast()
+		expect(first.effect=="ice17" and first.marked in range(5),"hidden boss frost")
+		expect(r.bank() and r.s.stats.counters.ice17==1,"one freeze")
+		r=restore(r)
+		var slot:int=first.marked
+		expect(r.iced(slot) and r.roll(false,[1,1,1,1,1]),"freeze saved before roll")
+		var old:=r.s.duplicate(true)
+		expect(not r.toggle(slot) and not r.trick(1,slot) and old==r.s,"ice blocks edits")
+		expect(r.roll(true,[2,2,2,2,2]) and r.iced(slot) and r.s.faces[slot]==1,"hot dice preserve frost")
+		r.s.shield=true
+		r.bust()
+		expect(not r.iced(slot) and not r.frozen_mask() and not r.s.held,"attempt ends frost")
+		r.roll(false,PAIR)
+		expect(not r.forecast().effect and r.s.stats.counters.ice17==1,"no second cast")
 
-func curse()->void:
-	var r:=secret("oracle17")
+func elite_curse()->void:
+	var r:=game(4,"elite")
+	r.s.route.art="moth14"
+	r.s.rule=0
 	r.roll(false,PAIR)
-	r.s.defer=500.
-	expect(r.bank() and r.s.fight.effect=="hex17" and r.s.fight.second,"curse applied")
-	var f:Dictionary=r.s.fight
-	expect(f.cast[0]==f.cast[1] and f.cast[0]+f.cast[2]==7,"trap")
-	r.tactic("flip",2)
-	expect(C.intent(r.s).rank==2,"trap triggered")
-	r.tactic("flip",2)
+	r.s.defer=floor(r.s.target*.5)
+	expect(r.bank() and r.s.fight.effect=="hex17","moth still curses")
 	r.s.bolts=2
-	r.roll(false,PAIR)
+	var faces:=PAIR.duplicate()
+	faces[r.s.fight.marked]=1
+	r.roll(false,faces)
 	var hit:=r.forecast()
-	expect(hit.cursed and not hit.marks and hit.loss>0 and hit.bank==floor(r.s.bank*.7),"curse burns bank")
+	expect(hit.cursed and not hit.marks and hit.loss>0,"curse burns bank")
 	var twin:=restore(r)
-	var old:=r.s.duplicate(true)
-	for i in 12:
-		r.exchange_preview(i%5)
-		expect(r.forecast()==hit and old==r.s,"preview stays pure")
-	expect(r.bank() and twin.bank() and r.s==twin.s and r.s.bank==hit.bank and r.s.bolts==0,"same after reload")
-	expect(r.s.fight.hp[0]+r.s.bank==r.s.target and r.s.stats.hex_hits==1,"no duplicate penalty")
-	r=secret("oracle17")
-	r.roll(false,PAIR)
-	r.bank()
-	r.roll(false,[3,1,1,2,5])
-	expect(not r.forecast().cursed,"not a scoring die")
-	r=secret("oracle17")
-	r.roll(false,PAIR)
-	r.bank()
-	r.s.bolts=1
-	r.s.dice[0].etch[1]=11
-	r.roll(false,[1,1,1,1,1])
-	expect(r.roll(true,PAIR) and r.s.fight.effect=="hex17","hot keeps hex")
-	expect(r.forecast().cursed and r.forecast().marks==0 and r.forecast().loss>0,"two curses stack")
-	r=secret("oracle17")
-	r.roll(false,[2,2,2,1,3])
-	expect(not r.forecast().effect,"triples save")
-	r=secret("oracle17",3)
-	r.roll(false,PAIR)
-	expect(not r.forecast().effect and r.tactic("wager",1),"survival has no reply")
-	r=secret("oracle17")
-	r.roll(false,PAIR)
-	r.s.fight.stun=true
-	expect(not r.forecast().effect and not r.forecast().block,"jam stops status")
+	expect(r.bank() and twin.bank() and r.s==twin.s and r.s.bank==hit.bank,"curse after reload")
+	expect(r.s.fight.hp[0]+r.s.bank==r.s.target and r.s.stats.hex_hits==1,"one penalty")
 
-func phases()->void:
+func targets()->void:
 	for depth in [5,10,15,20]:
 		for rival in [false,true]:
-			var r:=Run.new("PHASE")
+			var r:=Run.new("FROST")
 			r.s.stage=depth
 			r.start(0,rival)
-			var s:=r.s
+			r.s.rule=2
 			r.roll(false,PAIR)
-			expect(not r.forecast().second and not r.forecast().effect,"phase one")
-			for n in [1,2]:r.tactic("pin",n)
-			expect(not C.preview(s,s.target*.5-1,r.preview).second,"above half")
-			expect(C.preview(s,s.target*.5,r.preview).second,"exactly half")
-			expect(not C.preview(s,s.target,r.preview).effect,"fatal")
-			s.defer=s.target*.5
-			expect(r.bank() and s.fight.second and s.stats.phases==1,"one transition")
-			r.roll(false,PAIR)
-			r.bank()
-			expect(s.stats.phases==1 and not r.forecast().effect,"last try")
-			var rows:=game(depth,"boss")
-			rows.bust()
-			expect(not rows.s.fight.second,"one miss")
-			rows.bust()
-			expect(rows.s.fight.second and not rows.s.fight.effect,"second enemy turn")
-	var r:=game(5,"boss")
-	r.roll(false,PAIR)
-	r.s.defer=410.
-	expect(r.forecast().effect=="ice17","king attacks on threshold")
-	r.tactic("pin",1)
-	expect(not r.forecast().effect,"one pin foils king")
+			var hit:=r.forecast()
+			expect(hit.marked in range(4) and hit.effect=="ice17","boss targets an available die")
+			expect(not C.preview(r.s,r.s.target,r.preview).effect,"fatal hit")
 	for stage in [4,9,14,19]:
 		for asset in ["warden14","moth14"]:
 			var mob:=Run.new("FOUR")
@@ -192,7 +131,7 @@ func _initialize()->void:
 	Save.prefix="user://qa17_rules_"
 	gates()
 	ice()
-	curse()
-	phases()
+	elite_curse()
+	targets()
 	print("V17 ",checks," checks, ",bad," failures")
 	quit(int(bad>0))

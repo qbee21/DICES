@@ -16,7 +16,7 @@ func shield()->void:
 		r.s.fight.block=100.
 		var before:=r.s.duplicate(true)
 		var hit:=r.forecast()
-		var raw:=floorf(r.total()*1.2+.0000001)
+		var raw:=r.total()
 		var blocked:=0 if count==5 else (70 if count>=3 else 100)
 		expect(hit.damage==raw-blocked,"metal damage "+str(count))
 		expect(hit.pierce==(count==5),"metal full pierce")
@@ -71,7 +71,6 @@ func craft()->void:
 		for i in 8:
 			r.recalc()
 			r.forecast()
-			r.exchange_preview(i%5)
 			expect(r.s==before,"no random upgrade in preview")
 		var restored:=restore(r)
 		expect(r.bank() and not r.bank() and restored.bank(),"one settlement")

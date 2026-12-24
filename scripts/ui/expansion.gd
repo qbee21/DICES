@@ -150,7 +150,7 @@ func tricks()->void:
 		pic("d"+str(s.values[i]),x+70,223,180,180)
 		if r.iced(i):
 			pic("ice17",x+102,470,122,122)
-			label(t("ice17info"),x+21,605,281,210,24,BLUE,1,true,true)
+			label(t("bossFreezeHelp" if s.route.type=="boss" else "ice17info"),x+21,605,281,210,24,BLUE,1,true,true)
 			continue
 		var can:bool=Run.Builds.charges(s,ids)>0
 		button("−1",x+19,453,133,77,"trick",[-1,i],BLUE,can and s.values[i]>1)

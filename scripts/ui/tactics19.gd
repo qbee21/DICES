@@ -59,7 +59,7 @@ func forge_page19()->void:
 		var key:=("f" if op19==2 else "m")+str(id)
 		var active:=offer19==i
 		var b:=button("",x,474,width-13,185,"option19",i,TEAL)
-		b.add_theme_stylebox_override("normal",skin(Color("494a50") if active else INK,SUN if active else TEAL,17,3))
+		b.add_theme_stylebox_override("normal",brush(PANEL if active else INK,SUN if active else Color.TRANSPARENT))
 		pic(["m"+str(maxi(1,s.dice[di].fused)),"etch","body"][i] if op19==3 else key,x+width*.5-61,484,108,108)
 		var title:=t("clean19"+str(i)) if op19==3 else item(key)
 		label(title,x+6,592,width-24,59,25,SUN if active else CREAM)
@@ -105,7 +105,7 @@ func powers_page19()->void:
 		var owned:=g in groups
 		var col:Color=PAPER[g] if owned else TEAL
 		var b:=button("",x,285,342,229,"family19",g,TEAL,owned)
-		b.add_theme_stylebox_override("normal",skin(PANEL if g==focus19 else INK,col if g==focus19 else TEAL,20,4))
+		b.add_theme_stylebox_override("normal",brush(PANEL if g==focus19 else INK,col if g==focus19 else Color.TRANSPARENT))
 		var id:int=[1,3,7,23,24][i]
 		for die in s.dice:
 			if S.family(die.trait_id)==g:

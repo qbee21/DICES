@@ -74,7 +74,6 @@ func scoring()->void:
 		if rid==71:expected=base.score+base.mult*25
 		expect(r.preview.score==floor(expected),"exact score "+str(rid))
 		r.forecast()
-		r.exchange_preview(0)
 		expect(before==r.s,"preview stays pure")
 		expect(r.bank() and r.s.stats.trophy_hits.get(rid,0)==1,"one trigger "+str(rid))
 	var low:=game(20,"boss")
@@ -96,9 +95,16 @@ func utility()->void:
 	var r:=game(15,"boss")
 	r.s.stats.trophies=[72]
 	r.roll(false,[5,5,1,3,0])
-	expect(r.exchange(2) and r.can_exchange() and not r.s.stats.trophy_hits,"trade once")
+	expect(r.bank() and not r.s.stats.trophy_hits,"no frozen bonus on opener")
 	r=reload_run(r)
-	expect(r.exchange(3) and not r.can_exchange() and not r.exchange(4) and r.s.stats.trophy_hits.get(72)==1,"two only")
+	r.roll(false,[1,1,1,1,1])
+	var boosted:float=r.preview.base
+	r.s.stats.trophies=[]
+	r.recalc()
+	expect(boosted==r.preview.base+25.,"frozen die in scoring hand")
+	r.s.stats.trophies=[72]
+	r.recalc()
+	expect(r.bank() and r.s.stats.trophy_hits.get(72)==1,"one trophy trigger")
 	for items in [[],[42]]:
 		var saved:=game(15,"boss",items)
 		saved.s.stats.trophies=[73]
@@ -117,42 +123,6 @@ func utility()->void:
 		expect((hit.pierce and not hit.cracked) if items else (hit.cracked and hit.barrier==45),"shield priority")
 		expect(shield.bank() and shield.s.stats.trophy_hits.get(74,0)==int(not items),"shield trigger")
 
-func bosses()->void:
-	for matching in [true,false]:
-		var r:=game(10,"boss")
-		r.roll(false,[5,5,5,1,3] if matching else [3,3,3,1,5])
-		var hit:=r.forecast()
-		expect(hit.timed==matching and hit.block==floor(r.s.target*(.20 if matching else .30)),"clock triple")
-		r.tactic("pin",1)
-		hit=r.forecast()
-		expect(hit.block==floor(r.s.target*(.10 if matching else .15)),"clock pair")
-		expect(r.bank() and hit.block==r.s.fight.block,"clock resolution")
-	var buyer:=game(15,"boss")
-	var chips:int=buyer.s.chips
-	for combo in [[5,5,5,1,3],[1,1,3,3,5],[1,1,1,3,3]]:
-		buyer.roll(false,combo)
-		expect(C.order_hand(buyer.s)==buyer.preview.id and buyer.forecast().bounty==2,"rotating orders")
-		buyer.bank()
-		expect(buyer.s.chips>=chips+2,"bounty paid immediately")
-		chips=buyer.s.chips
-	expect(buyer.s.fight.orders==6,"order payout ledger")
-	var mirror:=game(20,"boss")
-	mirror.roll(false,[5,5,5,1,3])
-	var before:=mirror.s.duplicate(true)
-	var hit:=mirror.forecast()
-	expect(hit.echo>0 and hit.echo==floor(hit.damage*.5) and before==mirror.s,"mirror preview")
-	for i in [1,2]:mirror.tactic("pin",i)
-	expect(not mirror.forecast().echo and not mirror.s.fight.reflected,"prevent reflection")
-	mirror.tactic("pin",1)
-	mirror.s.defer=floor(mirror.s.target*.3)
-	hit=mirror.forecast()
-	expect(hit.echo==floor(mirror.s.target*.1),"reflection cap")
-	expect(mirror.bank() and mirror.s.fight.reflected and mirror.s.fight.block==hit.block,"commit reflection")
-	mirror=reload_run(mirror)
-	mirror.roll(false,[5,5,5,1,3])
-	mirror.s.defer=mirror.s.fight.block
-	expect(mirror.forecast().damage>0 and not mirror.forecast().echo,"once even after load")
-
 func edges()->void:
 	var sprint:=Run.new("TACTICS",0,{},0,2)
 	sprint.s.stage=8
@@ -162,19 +132,19 @@ func edges()->void:
 	sprint.s.defer=sprint.s.target
 	expect(sprint.bank() and sprint.s.phase=="victory" and not sprint.take_trophy(0),"sprint final")
 	expect(sprint.advance() and not Run.T.choices(sprint.s),"no extra pick at eight")
-	var mirror:=game(20,"boss")
-	mirror.roll(false,[5,5,5,1,3])
-	mirror.s.fight.block=10000.
-	expect(not mirror.forecast().echo and not mirror.forecast().damage,"blocked hit")
-	mirror.s.fight.block=0.
-	mirror.s.tries=1
-	expect(not mirror.forecast().echo and not mirror.forecast().block,"no final reply")
+	var shield:=game(20,"boss")
+	shield.roll(false,[5,5,5,1,3])
+	shield.s.fight.block=10000.
+	expect(not shield.forecast().damage,"blocked hit")
+	shield.s.fight.block=0.
+	shield.s.tries=1
+	expect(not shield.forecast().effect and not shield.forecast().block,"no final reply")
 	var buyer:=game(15,"boss")
 	buyer.roll(false,[5,5,5,1,3])
 	buyer.s.defer=buyer.s.target
 	var wallet:int=buyer.s.chips
-	expect(buyer.bank() and buyer.s.chips==wallet+2+buyer.s.paid_out,"lethal bounty")
-	expect(not buyer.bank() and buyer.s.chips==wallet+2+buyer.s.paid_out,"no double pay")
+	expect(buyer.bank() and buyer.s.chips==wallet+buyer.s.paid_out,"lethal payout")
+	expect(not buyer.bank() and buyer.s.chips==wallet+buyer.s.paid_out,"no double pay")
 	var first:=game(10,"boss")
 	first.s.stats.trophies=[71]
 	first.roll(false,[5,5,5,1,3])
@@ -194,7 +164,6 @@ func _initialize()->void:
 	rewards()
 	scoring()
 	utility()
-	bosses()
 	edges()
 	for suffix in ["",".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.prefix+"state.dat"+suffix))

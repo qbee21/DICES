@@ -107,22 +107,20 @@ func _initialize()->void:
 		game.roll(false,[3,3,3,1,5])
 		ui.launch(game)
 		await snap("boss"+str(stage))
-		await key(KEY_X)
-		await key(KEY_V)
-		verify(ui.s.fight.mask==6,"pin")
-		await snap("pin")
+		var plan:=game.forecast()
+		verify(plan.effect=="ice17","boss warns before the first hit")
 		ui.dispatch("saves")
 		ui.dispatch("continue")
-		verify(ui.s.fight.mask==6 and ui.r.forecast().block==0,"restore")
+		verify(ui.r.forecast()==plan,"restore")
 		ui.last_action=-1000
 		ui.dispatch("bank")
 		await create_timer(.175).timeout
 		await snap("impact")
 		await create_timer(.4).timeout
 		verify(ui.s.fight.turn==1 and not ui.busy,"impact")
-		await key(KEY_Z)
-		verify(ui.s.fight.flip==0 and ui.r.forecast().block==0,"flip")
-		await snap("flip")
+		verify(ui.r.iced(plan.marked) and ui.r.roll(false,[1,1,2,3,5]),"freeze after impact")
+		ui.render()
+		await snap("frost")
 	ui.prefs.lang=1
 	ui.prefs.scale=1.15
 	ui.render()

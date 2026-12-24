@@ -104,23 +104,17 @@ func _initialize()->void:
 	await snap("victory")
 	before=ui.s.duplicate(true)
 	await key(KEY_G)
-	verify(ui.page=="bet14","open gamble")
-	await snap("bet")
-	await key(KEY_ESCAPE)
-	verify(ui.page=="reward" and before==ui.s,"safe cancel")
-	await key(KEY_G)
-	await key(KEY_1)
-	verify(ui.page=="reward" and ui.s.fight.has("gamble"),"result")
-	before=ui.s.duplicate(true)
-	await key(KEY_G)
-	verify(ui.page=="reward" and before==ui.s,"no repeat")
-	await snap("win")
+	verify(ui.page=="reward" and before==ui.s,"G leaves the reward untouched")
+	await click(Vector2(1330,371))
+	verify(ui.page=="reward" and before==ui.s,"no action at the old ticket position")
 	await key(KEY_ENTER)
 	verify(ui.page=="room" and ui.s.free=="crypt14","extra room")
+	ui.s.charge19=0
+	ui.render()
 	await snap("safe")
 	await key(KEY_1)
 	await key(KEY_2)
-	verify(ui.s.flips==2 and ui.s.event.pick==0,"single choice")
+	verify(ui.s.charge19==1 and ui.s.event.pick==0,"single choice")
 	await key(KEY_ENTER)
 	verify(ui.page=="shop","normal shop retained")
 	for name in Run.E.STORIES+Run.E.DEALERS+Run.E.SECRETS:
@@ -128,6 +122,7 @@ func _initialize()->void:
 		r.s.chips=12
 		r.s.bolts=1
 		Run.M.give(r.s,79)
+		if name=="crypt14":r.s.charge19=0
 		Run.Rooms.enter(r.s,name)
 		ui.launch(r)
 		ui.render()

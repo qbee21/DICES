@@ -25,6 +25,10 @@
 | roster.png | 1774 × 887 | да | 8 | Основной состав и болельщики |
 | players.png | 1774 × 887 | да | 8 | Второй ряд участников |
 | locals.png | 1774 × 887 | да | 8 | Соперники и продавец |
+| cup/opening.svg, cup/front.svg | 840 × 408, 840 × 506 | да | 2 | Задний край и передняя стенка стакана с пантерой |
+| radio/deck.svg | 818 × 506 | да | 1 | Корпус магнитолы для индикаторов боя |
+| chalk/stroke.svg | 1024 × 256 | да | 1 | Мазок для кнопок, подложек и подчёркиваний |
+| hand/grip.svg, hand/thumb.svg, hand/sleeve.svg | 300 × 344, 332 × 245, 428 × 864 | да | 3 | Кисть за стаканом, большой палец и рукав ветровки |
 | items/*.svg | 128 × 128 | да | 228 по одному | Снаряжение, испытания, наклейки, стили, связки |
 | icons/*.svg | 128 × 128 | да | 68 по одному | Служебные метки, районы, занятия, наборы, значок приложения |
 | audio/*.ogg | Vorbis | — | 16 | [Музыка, улицы и шумы](BLOCK_AUDIO.md) |
@@ -40,7 +44,7 @@
 | icons/arcade.svg | Аркада | Arcade |
 | icons/arena19.svg | Арена волн | Wave arena |
 | icons/bag.svg | Пакет с вещами | Gear bag |
-| icons/bet14.svg | Игра на награду | Reward gamble |
+| icons/bet14.svg | Билет (запасной значок) | Ticket (unused) |
 | icons/black.svg | Чёрный рынок | Black market |
 | icons/body.svg | Усиление кубика | Die boost |
 | icons/cache.svg | Тайник | Stash |

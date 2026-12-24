@@ -1,7 +1,6 @@
 extends RefCounted
 const Run=preload("res://scripts/core/run.gd")
 const M=preload("res://scripts/core/market.gd")
-const P=preload("res://scripts/core/numbers.gd")
 const names=["careful","aggressive","random","pair","five","reroll","economy","adaptive"]
 var random:=RandomNumberGenerator.new()
 var mode:=0
@@ -90,7 +89,6 @@ func play(number:int,style:int) -> Dictionary:
 				if Run.T.choices(s):
 					var picks:Array=[[0,1,2],[2,2,2],[0,0,0],[2,2,0],[2,0,2],[1,1,1],[0,0,0],[2,2,1]][mode]
 					if not r.take_trophy(picks[int(s.stage/5.)-1]):return {}
-				if mode==2 and Run.E.stake(s):r.gamble(number%2)
 				r.advance()
 			"push":r.push(false)
 			"room":
@@ -137,21 +135,7 @@ func turn(r:Run) -> void:
 		return
 	var f:Dictionary=s.fight
 	if s.route.type=="pack" and not f.turn and r.total()>=f.hp[0]:r.tactic("target",1)
-	if s.route.type=="boss" and s.tries>1 and mode!=2 and P.add(r.forecast().damage,s.bank)<s.target:
-		if f.turn%2==0 and not f.mask:
-			r.tactic("pin",1)
-			r.tactic("pin",2)
-		elif f.turn%2 and f.flip<0:r.tactic("flip",0)
-	if 64 in s.active and s.side.rerolls>=2 and not f.stun and not f.spent:r.tactic("jam",0)
-	if mode in [6,7] and r.can_exchange() and r.forecast().bank<s.target:
-		var best:float=r.forecast().bank
-		var candidate:=-1
-		for i in s.values.size():
-			var option:=r.exchange_preview(i)
-			if option and option.hit.bank>best:
-				best=option.hit.bank
-				candidate=i
-		if candidate>=0 and (best>=s.target or s.tries==1):r.exchange(candidate)
+	if s.route.type!="boss" and 64 in s.active and s.side.rerolls>=2 and not f.stun and not f.spent:r.tactic("jam",0)
 	if (powers19 or abilities19) and s.charge19 and (s.tries==1 or s.route.type=="boss") and r.forecast().bank<s.target:
 		var best:float=r.forecast().bank
 		var candidate:=Vector2i(-1,-1)
@@ -177,7 +161,7 @@ func turn(r:Run) -> void:
 	var v:int=1
 	for value in [1,5,6,2,3,4]:
 		if s.values.count(value)>s.values.count(v): v=value
-	var hold:int=s.locked
+	var hold:int=s.held
 	if mode in [3,5] and r.preview.id==2: hold|=r.preview.mask
 	elif mode==2: hold|=1<<random.randi_range(0,s.values.size()-1)
 	elif mode in [4,7] and 1 in s.values: v=1

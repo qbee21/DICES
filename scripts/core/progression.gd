@@ -62,10 +62,13 @@ static func choose(s:Dictionary,id:int,branch:int)->bool:
 	s.stats.paths.append([id,branch])
 	return true
 
+static func refunds_attempt(s:Dictionary,hand:int)->bool:
+	return hand>=0 and s.mastery[hand]==3 and not s.rebate
+
 static func banking(s:Dictionary,p:Dictionary)->int:
 	var i:int=p.id
 	s.round_hands[i]+=1
-	if s.mastery[i]==3 and not s.rebate:
+	if refunds_attempt(s,i):
 		s.tries+=1
 		s.rebate=true
 	if s.path[i]==1 and i==8:s.cost[p.resolved[0]]+=15

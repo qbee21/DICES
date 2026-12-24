@@ -104,7 +104,7 @@ func backdrop()->void:
 	if page=="menu":
 		if hall:hall.chapter(0)
 		room_plate(preload("res://assets/block/menu.png"))
-	elif page in ["shop","offer","shelf10","exchange9","orders","styles","reward"] or (page=="room" and s.free in ["forge","grandforge"]):
+	elif page in ["shop","offer","shelf10","orders","styles","reward"] or (page=="room" and s.free in ["forge","grandforge"]):
 		room_plate(preload("res://assets/block/shop.png"),.12 if page=="shop" else .45)
 	elif page in ["victory","lost","record","trophies"]:
 		room_plate(preload("res://assets/block/menu.png"),.37)
@@ -124,7 +124,7 @@ func backdrop()->void:
 		var team:bool=s.fight.hp.size()==2
 		for i in s.fight.hp.size():
 			var spot:=Hall.spot22(i,team,s.route.type=="boss")
-			gilt("base",spot.x-130,307,260,55)
+			paint(spot.x-120,324,240,14,CREAM)
 	var shot:String=VIEWS[inspect_index] if page=="hall" else place
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
@@ -221,6 +221,9 @@ func render() -> void:
 	buttons.clear()
 	if tray:tray.stop()
 	tray_image=null
+	opening_cup=null
+	radio=null
+	court_menu=null
 	die_nodes.clear()
 	ornaments.clear()
 	item_nodes.clear()
@@ -243,7 +246,6 @@ func render() -> void:
 		"book17":guide_page()
 		"round": board()
 		"wager26","extend26":confirm26()
-		"exchange9": exchange_page()
 		"shop": shop_page()
 		"styles":style_page()
 		"orders":orders_page()
@@ -257,7 +259,6 @@ func render() -> void:
 		"record": end_screen(profile.history[index])
 		"lost","victory": end_screen(summary(s))
 		"reward": reward_page()
-		"bet14":bet_page()
 		"options": settings()
 		"keys": controls()
 		"pause": paused()
@@ -433,15 +434,16 @@ func entry23()->void:
 		else:
 			Ambience23.react(plate23,"open")
 			Passage23.play(self,"reward")
-			sounds.cue24("reward")
-	elif page=="shop" and previous_page in ["reward","map","room","bet14"] and s.free in ["rare","treasury","vault"]:
+			if page=="victory":sounds.collect()
+	elif page=="shop" and previous_page in ["reward","map","room"] and s.free in ["rare","treasury","vault"]:
 		Ambience23.react(plate23,"open")
 		sounds.cue24("chest")
 
-func purchased23(icon:String="",origin:=Vector2(396,317),price:int=0)->void:
-	sounds.play("buy")
+func purchased23(icon:String="",origin:=Vector2(396,317),price:int=-1)->void:
+	if price==0:sounds.collect()
+	else:sounds.play("buy")
 	changed()
-	talk.purchase(self,price)
+	talk.purchase(self,maxi(price,0))
 	if page!="shop" or duration()<=0:return
 	Ambience23.react(plate23,"buy")
 	if icon:Passage23.play(self,"buy",{"icon":icon,"start":origin})
@@ -480,6 +482,13 @@ func setting(key:String,direction:int=1) -> void:
 
 func dispatch(key:String,arg:Variant=0) -> void:
 	if busy:return
+	if key=="court_menu":
+		if not court_menu:return
+		court_menu.visible=not court_menu.visible
+		if court_menu.visible:court_menu.get_node("combos").grab_focus()
+		hide_tip()
+		return
+	if court_menu:court_menu.hide()
 	if page=="practice20":
 		match key:
 			"back":back();return
@@ -488,8 +497,9 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			"tactic":
 				if not r.tactic(arg[0],arg[1]):return
 			"clue20":clue20=not clue20
-			"trade20":
-				if not r.exchange(arg):return
+			"craft20":
+				if not r.power(1,arg):return
+				sounds.marker()
 			_:return
 		render()
 		return
@@ -561,12 +571,6 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			render()
 		"shelf10":
 			if page=="round" and tutorial<0:go(key)
-		"exchange9":
-			if page=="round" and r.can_exchange():go(key)
-		"trade9":
-			if page=="exchange9" and r.exchange(arg):
-				sounds.play("buy")
-				changed()
 		"tactic":
 			if r.tactic(arg[0],arg[1]):persist();render()
 		"links":
@@ -773,12 +777,6 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				alt_stage=-1
 				changed()
 			elif s.contract==3:toast(t("challengeconflict"))
-		"bet14":
-			if page=="reward" and not Run.T.choices(s) and Run.E.stake(s):go("bet14")
-		"gamble14":
-			if page=="bet14" and r.gamble(arg):
-				sounds.play("buy")
-				changed()
 		"wager26","extend26":
 			if page!="round" or tutorial>=0 or not r.choosing():return
 			if key=="wager26" and r.can_all_in():go(key)
@@ -799,6 +797,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"toggle":toggle_die(arg)
 		"advance":
 			if r.advance():
+				if page=="reward" and (s.phase!="shop" or s.free not in ["rare","treasury","vault"]):sounds.collect()
 				op19=0
 				offer19=0
 				fi=0
@@ -833,7 +832,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				render()
 		"take_trophy":
 			if page=="reward" and r.take_trophy(arg):
-				sounds.play("relic")
+				sounds.collect()
 				changed()
 		"orders":
 			if page=="shop" and M.order_board(s):
@@ -877,7 +876,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 				if child.get_meta("slot",-1)==arg:
 					origin.x=child.get_rect().get_center().x
 					break
-			purchased23("r"+str(offer.id),origin)
+			purchased23("r"+str(offer.id),origin,0)
 		"offer","use":
 			index=arg
 			di=0
@@ -894,7 +893,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if page=="offer" and s.goods[index].kind in ["kit","bag"]:
 				animate_bag(s.goods[index].kind)
 		"confirm","sell","credit":
-			var price:int=s.goods[index].price if page=="offer" and key!="credit" else 0
+			var price:int=s.goods[index].price if page=="offer" and key!="credit" else -1
 			var ok:=M.buy(s,index,di,fi,value,hand,choice,key=="credit") if page=="offer" else r.use_item(index,di,fi,value,hand,key=="sell")
 			if ok:
 				if page=="offer":
@@ -963,7 +962,8 @@ func resolve(action:String) -> void:
 		if action!={0:"roll",2:"roll",3:"hot",4:"bank"}.get(tutorial,""):return
 		forced={0:[5,5,1,2,3],2:[0,0,2,2,2],3:[0,1,2,3,4]}.get(tutorial,[])
 	var banking:=action=="bank"
-	var held:int=0 if action=="hot" else s.held
+	var first_throw:bool=action=="roll" and s.side.rolls==0 and opening_cup!=null
+	var held:int=r.frozen_mask() if action=="hot" else s.held
 	var old_bank:float=s.bank
 	var power:float=r.total() if banking else 0.
 	var live:bool=tutorial<0 and s.bank<s.target and not s.fight.is_empty()
@@ -993,38 +993,23 @@ func resolve(action:String) -> void:
 	if tutorial>=0:tutorial+=1
 	var speed:=duration()
 	if not banking:
-		speed*=1.23 if prefs.speed==0 else 1.
-		if r.preview.get("id",-1)>=7:speed*=1.10
+		if first_throw:
+			speed*=.80/.42
+		else:
+			speed*=1.23 if prefs.speed==0 else 1.
+			if r.preview.get("id",-1)>=7:speed*=1.10
 		var vals:Array=r.last.get("preview",r.preview).get("resolved",r.last.get("values",s.values))
 		if before_hot and speed>0 and prefs.particles and prefs.flash:
 			var burst:=ComboFX.new()
 			layer.add_child(burst)
 			burst.start(before_hot,toss.centers,s.dice,true,speed*.73)
-		toss.throw_dice(s.stats.rolls,vals.size(),held,s.dice)
+		var releases:Array[Vector3]=[]
+		if first_throw:releases=cup_releases(vals.size())
+		toss.throw_dice(s.stats.rolls,vals.size(),held,s.dice,releases)
 		sounds.roll(toss.contacts,speed)
-		for i in die_nodes.size():
-			if held&(1<<i):continue
-			var node:TextureRect=die_nodes[i]
-			for decoration in ornaments[i]:
-				if decoration!=node:decoration.hide()
-			node.texture=load("res://assets/icons/d"+str(vals[i])+".svg")
-			node.position=toss.centers[i]-node.size*.5
-			if not tray_image:
-				polish(node,s.dice[i].trait_id,s.dice[i].etch[s.faces[i]] if i<s.faces.size() else 0,vals[i])
-				node.modulate=Color.WHITE
-				node.z_index=12
-				var move:=func(t:float):
-					var pos:=toss.position(i,t)
-					node.position=Vector2(pos.x,pos.y-pos.z*31.)-node.size*.5
-					node.rotation=toss.yaw[i]*.66+toss.spin_2d(i,t)
-					node.scale=Vector2.ONE*(.74+.05*pos.z)
-				if speed>0:
-					move.call(0.)
-					node.create_tween().tween_method(move,0.,1.,speed)
-				else:move.call(1.)
-		if tray_image:
-			tray.present(vals,held,s,true)
-			tray.play(vals,held,speed)
+		if radio and speed>0:radio.beat(.7)
+		if first_throw:pour_dice(vals,speed)
+		else:roll_from_table(vals,held,speed)
 		if wager and r.last.event=="bank":
 			# One committed action, with the roll shown before its automatic strike.
 			if speed>0:
@@ -1037,6 +1022,7 @@ func resolve(action:String) -> void:
 			speed=0. if skip_animation else duration()
 	if banking:
 		var amount:float=r.last.attack.net
+		if radio and speed>0:radio.beat(1.)
 		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
@@ -1063,7 +1049,7 @@ func resolve(action:String) -> void:
 			if tray_image:tray_image.hide()
 			var reply_time:=speed*.45
 			var answer:Dictionary=r.last.get("attack",{})
-			if live and answer and (answer.block or answer.tax or answer.effect or (answer.second and not foe_before.second)):
+			if live and answer and (answer.block or answer.tax or answer.effect):
 				if prefs.speed==3:reply_time=.59
 				impact8(foe_before,foe_art,{},reply_time,false)
 			shatter(reply_time*.97)
@@ -1116,7 +1102,20 @@ func _input(event:InputEvent) -> void:
 			return
 		if event.keycode==KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
+			if court_menu and court_menu.visible:
+				court_menu.hide()
+				return
 			back()
+			return
+		if court_menu and court_menu.visible:
+			var focus:=get_viewport().gui_get_focus_owner()
+			var links:=court_menu.get_children().filter(func(n):return n.has_meta("court_link"))
+			if event.keycode in [KEY_UP,KEY_DOWN,KEY_TAB]:
+				var direction:=-1 if event.keycode==KEY_UP or event.shift_pressed else 1
+				links[posmod(links.find(focus)+direction,links.size())].grab_focus()
+			elif event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] and focus in links:
+				dispatch(focus.get_meta("court_link"))
+			get_viewport().set_input_as_handled()
 			return
 		if page in ["wager26","extend26"]:
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not get_viewport().gui_get_focus_owner():
@@ -1194,14 +1193,6 @@ func _input(event:InputEvent) -> void:
 		if page=="map" and event.keycode==KEY_R and s.phase=="map":
 			get_viewport().set_input_as_handled()
 			dispatch("rival14")
-			return
-		if page=="reward" and event.keycode==KEY_G:
-			get_viewport().set_input_as_handled()
-			dispatch("bet14")
-			return
-		if page=="bet14" and event.keycode in [KEY_1,KEY_2]:
-			get_viewport().set_input_as_handled()
-			dispatch("gamble14",event.keycode-KEY_1)
 			return
 		if event.keycode==KEY_K and tutorial<0 and page in ["round","map","shop","arsenal19"] and (page!="round" or KEY_K not in prefs.keys.values()):
 			get_viewport().set_input_as_handled()
@@ -1305,27 +1296,14 @@ func _input(event:InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				navigate(code)
 				return
-		if page=="exchange9" and event.keycode>=KEY_1 and event.keycode<=KEY_5:
-			get_viewport().set_input_as_handled()
-			dispatch("trade9",event.keycode-KEY_1)
-			return
 		if page=="round":
 			if tutorial<0 and event.keycode not in prefs.keys.values():
 				if event.keycode==KEY_B:
 					dispatch("wager26")
 					get_viewport().set_input_as_handled()
 					return
-				if event.keycode==KEY_F and r.can_exchange():
-					dispatch("exchange9")
-					get_viewport().set_input_as_handled()
-					return
 				if event.keycode in [KEY_Q,KEY_E] and s.route.type=="pack":
 					dispatch("tactic",["target",1-s.fight.pick])
-					get_viewport().set_input_as_handled()
-					return
-				if event.keycode in [KEY_Z,KEY_X,KEY_V] and s.route.type=="boss":
-					var command:="wager" if Run.Combat.final_duel(s) else ("flip" if s.fight.turn%2 else "pin")
-					dispatch("tactic",[command,[KEY_Z,KEY_X,KEY_V].find(event.keycode)])
 					get_viewport().set_input_as_handled()
 					return
 				if event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP]:

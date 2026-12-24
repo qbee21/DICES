@@ -55,7 +55,7 @@ func _initialize() -> void:
 	verify(ui.page=="round","node")
 	await click(630,905)
 	await key(KEY_ENTER)
-	await create_timer(0.65).timeout
+	while ui.busy:await process_frame
 	verify(ui.r.choosing() and ui.s.stats.rolls==1,"roll and guard")
 	var origin:Vector2=ui.die_nodes[0].get_rect().get_center()
 	await move(origin)

@@ -18,7 +18,7 @@ static func add(rel:Array,trace:Array,key:String,col:int,amount:float)->void:
 	trace.append([key,col,amount])
 
 static func score(s:Dictionary,id:int,ids:Array,rel:Array,trace:Array,fire:int,cursed:bool,counts:Array,etched:int,indices:Array=[])->void:
-	var sleight:bool=s.cheated or s.fight.get("trades",0)>0
+	var sleight:bool=s.cheated
 	for rid in ids:
 		var key:="r"+str(rid)
 		if s.ranks.has(rid):add(rel,trace,key,2,1.0+bonus(s,rid)*.01)

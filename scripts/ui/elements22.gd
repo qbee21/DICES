@@ -23,8 +23,8 @@ func element_menu22()->void:
 		var picked:=id in loadout22
 		var b:=button("",x,y,562,209,"element22",id)
 		b.set_meta("element22",id)
-		b.add_theme_stylebox_override("normal",skin(DIM.lerp(tint,.13 if picked else 0.),tint if picked else TEAL,22,6))
-		b.add_theme_stylebox_override("hover",skin(PANEL,tint,22,6))
+		b.add_theme_stylebox_override("normal",brush(DIM.lerp(tint,.13 if picked else 0.),tint if picked else Color.TRANSPARENT))
+		b.add_theme_stylebox_override("hover",brush(PANEL,tint))
 		pic(id,x+20,y+48,117,117)
 		label(t(id),x+153,y+23,310,55,36,tint,0)
 		panel(x+485,y+25,48,48,tint if picked else INK,tint if picked else TEAL,13)

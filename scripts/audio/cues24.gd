@@ -3,7 +3,7 @@ extends RefCounted
 # Short mono instruments. Cache one sample per cue and vary its playback,
 # so a long chain of relics costs no additional synthesis or timers.
 const RATE:=24000
-const LENGTHS:={"chest":.45,"hammer":.32,"boss":.55,"reward":.38,"break":.35,
+const LENGTHS:={"chest":.45,"hammer":.32,"boss":.55,"break":.35,
 	"combo":.22,"relic":.16,"charge":.20,"slam":.31}
 const STEPS:=[0,2,4,7,9,12,14,16] # G major pentatonic against the cello loop.
 var cache:Dictionary={}
@@ -71,11 +71,6 @@ func clip(kind:String)->AudioStreamWAV:
 			tone(out,.04,165.,.51,.21,.066,-78.)
 			tone(out,.11,201.,.35,.17,.052,-113.)
 			tap(out,.10,1.8,.14,.045)
-		"reward":
-			for j in 4:
-				tap(out,j*.049,.59,.010,.27)
-				tone(out,j*.049,[392.,493.88,587.33,784.][j],.40,.065)
-				tone(out,j*.049,943.+j*116.,.10,.021)
 		"break":
 			tone(out,0.,198.,.55,.026)
 			tap(out,0.,1.6,.021,.24)

@@ -11,7 +11,7 @@ func _initialize()->void:
 	ui.dispatch("learn")
 	ui.last_action=-1000
 	await key(KEY_SPACE)
-	await create_timer(.61).timeout
+	while ui.busy:await process_frame
 	verify(ui.r.choosing() and ui.tutorial==1,"tutorial roll")
 	await click(ui.toss.centers[0])
 	await key(KEY_2)

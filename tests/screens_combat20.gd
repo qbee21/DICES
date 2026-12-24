@@ -59,7 +59,7 @@ func show(kind:String,fast:bool=false,flat:bool=false,skip:bool=false)->void:
 	match kind:
 		"boss3":verify(node.actors[0].blocked and before.damage==0.,"zero damage still blocks")
 		"winter17","oracle17","boss1","boss2","boss4":
-			verify(node.actors[0].phase and node.actors[0].action==before.effect and before.effect!="",kind+" counter")
+			verify(node.actors[0].action==before.effect and before.effect=="ice17",kind+" counter")
 		"medics":verify(node.actors[0].action=="heal" and node.actors[1].restore>0,"heal")
 		"sappers":verify(node.actors[0].action=="fuse" and node.actors[1].action=="guard","two reactions")
 		"pack":verify(node.actors[0].action=="take" and node.actors[1].action=="guard","double response")

@@ -85,6 +85,22 @@ func samples()->bool:
 	check(risk.busts==4 and risk.kills==2,"maximum risk")
 	return true
 
+func frozen_rolls()->bool:
+	var r:=Run.new("FROST")
+	r.s.stage=10
+	check(r.start(0) and r.roll(false,[1,1,2,3,5]) and r.bank(),"trigger boss freeze")
+	var slot:int=r.s.fight.marked
+	check(r.roll(false,[1,1,1,1,1]) and r.iced(slot),"next hand is frozen")
+	var regular:=finish(r)
+	check(not regular.hot and regular.odds.outcomes==1296,"four dice in reroll forecast")
+	for i in 5:
+		if i!=slot:check(r.toggle(i),"hold remaining dice")
+	var hot:=finish(r)
+	check(hot.hot and hot.count==Forecast.SAMPLES,"hot forecast with frozen die")
+	var repeated:=finish(r)
+	check([hot.busts,hot.improved,hot.kills]==[repeated.busts,repeated.improved,repeated.kills],"repeatable hot forecast")
+	return true
+
 func overlay()->bool:
 	var ui=load("res://scripts/ui/canvas.gd").new()
 	ui.layer=Control.new()
@@ -115,7 +131,7 @@ func overlay()->bool:
 
 func _initialize()->void:
 	if "--qa" not in OS.get_cmdline_user_args():quit(1);return
-	for test in [exact_trials,samples,overlay]:
+	for test in [exact_trials,samples,frozen_rolls,overlay]:
 		check(test.call()==true,"test completed")
 	print("Forecast26 ",checks," checks, ",bad," failures")
 	quit(int(bad>0))

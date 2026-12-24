@@ -117,7 +117,7 @@ func dice_page()->void:
 			for n in range(2,6):
 				var match_color:=MINT if group_count==n else LOW
 				var part:=label(str(n)+"  ×"+form(S.resonance_factor(n)),1271+(n-2)*140,308,132,42,23,match_color)
-				part.add_theme_stylebox_override("normal",skin(INK,match_color if group_count==n else Color.TRANSPARENT,10))
+				part.add_theme_stylebox_override("normal",brush(INK,match_color if group_count==n else Color.TRANSPARENT))
 				tip(part,t("res19"+str(group)) if group and n>=3 else t("reshelp18"))
 
 	panel(812,391,1045,453,DIM,TEAL,23,6)
@@ -127,12 +127,11 @@ func dice_page()->void:
 		var x:=845+j*165
 		var hot:=j==lens_face
 		var b:=button("",x,469,148,136,"lens_face",j,TEAL)
-		b.add_theme_stylebox_override("normal",skin(PANEL if hot else INK,accent if hot else TEAL,16,3))
+		b.add_theme_stylebox_override("normal",brush(PANEL if hot else INK,accent if hot else Color.TRANSPARENT))
 		label(str(j+1),x+6,473,29,30,19,accent if hot else LOW)
 		apply_flat18(pic("d"+str(faces[j]),x+32,490,84,84),die.trait_id,die.etch[j],faces[j])
 		var etch:int=die.etch[j]
 		if etch:pic("f"+str(etch),x+99,469,48,48)
-		if hot:panel(x+47,591,54,5,accent)
 	if side.mark:pic(mark,844,638,94,94)
 	var x0:=950 if side.mark else 846
 	label(t("face18")%(lens_face+1)+"   /   "+(item(mark) if side.mark else t("plain18")),x0,620,1480-x0,52,29,accent,0)
@@ -170,7 +169,7 @@ func dice_page()->void:
 			var x:=934+j*162
 			var a:=button("",x,878,151,131,"lens_die",id,MINT if j==2 else PANEL)
 			pic("m"+str(id+1),x+36,887,77,77)
-			label(item("m"+str(id+1)),x+6,966,139,36,21,INK if j==2 else CREAM)
+			label(item("m"+str(id+1)),x+6,966,139,36,21,CREAM)
 			tip(a,info("m"+str(id+1)))
 	else:
 		for i in 5:
@@ -179,7 +178,7 @@ func dice_page()->void:
 			var bright:=which==i
 			var icon:="m"+str(d.trait_id) if d.trait_id else "d"+str(i+1)
 			var key:=button("",x,871,198,147,"lens_die",i,TEAL)
-			key.add_theme_stylebox_override("normal",skin(PANEL if bright else DIM,accent if bright else TEAL,18,5))
+			key.add_theme_stylebox_override("normal",brush(PANEL if bright else DIM,accent if bright else Color.TRANSPARENT))
 			pic(icon,x+57,882,84,84)
 			label(str(i+1),x+10,884,39,35,23,accent if bright else LOW)
 			label(display_name18(d),x+9,962,180,48,24,CREAM if bright else LOW)

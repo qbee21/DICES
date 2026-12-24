@@ -30,7 +30,7 @@ func build(id:String)->void:
 		eyes.append(tick)
 	animate(0.,false)
 
-func perform20(base:Transform3D,beat:float,impact_at:float,action:String,heavy:bool,defeated:bool,blocked:bool,second:bool)->void:
+func perform20(base:Transform3D,beat:float,impact_at:float,action:String,heavy:bool,defeated:bool,blocked:bool)->void:
 	var time:=maxf(0.,beat-impact_at)
 	var struck:=impact_at<1.
 	var prep:=sin(PI*smoothstep(.02,impact_at,beat)) if struck else 0.
@@ -145,9 +145,6 @@ func perform20(base:Transform3D,beat:float,impact_at:float,action:String,heavy:b
 					rot.x+=.34*thrust
 					offset.y-=.42*thrust
 				offset.z+=.72*thrust
-	if second and not defeated:
-		offset.y+=.25*attack
-		rot.x-=.24*attack
 	var size:=Vector3.ONE*press*(1.-.93*fall*fall)
 	transform=base*Transform3D(Basis.from_euler(rot)*Basis.from_scale(size),offset)
 
