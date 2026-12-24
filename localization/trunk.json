@@ -1,0 +1,38 @@
+{
+  "trunk0": [
+    "Брат, я себе такой же оставил.",
+    "I kept one just like it for myself."
+  ],
+  "trunk1": [
+    "Последний экземпляр. Как и предыдущие пять.",
+    "Last one. Just like the last five."
+  ],
+  "trunk2": [
+    "Гарантия до выхода из магазина.",
+    "Warranty ends at the curb."
+  ],
+  "trunk3": [
+    "Это оригинал. Почти.",
+    "Genuine article. Almost."
+  ],
+  "trunk4": [
+    "За такие деньги я даже не знаю, зачем продаю.",
+    "At this price I might just keep it."
+  ],
+  "trunk5": [
+    "Не повезло? Значит, тебе нужен ещё один.",
+    "Bad luck? You need one more."
+  ],
+  "blockWin": [
+    "Легенда района!",
+    "Block legend!"
+  ],
+  "blockLoss": [
+    "Ещё бросок, да?",
+    "One more roll, huh?"
+  ],
+  "reactions": [
+    "Реплики",
+    "Reactions"
+  ]
+}

@@ -148,12 +148,10 @@ static func scatter(ink:Node2D,center:Vector2,t:float,kind:String,excess:bool,fl
 		var scale_x:=.19+.81*absf(cos(a+v*11.))
 		var alpha:=fade*smoothstep(0.,.09,v)
 		ink.draw_set_transform(center+Vector2(x,y),a+v*3.5,Vector2(scale_x,1.)*alpha)
-		ink.draw_circle(Vector2(0,3),18.,Color("683121"),true,-1.,true)
-		ink.draw_circle(Vector2.ZERO,17.,GOLD,true,-1.,true)
-		ink.draw_arc(Vector2.ZERO,11.,0,TAU,20,Color("be691f"),3.,true)
-		for j in 6:
-			var dir:=Vector2.from_angle(j*PI/3.)
-			ink.draw_line(dir*11.,dir*17.,Color("fff0b8"),4.,true)
+		ink.draw_rect(Rect2(-24,-14,48,28),Color("19191d"))
+		ink.draw_rect(Rect2(-21,-11,42,22),Color("52b788"))
+		ink.draw_circle(Vector2.ZERO,8.,Color("19191d"))
+		ink.draw_rect(Rect2(-3,-11,6,22),GOLD)
 	ink.draw_set_transform(Vector2.ZERO)
 
 static func emblem(ink:Node2D,center:Vector2,t:float,kind:String,excess:bool)->void:
@@ -171,12 +169,14 @@ static func emblem(ink:Node2D,center:Vector2,t:float,kind:String,excess:bool)->v
 			ink.draw_line(c,c+dir*(32. if i%2 else 49.)*fade,Color(GOLD,.65*fade),5.,true)
 	match kind:
 		"boss1":
-			# The crown breaks in two down the centre.
-			for side in [-1,1]:
-				var c:=center+Vector2(side*radius*.5,-98.-51.*t)
-				var points:=PackedVector2Array([c+Vector2(-side*42.,0),c+Vector2(-side*18.,-56.),c+Vector2(side*8.,-23.),c+Vector2(side*53.,-46.),c+Vector2(side*40.,0.),c+Vector2(-side*42.,0)])
-				ink.draw_polyline(points,gold,7.,true)
-				ink.draw_line(c+Vector2(-side*41.,13.),c+Vector2(side*39.,13.),gold,5.,true)
+			# Big D's basketball.
+			ink.draw_arc(center,radius,0.,TAU,60,gold,7.,true)
+			for i in 2:
+				var d:=Vector2.from_angle(PI*.5*i+t*3.)
+				ink.draw_line(center-d*radius,center+d*radius,gold,5.,true)
+				for side in [-1,1]:
+					var anchor:Vector2=center+d*side*radius
+					ink.draw_arc(anchor,radius*.61,d.angle()+PI*(.5+.5*side)-1.21,d.angle()+PI*(.5+.5*side)+1.21,22,gold,5.,true)
 		"boss2":
 			ink.draw_arc(center,radius,0.,TAU,64,gold,5.,true)
 			for i in 12:
@@ -191,18 +191,15 @@ static func emblem(ink:Node2D,center:Vector2,t:float,kind:String,excess:bool)->v
 			for i in 6:
 				var dir:=Vector2.from_angle(i*PI/3.+t*.4)
 				var end:=center+dir*radius
-				ink.draw_line(center,end,pale,7.,true)
-				for side in [-1,1]:ink.draw_line(end-dir*63.,end-dir*21.+dir.orthogonal()*side*42.,pale,5.,true)
+				ink.draw_line(end-dir*41.,end,pale,14.,true)
 		"oracle17":
-			for side in [-1,1]:
-				var path:=PackedVector2Array()
-				for i in 25:
-					path.append(center+Vector2((i-12)*radius/12.,sin(PI*i/24.)*radius*.51*side*(1.-t)))
-				ink.draw_polyline(path,purple,6.,true)
-			ink.draw_arc(center,radius*.32*(1.-t),0.,TAU,40,purple,6.,true)
+			for i in 17:
+				var y:=radius*(.21+.53*absf(sin(i*3.86+t*11.)))
+				var at:=center+Vector2((i-8)*15.,0)
+				ink.draw_line(at-Vector2(0,y),at+Vector2(0,y),gold,8.,true)
 		"boss4","raven14","hound14","shade14":
-			for i in 8:
-				var d:=Vector2.from_angle(i*PI/4.+t*.7)
+			for i in 12:
+				var d:=Vector2.from_angle(i*PI/6.+t*.7)
 				var point:=center+d*radius
-				var wing:=d.orthogonal()*28.
-				ink.draw_polyline(PackedVector2Array([point+d*51.,point+wing,point-d*45.,point-wing,point+d*51.]),purple,5.,true)
+				var wing:=d.orthogonal()*19.
+				ink.draw_polyline(PackedVector2Array([point+wing,point+d*42.,point-wing]),purple,7.,true)

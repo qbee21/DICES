@@ -12,6 +12,7 @@ func menu_button(key:String,x:int,y:int,w:int,h:int,sz:int,arg:Variant=0)->void:
 	face.setup(b,key,mini(font_size,int(h*.52)),not prefs.reduced and prefs.speed!=2)
 
 func menu() -> void:
+	pic("textures/logo",86,10,650,319)
 	menu_button("continue",125,355,577,117,54)
 	menu_button("new",125,495,577,114,54)
 	menu_button("learn",123,640,281,83,30)
@@ -24,7 +25,7 @@ func menu() -> void:
 	if prefs.tray3d:menu_button("hall",743,965,257,66,23)
 	menu_button("setting",1676,965,204,66,24,"lang")
 	var version:=str(ProjectSettings.get_setting("application/config/version")).trim_suffix("-dev")
-	label("D I C E S    /    "+version+"     •     D E V",124,975,580,46,21,Color("c4add6"))
+	label("BLOCK ROLLERS    /    "+version+"     •     D E V",124,975,580,46,21,CREAM)
 	if error:label(t(error),72,299,688,51,23,RED)
 
 func reward_page() -> void:
@@ -77,7 +78,9 @@ func summary(data:Dictionary) -> Dictionary:
 
 func end_screen(data:Dictionary) -> void:
 	var st:Dictionary=data.stats
-	header(t("victory" if data.won else "lost"),page=="record",false,236 if page=="record" and st.has("trophies") else 480)
+	var title:="blockWin" if page=="victory" else "blockLoss"
+	if page=="record":title="victory" if data.won else "lost"
+	header(t(title),page=="record",false,236 if page=="record" and st.has("trophies") else 480)
 	if page!="record":trophy_button(1590,42)
 	elif st.has("trophies"):
 		button(t("trophies12")+"   "+str(st.trophies.size())+"    T",619,42,246,62,"trophies",0,TEAL,true,24)
@@ -88,12 +91,17 @@ func end_screen(data:Dictionary) -> void:
 	panel(75,158,871,752,DIM,TEAL)
 	var vals:=[str(data.stage),form(st.best),str(st.rolls),str(st.busts),str(st.hot),form(st.mult),str(st.earned),t("h"+str(st.hands.find(st.hands.max()))) if st.hands.max() else "—","%02d:%02d"%[int(data.elapsed/60.0),int(data.elapsed)%60],data.key]
 	for i in vals.size():
-		var y:=179+70*i
+		var y:=166+65*i
 		label(t(["stage","best","rolls","bolts","HOT DICE","mult","chips","favorite","duration","SEED"][i]),110,y,360,65,28,LOW,0)
 		label(vals[i],473,y,434,65,31,SUN if i==1 else CREAM,2)
+	if page!="record":
+		var line:String=talk.outcome(self,page=="victory")
+		if line:
+			panel(91,830,838,66,SUN if page=="victory" else CREAM,INK,4,4)
+			label(line,107,831,806,62,27,INK,1,false,true)
 	panel(976,158,865,752,PANEL,TEAL)
 	label(t("relics"),1015,184,758,49,32,MINT,0)
-	if data.get("deficit",false):label(t("lostcause"),1340,184,438,49,25,RED,2)
+	if data.get("deficit",false) and page!="victory":label(t("lostcause"),1340,184,438,49,25,RED,2)
 	var items:Array=st.get("trophies",[]).duplicate()
 	for rid in st.used:
 		if rid not in items:items.append(rid)
@@ -165,12 +173,12 @@ func settings() -> void:
 	button(t("tray3d")+"   /   "+t("on" if prefs.tray3d else "off"),681,41,306,64,"setting","tray3d",TEAL,true,24)
 	var themes:=button(t("look")+"   /   "+t("look"+str(prefs.look)),1004,41,575,64,"setting","look",TEAL,profile.unlocked>0)
 	if not profile.unlocked:tip(themes,t("locked"))
-	var list:=["lang","master","music","sound","speed","reduced","crt","grain","chroma","particles","flash","shake","mode","size","vsync","fps","scale","keys","materials","reflections"]
+	var list:=["lang","master","music","sound","speed","reduced","crt","grain","chroma","particles","flash","shake","mode","size","vsync","fps","scale","keys","materials","reflections","reactions"]
 	for i in list.size():
 		var k:String=list[i]
 		var x:=82+888*(i%2)
-		var y:=136+92*int(i/2.0)
-		panel(x,y,856,82,PANEL)
+		var y:=136+84*int(i/2.0)
+		panel(x,y,856,79,PANEL)
 		var title:String={"lang":"language","mode":"window","vsync":"VSync","crt":"CRT","fps":"FPS"}.get(k,k)
 		label(t(title),x+27,y+4,380,72,29,LOW,0)
 		var txt:=str(prefs[k])

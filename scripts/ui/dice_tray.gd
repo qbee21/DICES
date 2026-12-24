@@ -30,19 +30,8 @@ func _ready()->void:
 	camera.size=SIZE.y/100.0
 	camera.position=Vector3(0,14*cos(TILT),14*sin(TILT))
 	camera.rotation.x=TILT-PI/2
-	var env:=Environment.new()
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("f9ebdb")
-	env.ambient_light_energy=.37
-	camera.environment=env
 	add_child(camera)
 	camera.current=true
-	for i in 2:
-		var light:=DirectionalLight3D.new()
-		light.rotation_degrees=Vector3(-56,-36,0) if not i else Vector3(-32,145,0)
-		light.light_energy=.86 if not i else .37
-		light.light_color=Color("fff6df") if not i else Color("94e5ff")
-		add_child(light)
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(2.34,2.34)
 	for i in 5:
@@ -69,7 +58,7 @@ func pose(i:int,ground:Vector2,rot:Basis,lift:float)->void:
 	var h:float=(.355*(absf(rot.x.y)+absf(rot.y.y)+absf(rot.z.y))+.145)*edge
 	var pos:=Vector3((ground.x-CENTER.x)*.01,h+lift,dz)
 	bodies[i].transform=Transform3D(rot.scaled(Vector3.ONE*edge),pos)
-	shadows[i].position=Vector3(pos.x+.07,0,dz+.05)
+	shadows[i].position=Vector3(pos.x+.095,0,dz+.081)
 	shadows[i].material_override.set_shader_parameter("strength",.82/(1.+lift*.8))
 
 func redraw()->void:
@@ -109,7 +98,7 @@ func present(values:Array,held:int,state:Dictionary,active:bool)->void:
 		pose(i,toss.centers[i],attitude(i,tops[i]),0.)
 		var shade:=shadows[i]
 		shade.rotation.y=toss.yaw[i]
-		shade.material_override.set_shader_parameter("tint",Color("52ffc8" if toss.playfield==Toss.MOON else "ffb52e") if held&(1<<i) else Color("010706"))
+		shade.material_override.set_shader_parameter("tint",Color("f8b62d") if held&(1<<i) else Color("121116"))
 	redraw()
 
 func play(values:Array,held:int,seconds:float)->void:
@@ -139,3 +128,15 @@ func lift_die(i:int,seconds:float)->void:
 	motion=create_tween()
 	motion.tween_method(travel,0.,1.,seconds)
 	motion.tween_callback(func():idle=true)
+
+func emphasize(mask:int,rare:bool,seconds:float)->void:
+	if not animated or not mask or seconds<=0.:return
+	_cancel()
+	var base:=MOON_EDGE if toss.playfield==Toss.MOON else EDGE
+	var pop:=func(t:float):
+		var pulse:float=sin(PI*t)*(0.13 if rare else .08)
+		for i in bodies.size():
+			if mask&(1<<i):bodies[i].scale=Vector3.ONE*base*(1.+pulse)
+		redraw()
+	motion=create_tween()
+	motion.tween_method(pop,0.,1.,minf(seconds*.6,.22))

@@ -1,10 +1,8 @@
 extends Node2D
 ## A short-lived drawing on the current room, never an input or timing gate.
-const Sheet=preload("res://scripts/ui/route_sheet.gd")
-const RouteArt=preload("res://assets/textures/route22.png")
 const DICE=[preload("res://assets/icons/d2.svg"),preload("res://assets/icons/d1.svg"),preload("res://assets/icons/d5.svg")]
 const TIMES={"boss":.56,"reward":.49,"defeat":.60,"smith":.39,"buy":.34}
-const INK=Color("120a2c")
+const INK=Color("19191d")
 const GOLD=Color("ffce64")
 const CREAM=Color("fff1b7")
 const WALLET=Vector2(1621,73)
@@ -32,8 +30,7 @@ static func play(ui,action:String,data:Dictionary={})->void:
 	match action:
 		"boss":
 			var art:String=ui.s.route.art
-			var slot:=Sheet.IDS.find(art)
-			effect.texture=ui.sheet_icon(RouteArt,Sheet.cell(slot),Sheet.SIDE) if slot>=0 else ui.icon_texture(art)
+			effect.texture=ui.icon_texture(art)
 			effect.target=ui.Hall.spot22(0,false,true)
 		"buy":
 			var icon:String=data.get("icon","")
@@ -87,7 +84,7 @@ func entrance()->void:
 	draw_rect(FULL,Color(INK,.84*focus))
 	var center:=CENTER.lerp(target,settle)+Vector2(0,45.*(1.-appear))
 	var size:=lerpf(290.+112.*appear,214.,settle)
-	halo(center,size*.86,Color("c486ff"),focus)
+	halo(center,size*.86,Color("f26335"),focus)
 	var trim:=Color(GOLD,focus)
 	draw_arc(center,size*.58,0.,TAU,92,trim,3.,true)
 	for i in 12:
@@ -111,12 +108,10 @@ func payout()->void:
 		pos+=Vector2(arc*(i%3-1)*155,arc*(116.+i%4*63.))
 		var r:=12.+arc*10.
 		draw_set_transform(pos,t*PI*.42,Vector2(1.,.35+.65*absf(cos(t*TAU+i))))
-		draw_circle(Vector2(0,4),r+2,Color("763221"))
-		draw_circle(Vector2.ZERO,r,GOLD)
-		draw_arc(Vector2.ZERO,r*.71,0.,TAU,24,Color("cf7730"),2.,true)
-		for j in 6:
-			var d:=Vector2.from_angle(j*TAU/6.)
-			draw_line(d*r*.77,d*r,CREAM,4.,true)
+		draw_rect(Rect2(-1.6*r,-r,3.2*r,2.*r),INK)
+		draw_rect(Rect2(-1.4*r,-.8*r,2.8*r,1.6*r),Color("52b788"))
+		draw_circle(Vector2.ZERO,r*.58,INK)
+		draw_rect(Rect2(-.2*r,-.8*r,.4*r,1.6*r),GOLD)
 		draw_set_transform(Vector2.ZERO)
 		if particles:glint(pos+Vector2(-9,-7),arc*9.)
 	glint(WALLET,42.*smoothstep(.62,.85,phase)*(1.-smoothstep(.85,1.,phase)))
@@ -144,11 +139,11 @@ func hammer()->void:
 	draw_line(Vector2(-154,0),Vector2(42,0),Color("a55926",alpha),24.,true)
 	draw_line(Vector2(-108,-5),Vector2(36,-5),Color(GOLD,alpha),3.,true)
 	draw_rect(Rect2(-179,-48,76,80),Color(INK,alpha))
-	draw_rect(Rect2(-175,-44,68,72),Color("624c8a",alpha))
+	draw_rect(Rect2(-175,-44,68,72),Color("494a50",alpha))
 	draw_rect(Rect2(-175,-44,68,8),Color(CREAM,alpha))
 	draw_rect(Rect2(-175,18,68,10),Color(GOLD,alpha))
 	draw_circle(Vector2(-141,-9),17,Color(GOLD,alpha))
-	draw_circle(Vector2(-134,-14),13,Color("624c8a",alpha))
+	draw_circle(Vector2(-134,-14),13,Color("494a50",alpha))
 	draw_set_transform(Vector2.ZERO)
 	if phase<=.49:return
 	var t:=(phase-.49)/.51

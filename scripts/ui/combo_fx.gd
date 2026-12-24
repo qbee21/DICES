@@ -1,18 +1,19 @@
 extends Node2D
 # All positions refer to the hand before the action, including a Hot Dice reroll.
-const COLORS=["ffe095","96f4c7","a5d6ff","6affdf","ff9955","dc9aff"]
+const COLORS=["f5e9ce","f8b62d","f26335","52b788","459bd8","a36bd4"]
 var combo:int
 var hot:bool
 var points:Array[Vector2]=[]
 var colors:Array[Color]=[]
 var paths:Array[PackedVector2Array]=[]
-var center:=Vector2.ZERO
+var centers:=PackedVector2Array()
 var progress:=0.
 
 func start(hand:Dictionary,origins:Array,dice:Array,reroll:bool,seconds:float)->void:
 	z_index=14
 	combo=hand.id
 	hot=reroll
+	centers=PackedVector2Array(origins)
 	var slots:=[]
 	for i in origins.size():
 		if hand.mask&(1<<i):slots.append(i)
@@ -25,13 +26,11 @@ func start(hand:Dictionary,origins:Array,dice:Array,reroll:bool,seconds:float)->
 	for i in slots:
 		var point:Vector2=origins[i]
 		points.append(point)
-		center+=point
-		colors.append(Color("ffd463") if hot else Color(COLORS[Scoring.family(dice[i].trait_id)]))
+		colors.append(Color("f8b62d") if hot else Color(COLORS[Scoring.family(dice[i].trait_id)]))
 		if combo in [3,6] and not hot:
 			var value:int=hand.resolved[i]
 			if not groups.has(value):groups[value]=[]
 			groups[value].append(point)
-	center/=points.size()
 	if not hot:
 		if groups:
 			var hubs:=PackedVector2Array()
@@ -55,25 +54,53 @@ func _draw()->void:
 	for j in paths.size():
 		var path:=paths[j]
 		var reach:=clampf(progress*1.65 if combo==5 else (progress-(.28 if j==2 else 0.))*4.,0.,1.)
-		var color:=Color("82ffdd" if j==0 else "ffd374")
+		var color:=Color("52b788" if j==0 else "f8b62d")
 		for i in range(1,path.size()):
 			var f:=clampf(reach*(path.size()-1)-(i-1),0.,1.)
 			if f==0.:continue
 			var a:=path[i-1]
 			var b:=a.lerp(path[i],f)
-			draw_line(a,b,Color(color,.24*fade),14.,true)
-			draw_line(a,b,Color(color,fade),4.,true)
-			draw_circle(b,7.,Color("fff9d6",fade))
+			var visible:=links(a,b,centers)
+			if visible.is_empty():continue
+			draw_multiline(visible,Color("19191d",fade),12.,true)
+			draw_multiline(visible,Color(color,fade),6.,true)
 	for i in points.size():
 		var phase:=clampf(progress*1.52-i*.13 if combo==5 and not hot else progress,0.,1.)
 		if phase<=0.:continue
-		var radius:=67.+phase*(110. if hot else 45.)
-		draw_arc(points[i],radius,0.,TAU,48,Color(colors[i],sin(phase*PI)*.87),5.,true)
-		if hot or combo==8:
-			for k in 8:
-				var ray:=Vector2.from_angle(k*TAU/8.+i)
-				draw_line(points[i]+ray*radius,points[i]+ray*(radius+26.*fade),Color(colors[i],fade),4.,true)
-	if not hot and combo>=7:
-		for i in (2 if combo==8 else 1):
-			var phase:=progress-i*.17
-			if phase>0.:draw_arc(center,30.+520.*phase,0.,TAU,96,Color("ffe994",fade*.76),9.-i*5.,true)
+		var rare:=hot or combo>=7
+		var count:=12 if rare else 4
+		var radius:=76.+phase*(66. if rare else 26.)
+		for j in count:
+			var ray:=Vector2.from_angle((j+.5)*TAU/count)
+			var at:=points[i]+ray*radius
+			var length:=30. if rare else 15.
+			var tip:=at+ray*length*sin(phase*PI)
+			draw_line(at,tip,Color("19191d",fade),10.,true)
+			draw_line(at,tip,Color(colors[i],fade),5.,true)
+
+# Clip each connecting stroke at the edge of every die, including non-scoring
+# dice between the two endpoints. Otherwise a third die can look selected.
+static func links(a:Vector2,b:Vector2,dice:PackedVector2Array)->PackedVector2Array:
+	const RADIUS:=79.
+	var axis:=(b-a).normalized()
+	var length:=a.distance_to(b)
+	var gaps:Array[Vector2]=[]
+	for die in dice:
+		var offset:=die-a
+		var distance:=absf(offset.cross(axis))
+		if distance>=RADIUS:continue
+		var along:=offset.dot(axis)
+		var half:=sqrt(RADIUS*RADIUS-distance*distance)
+		gaps.append(Vector2(along-half,along+half))
+	gaps.sort()
+	gaps.append(Vector2(length,length))
+	var strokes:=PackedVector2Array()
+	var start:=0.
+	for gap in gaps:
+		var end:=minf(gap.x,length)
+		if start<end:
+			strokes.append(a+axis*start)
+			strokes.append(a+axis*end)
+		if end>=length:break
+		start=maxf(start,gap.y)
+	return strokes

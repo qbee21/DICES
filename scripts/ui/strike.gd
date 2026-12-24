@@ -1,7 +1,7 @@
 extends Node2D
 # A transient overlay. The attack and its reply were already resolved in DiceRun.
 enum Kind { STANDARD, FIRE, ARC, STEEL, GOLD, VOID, PRECISION, TRICK, WIND }
-const PALETTE=["ffe7a7","ff7137","67edff","a7c7f5","ffc13b","c578ff","69ffb5","ff7acc","7dbbff"]
+const PALETTE=["f5e9ce","f26335","459bd8","b2c5d6","f8b62d","a36bd4","52b788","d94343","5db1e8"]
 const SETS={"y4":Kind.WIND,"y5":Kind.ARC,"y6":Kind.GOLD,"y7":Kind.FIRE,"y8":Kind.PRECISION,"y9":Kind.TRICK,"y10":Kind.VOID,"y11":Kind.FIRE,"y12":Kind.GOLD,"y13":Kind.VOID,"y14":Kind.TRICK,"y15":Kind.ARC,"y16":Kind.WIND,"y17":Kind.TRICK,"y18":Kind.STEEL,"y19":Kind.PRECISION,"y20":Kind.GOLD,
 	"y21":Kind.VOID,"y22":Kind.GOLD,"y23":Kind.FIRE,"y24":Kind.STEEL,"y25":Kind.WIND,
 	"y26":Kind.PRECISION,"y27":Kind.ARC,"y28":Kind.VOID,"y29":Kind.STEEL,"y30":Kind.TRICK}
@@ -16,7 +16,8 @@ var heavy:=false
 var split:=false
 var broken:=false
 var allow_flash:=true
-var hue:=Color("ffe7a7")
+const INK:=Color("19191d")
+var hue:=Color(PALETTE[0])
 
 func start(dice:Array,nodes:Array,hand:Dictionary,target:Vector2,seconds:float,shield_broken:bool,flash:bool,lead:float=0.)->void:
 	goal=target
@@ -87,24 +88,26 @@ func _draw()->void:
 				pt+=side*sin(PI*t)*(i-2)*30.
 			if j and t>0:
 				var width:=float(j)/12.*(16. if heavy else 10.)
-				if kind==Kind.VOID:draw_line(prev,pt,Color("3a1354"),width*1.7,true)
+				draw_line(prev,pt,INK,width+4.,true)
 				if kind==Kind.WIND:draw_line(prev+side*17,pt+side*17,Color(hue,.8),width*.43,true)
-				draw_line(prev,pt,Color(hue,.76),width,true)
-				draw_line(prev,pt,Color("fff9d8"),width*.33,true)
+				draw_line(prev,pt,hue,width,true)
+				draw_line(prev,pt,Color("f5e9ce"),width*.33,true)
 				if kind==Kind.FIRE and j%2==0:
 					draw_circle(pt+side*sin(j*4.+i*8.)*14.,width*.44,hue,true,-1,true)
 			prev=pt
 		if u<=1.:
 			match kind:
 				Kind.GOLD:
-					draw_circle(prev,17.,Color("954723"),true,-1,true)
+					draw_circle(prev,17.,Color("19191d"),true,-1,true)
 					draw_circle(prev,14.,hue,true,-1,true)
 					draw_arc(prev,10.,0.,TAU,24,Color("fff6bf"),3.,true)
 					draw_line(prev-Vector2(0,6),prev+Vector2(0,6),Color("ab5d19"),4.,true)
 				Kind.TRICK:
 					var d:=Vector2.from_angle(9.*u)*19.
 					var b:=d.orthogonal()*.65
-					draw_colored_polygon(PackedVector2Array([prev+d,prev+b,prev-d,prev-b]),hue)
+					var card:=PackedVector2Array([prev+d+b,prev-d+b,prev-d-b,prev+d-b,prev+d+b])
+					draw_colored_polygon(card,hue)
+					draw_polyline(card,INK,4.,true)
 				Kind.PRECISION:
 					var radius:=22.+(1.-u)*63.
 					draw_arc(goal,radius,0.,TAU,48,hue,3.,true)
@@ -112,17 +115,27 @@ func _draw()->void:
 						var d:=Vector2.from_angle(k*PI/2.)
 						draw_line(goal+d*(radius-10.),goal+d*(radius+12.),hue,4.,true)
 				Kind.VOID:
-					draw_circle(prev,18.,Color("281441"),true,-1,true)
-					draw_arc(prev,17.,0.,TAU,28,hue,4.,true)
+					draw_circle(prev,21.,INK,true,-1,true)
+					draw_arc(prev,16.,0.,TAU,28,hue,2.,true)
+					draw_circle(prev,8.,hue,true,-1,true)
+					draw_circle(prev,3.,INK,true,-1,true)
 				_:draw_circle(prev,9. if heavy else 6.,hue,true,-1,true)
 	if not allow_flash:return
 	for i in (2 if split else 1):
 		var t:float=(progress-.32-.11*i)/.49
-		if t<0 or t>=1:continue
+		if t<=.002 or t>=1:continue
 		var center:=goal+Vector2(26*(i*2-1),0) if split else goal
 		var size:float=(132. if heavy else 84.)*sqrt(t)
 		var col:=Color(hue,1.-t)
-		draw_arc(center,size,0,TAU,48,col,2.+(1.-t)*6.,true)
+		var rays:=15 if heavy else 9
+		var burst:=PackedVector2Array()
+		for j in rays*2:
+			var length:=size*(.56 if j%2 else 1.+.23*sin(j*6.92))
+			burst.append(center+Vector2.from_angle(j*PI/rays+.2)*length)
+		burst.append(burst[0])
+		draw_colored_polygon(burst,Color(hue,.48*(1.-t)))
+		draw_polyline(burst,Color(INK,1.-t),10.,true)
+		draw_polyline(burst,col,5.,true)
 		if kind==Kind.STEEL or broken:
 			for n in 9:
 				var d:=Vector2.from_angle(n*TAU/9.+.17)

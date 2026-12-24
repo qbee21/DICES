@@ -5,44 +5,44 @@ extends RefCounted
 const SKIN=preload("res://assets/shaders/die_skin.gdshader")
 const NORMALS:=[Vector3.UP,Vector3.BACK,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN]
 const TANGENTS:=[Vector3.RIGHT,Vector3.RIGHT,Vector3.BACK,Vector3.FORWARD,Vector3.LEFT,Vector3.RIGHT]
-# Pigment, secondary color, inlay, shoulder radius, edge contour.
-# Contours 0 round, 1 faceted, 2 stepped metal, 3 crystal, 4 carved.
+const FLAT=preload("res://assets/shaders/die.gdshader")
+# Ink on the shell, shadow, accent, shoulder radius and bevel. Index matches m1..25.
 const FINISH:=[
-	["ffeabd","b17547","ffffec",.143,0], # plain
-	["f6a39c","923661","fff6d8",.14,0], # polished
-	["345268","102235","ffd080",.109,4], # engraved
-	["d9a051","7a3a20","ffeb98",.101,2], # brass
-	["53657d","242136","b4bdce",.103,1], # lead
-	["ffebc5","985839","f9d690",.154,4], # bone
-	["ee8452","753332","6dddbb",.116,2], # copper
-	["ff992e","9f2819","ffed84",.145,3], # amber
-	["83a8c9","273450","eff9fc",.096,2], # steel
-	["d8e6e9","525693","eaffff",.113,4], # silver
-	["183b64","0e1130","50ffaf",.144,0], # resonant
-	["16418b","100b36","77faff",.124,2], # charged
-	["f8e1ff","70bcd9","ffa4bc",.16,0], # pearl
-	["43c99b","0c4e46","fadd83",.118,4], # jade
-	["52362f","130f1f","ffbf57",.102,2], # mechanical
-	["a081fa","472084","ffc4fa",.157,3], # crystalline
-	["ffba28","b4550d","ffffa9",.105,4], # gold
-	["e9424a","114d98","f6f9ff",.116,2], # magnet
-	["a83390","270752","ff93da",.148,0], # plasma
-	["8d9fdf","242563","fff2af",.143,4], # echo
-	["293829","121727","b9ff39",.114,2], # radioactive
-	["242445","090728","ef947c",.133,0], # gravity
-	["a9edff","2399bb","ffffff",.169,3], # diamond
-	["391d2e","120f20","ff6615",.124,1], # fire
-	["47277c","100c35","69effb",.152,0], # cosmos
-	["151127","070410","ff875b",.163,0] # singularity
+	["fff3d8","c7a572","ffffff",.143,0],
+	["e0363d","8a111e","ff9377",.14,0],
+	["459bd8","19202c","f8b62d",.109,4],
+	["db9a43","77442d","ffe487",.101,2],
+	["25252b","101013","737380",.103,1],
+	["eed39b","a97644","fff1c7",.154,4],
+	["db7843","6b2819","ffbf87",.116,2],
+	["f46b24","492723","fda33d",.145,3],
+	["879aaa","34414e","dfeaf4",.096,2],
+	["c6e5f1","303137","ffffff",.113,4],
+	["383b43","18181c","e05332",.144,0],
+	["242426","101113","f8b62d",.124,2],
+	["f6e8ca","459bd8","e54a44",.16,0],
+	["6dbc89","2b6847","d3f2a4",.118,4],
+	["37383b","141519","868786",.102,2],
+	["7765ac","251e36","f5bf37",.157,3],
+	["ffbc31","a95415","fff59b",.105,4],
+	["e34a49","2161a5","fff8db",.116,2],
+	["fff2d6","d7423b","42a6c8",.148,0],
+	["5a409c","2e235a","e584df",.143,4],
+	["bcf23c","529045","fff9a4",.114,2],
+	["d48a4a","8e452b","f9bb71",.133,0],
+	["6cc9fb","18639a","deffff",.169,3],
+	["d93920","711e24","ffc530",.124,1],
+	["4e98d5","283342","f9a332",.152,0],
+	["231e29","0e0e0f","fbc744",.163,0]
 ]
-const MOVING:=[1,7,9,10,11,12,14,15,16,18,19,20,21,22,23,24,25]
+const MOVING:=[1,3,4,6,8,9,10,11,16,18,19,20,22,23,25]
 static var meshes:Dictionary={}
 
 static func live(die:Dictionary,quality:int,animated:bool)->bool:
 	return animated and quality>0 and (die.trait_id in MOVING or die.etch.count(0)<6)
 
 # Cache the rounded boxes. A narrow recessed ledge around each panel catches light
-# on raised trim. A crystal uses a wide flat cut rather than a rounded shoulder.
+# on raised trim. Shapes 1 and 3 use a broad, flat cut on the shoulder.
 static func shell(id:int,quality:int)->ArrayMesh:
 	var key:=id*3+quality
 	if meshes.has(key):return meshes[key]
@@ -100,11 +100,29 @@ static func shell(id:int,quality:int)->ArrayMesh:
 	meshes[key]=mesh
 	return mesh
 
+static func polish(die:TextureRect,style:int,mark:int,quality:int,animated:bool,reflections:bool,value:int)->void:
+	var mat:=ShaderMaterial.new()
+	mat.shader=FLAT
+	var id:=clampi(style,0,FINISH.size()-1)
+	palette(mat,id,clampi(quality,0,2),animated and (id in MOVING or mark!=0),reflections)
+	mat.set_shader_parameter("mark",mark)
+	mat.set_shader_parameter("value",value)
+	die.material=mat
+
+static func palette(mat:ShaderMaterial,id:int,detail:int,animated:bool,reflections:bool)->void:
+	var skin:Array=FINISH[id]
+	mat.set_shader_parameter("reflections",reflections and detail>0)
+	mat.set_shader_parameter("style",id)
+	mat.set_shader_parameter("base_tone",Color(skin[0]))
+	mat.set_shader_parameter("shade_tone",Color(skin[1]))
+	mat.set_shader_parameter("inlay",Color(skin[2]))
+	mat.set_shader_parameter("detail",detail)
+	mat.set_shader_parameter("motion",animated and detail>0)
+
 static func decorate(body:MeshInstance3D,die:Dictionary,values:Array,quality:int,animated:bool,active:bool,reflections:bool=true)->void:
 	var id:=clampi(die.trait_id,0,FINISH.size()-1)
 	var fused:=clampi(die.fused,0,FINISH.size()-1)
 	var detail:=clampi(quality,0,2)
-	var skin:Array=FINISH[id]
 	var etch:Array=die.etch
 	var shell_mesh:=shell(id,detail)
 	if body.mesh!=shell_mesh:body.mesh=shell_mesh
@@ -113,17 +131,9 @@ static func decorate(body:MeshInstance3D,die:Dictionary,values:Array,quality:int
 		mat=ShaderMaterial.new()
 		mat.shader=SKIN
 		body.material_override=mat
-	mat.set_shader_parameter("reflections",reflections and detail>0)
-	mat.set_shader_parameter("style",id)
-	mat.set_shader_parameter("contour",skin[4])
-	mat.set_shader_parameter("rim",.5-float(skin[3]))
-	mat.set_shader_parameter("base_tone",Color(skin[0]))
-	mat.set_shader_parameter("shade_tone",Color(skin[1]))
-	mat.set_shader_parameter("inlay",Color(skin[2]))
+	palette(mat,id,detail,live(die,detail,animated),reflections)
 	mat.set_shader_parameter("fused_tone",Color(FINISH[fused][0]))
 	mat.set_shader_parameter("fused",bool(fused))
-	mat.set_shader_parameter("detail",detail)
-	mat.set_shader_parameter("motion",live(die,detail,animated))
 	mat.set_shader_parameter("ink_strength",1. if active else .49)
 	mat.set_shader_parameter("faces_a",Vector3(values[0],values[1],values[2]))
 	mat.set_shader_parameter("faces_b",Vector3(values[3],values[4],values[5]))

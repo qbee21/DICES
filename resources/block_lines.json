@@ -1,0 +1,112 @@
+{
+  "good": [
+    [0, "Вот теперь я снимаю куртку.", "Now I can take my jacket off."],
+    [1, "Я так в девяносто третьем кидал.", "I rolled like that back in ’93."],
+    [2, "Даже рукав не помял.", "Didn’t even crease my sleeve."],
+    [3, "Садись. Я тебе пирога отрежу.", "Sit down. You earned a slice."],
+    [4, "Мам, ты видела?!", "Mom, did you see that?!"],
+    [7, "Чисто. Ещё раз так же.", "Clean. Do it again."]
+  ],
+  "rare": [
+    [0, "Дайте человеку стул получше!", "Get this player a better chair!"],
+    [1, "Такое раз в три ремонта двора.", "Once every three repavings."],
+    [3, "Соседей звать или повторишь?", "Do I call the neighbors or can you do it again?"],
+    [6, "Это пойдёт на обложку.", "That’s the album cover."],
+    [7, "Я за этим и пришёл.", "That’s what I came for."]
+  ],
+  "huge": [
+    [0, "Пишите крупнее. Ещё крупнее.", "Bigger numbers. Bigger."],
+    [3, "Даже с кухни видно!", "I can see it from the kitchen!"],
+    [4, "Мы теперь свой двор купим?", "Can we buy the block now?"],
+    [5, "Мне нужна доска подлиннее.", "I’ll need a longer blackboard."],
+    [6, "Приглушите нули, они фонят.", "Turn those zeros down. Feedback."]
+  ],
+  "miss": [
+    [0, "Это уже личное.", "It’s personal now."],
+    [1, "Проверял, ровный ли асфальт?", "Did you check the pavement?"],
+    [2, "Зато красиво летели.", "Looked good in the air, though."],
+    [3, "Может, сначала поешь?", "Maybe eat something first?"],
+    [5, "Сотрём. Никто не видел.", "Erase that. Nobody saw."]
+  ],
+  "first": [
+    [1, "Я бы сменил руку.", "I’d switch hands."],
+    [2, "Это часть плана, да?", "Part of the plan, right?"],
+    [3, "Один я тебе прощаю.", "I’ll let that one slide."],
+    [4, "А точно эти кубики?", "Are those the right dice?"],
+    [7, "Разминка кончилась.", "Warm-up’s over."]
+  ],
+  "second": [
+    [0, "Ещё один — и платим.", "One more and we pay."],
+    [1, "Вот тут я обычно ухожу.", "This is when I usually leave."],
+    [3, "Больше в долг не дам.", "No more credit."],
+    [5, "Третий съест часть очков.", "A third eats into your score."],
+    [6, "Руку с пластинки не убираю.", "Keeping my hand on the record."]
+  ],
+  "loss": [
+    [0, "Все видели, где я сел?", "Did anybody see where I sat?"],
+    [1, "Снова пешком домой.", "Walking home again."],
+    [2, "Даже тень отошла.", "Even my shadow left."],
+    [4, "Кто нажал перемотку?!", "Who hit rewind?!"],
+    [5, "Минус — тоже знак.", "Minus is a sign, too."],
+    [6, "И тишина в эфире.", "And we’re off the air."]
+  ],
+  "passed": [
+    [0, "Брат, там же хватало!", "Man, we had enough!"],
+    [1, "Видели? Мог остановиться.", "We all saw you could’ve stopped."],
+    [3, "Я уже накрыла на стол!", "I already set the table!"],
+    [5, "Ответ был на доске.", "The answer was on the board."],
+    [7, "Победа лежала в руке.", "You had the win in your hand."]
+  ],
+  "risk": [
+    [0, "Кто-нибудь держит мой стул?", "Somebody hold my chair."],
+    [1, "Ещё разок, говорил он…", "One more roll, he said…"],
+    [2, "Все дышим по очереди.", "Take turns breathing."],
+    [3, "Забери очки, я тебя прошу.", "Bank it, please."],
+    [4, "Ты тоже зажмурился?", "You closed your eyes too?"]
+  ],
+  "pricey": [
+    [1, "За эти деньги был велосипед.", "That used to buy a bike."],
+    [2, "Хоть пакет бесплатно?", "Is the bag free, at least?"],
+    [3, "Чек не выбрасывай.", "Keep the receipt."],
+    [4, "А дадут подержать?", "Can I hold it?"],
+    [5, "Смелая статья расходов.", "Bold budget choice."]
+  ],
+  "broke": [
+    [0, "Карман показал дно.", "Pocket says no."],
+    [1, "Загляни под сиденье.", "Check under the seat."],
+    [2, "Я просто смотрю.", "Just browsing."],
+    [3, "Запишем на никогда.", "Put it on the never-never."],
+    [6, "Тут за песни не дают.", "They don’t take requests here."]
+  ],
+  "victory": [
+    [0, "Район встал. Даже те, кто сидел.", "Whole block’s on its feet."],
+    [1, "Тут раньше я был первым.", "I used to be number one here."],
+    [3, "А я всем говорила!", "I told everybody!"],
+    [5, "Впишу в учебник.", "That goes in the textbook."],
+    [6, "Эту сторону оставим на повторе.", "Keep this side on repeat."],
+    [7, "Завтра реванш. Тут же.", "Rematch tomorrow. Same spot."]
+  ],
+  "clean": [
+    [0, "Ни одного промаха. Кто убрал гравий?", "No misses. Who swept the gravel?"],
+    [5, "Ноль промахов. Проверил дважды.", "Zero misses. Checked twice."],
+    [6, "Чистый дубль. Без перемотки.", "Clean take. No rewinds."]
+  ],
+  "close": [
+    [5, "Не хватило пары делений на линейке.", "A couple ticks short on my ruler."],
+    [1, "Я уже вставал поздравлять.", "I was halfway out of my seat."],
+    [2, "Вот на такой ноготь не хватило.", "One fingernail short."]
+  ],
+  "bust_out": [
+    [3, "Я же сказала, забери очки!", "I told you to bank it!"],
+    [1, "Надо было на прошлом остановиться.", "We should’ve stopped a roll ago."],
+    [4, "А можно тот бросок не считать?", "Can we pretend that roll didn’t count?"]
+  ],
+  "defeat": [
+    [0, "Кто последний, тот стулья несёт.", "Last one out carries the chairs."],
+    [1, "Завтра придём с другой стороны.", "Tomorrow we try the other side."],
+    [2, "Уходим медленно. Как победители.", "Walk out slow. Like winners."],
+    [4, "Мам, ту часть не смотри.", "Mom, skip that part."],
+    [5, "Домашнее задание — реванш.", "Homework. One rematch."],
+    [6, "На второй стороне повезёт.", "Better luck on side B."]
+  ]
+}

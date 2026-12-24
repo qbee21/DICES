@@ -11,7 +11,7 @@ var pressing:=false
 var dragged:=false
 var press_origin:=Vector2.ZERO
 var zoom:=1.
-var color:=Color("82ebc8")
+var color:=Color("52b788")
 var live:=false
 var animate:=true
 var spin:Tween
@@ -32,19 +32,8 @@ func setup(d:Dictionary,values:Array,quality:int,moving:bool,reflections:bool,si
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.position=Vector3(0,0,4)
-	var env:=Environment.new()
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("dfedea")
-	env.ambient_light_energy=.42
-	camera.environment=env
 	view.add_child(camera)
 	camera.current=true
-	for i in 2:
-		var lamp:=DirectionalLight3D.new()
-		lamp.rotation_degrees=Vector3(-39,-38,0) if not i else Vector3(12,65,0)
-		lamp.light_energy=.94 if not i else .45
-		lamp.light_color=Color("ffefdb" if not i else "a0d9fc")
-		view.add_child(lamp)
 	body=MeshInstance3D.new()
 	view.add_child(body)
 	Art.decorate(body,d,values,quality,moving,true,reflections)
@@ -127,19 +116,18 @@ func _gui_input(event:InputEvent)->void:
 
 func _draw()->void:
 	var center:=size*.5
-	var radius:=size.y*.445
-	for i in 19:
-		draw_circle(center,radius*(1.15-.054*i),Color(color,.011),true,-1,true)
-	for r in [radius-21.,radius,radius+8.]:
-		draw_arc(center,r,0.,TAU,152,Color(color,.17),1.6,true)
-	for i in 72:
-		var unit:=Vector2.from_angle(i*PI/36.)
-		var main:=i%6==0
-		draw_line(center+unit*(radius-(18 if main else 7)),center+unit*radius,Color(color,.58 if main else .25),3. if main else 1.8,true)
-	for side in [-1,1]:
-		var start:=center+Vector2(side*(radius+17),0.)
-		var finish:=center+Vector2(side*(size.x*.5-10),0.)
-		draw_line(start,finish,Color(color,.26),1.8)
-		draw_circle(start,4.,color)
-	draw_set_transform(center+Vector2(0.,radius*.79),0.,Vector2(1.,.16))
-	for i in 10:draw_circle(Vector2.ZERO,178.-9.*i,Color(.005,.04,.04,.089))
+	var ink:=Color("141318")
+	draw_set_transform(center,-.13)
+	# Offset screen print and torn strips of tape behind the sample.
+	for i in 9:
+		var w:=240.+42.*sin(i*7.9)
+		var y:=-191.+i*42.
+		draw_rect(Rect2(-w+11.,y+11.,w*2.,48.),ink)
+		draw_rect(Rect2(-w,y,w*2.,48.),Color(color,.35 if i%3 else .29))
+	for row in 16:
+		for col in 8:
+			var dot:=Vector2(-261.+col*17.+(row%2)*8.,-113.+row*17.)
+			draw_circle(dot,4.-col*.36,Color(ink,.55),true,-1.,true)
+			draw_circle(-dot,4.-col*.36,Color(ink,.55),true,-1.,true)
+	draw_set_transform(center+Vector2(12.,size.y*.335),0.,Vector2(1.,.165))
+	draw_circle(Vector2.ZERO,178.*zoom,Color(ink,.86),true,-1.,true)

@@ -11,7 +11,7 @@
 "wager26":["Ва-банк","All in"],
 "wagerHelp26":["Один раз за бой при двух попытках или больше. Нужен переброс с риском болта без страховки. Успех сразу наносит удар ×2. Болт сжигает все попытки.","Once per fight with at least two attempts. Requires a risky reroll without insurance. Success strikes immediately at ×2. A bust costs all attempts."],
 "used26":["Ставка сыграна","Bet used"],
-"cool26":["Азот   −3","Cool   −3"],
+"cool26":["Лёд   −3","Ice   −3"],
 "extend26":["Перегрузка","Overload"],
 "extendHelp26":["Потратить одну запасную попытку, чтобы поднять предел нагрева на 1 до конца этой серии? Один раз за бой.","Spend one spare attempt to raise the heat limit by 1 for this series? Once per fight."],
 "pay26":["Потратить попытку","Spend attempt"],

@@ -2,7 +2,7 @@ extends "res://scripts/ui/arena.gd"
 
 const Lens=preload("res://scripts/ui/die_lens.gd")
 const Preview=preload("res://scripts/core/die_preview.gd")
-const PAPER=[Color("f6dfb4"),Color("e4b580"),Color("ffcc74"),Color("77e3cf"),Color("ff8c72"),Color("c7a2ff")]
+const PAPER=[Color("f5e9ce"),Color("f8b62d"),Color("f26335"),Color("52b788"),Color("459bd8"),Color("a36bd4")]
 var lens:Lens
 var lens_die:=0
 var lens_face:=0
@@ -82,7 +82,7 @@ func dice_page()->void:
 	rotate_from=null
 	if not prefs.tray3d:
 		var flat:=pic("d"+str(side.value),251,299,345,345)
-		apply_flat18(flat,die.trait_id,side.mark)
+		apply_flat18(flat,die.trait_id,side.mark,side.value)
 		if side.mark:pic(mark,490,297,120,120)
 	label(t("sample18") if gallery else t("die")+"  %02d"%(which+1),108,177,308,46,26,accent,0)
 	if not gallery and r.choosing() and which<s.values.size():
@@ -129,7 +129,7 @@ func dice_page()->void:
 		var b:=button("",x,469,148,136,"lens_face",j,TEAL)
 		b.add_theme_stylebox_override("normal",skin(PANEL if hot else INK,accent if hot else TEAL,16,3))
 		label(str(j+1),x+6,473,29,30,19,accent if hot else LOW)
-		pic("d"+str(faces[j]),x+32,490,84,84)
+		apply_flat18(pic("d"+str(faces[j]),x+32,490,84,84),die.trait_id,die.etch[j],faces[j])
 		var etch:int=die.etch[j]
 		if etch:pic("f"+str(etch),x+99,469,48,48)
 		if hot:panel(x+47,591,54,5,accent)
@@ -185,12 +185,5 @@ func dice_page()->void:
 			label(display_name18(d),x+9,962,180,48,24,CREAM if bright else LOW)
 			tip(key,t("die")+" "+str(i+1)+"    /    "+str(Preview.sides(data,i)))
 
-func apply_flat18(node:TextureRect,style:int,mark:int)->void:
-	if not style and not mark:return
-	var mat:=ShaderMaterial.new()
-	mat.shader=preload("res://assets/shaders/die.gdshader")
-	mat.set_shader_parameter("motion",0.)
-	mat.set_shader_parameter("strength",.88)
-	var col:=Color.from_hsv(fmod(style*.618+.07*mark,1.),.66,.99)
-	mat.set_shader_parameter("pigment",Vector3(col.r,col.g,col.b))
-	node.material=mat
+func apply_flat18(node:TextureRect,style:int,mark:int,value:int)->void:
+	Lens.Art.polish(node,style,mark,prefs.materials,not prefs.reduced and prefs.speed!=2,prefs.reflections,value)

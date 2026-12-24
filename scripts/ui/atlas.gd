@@ -22,8 +22,6 @@ var hidden_id:=""
 var guide_id:=""
 var view_lane:=0
 const ATLAS_COLORS={"fight":MINT,"pack":BLUE,"elite":RED,"cache":SUN,"boss":Color("d4afff")}
-const Sheet=preload("res://scripts/ui/route_sheet.gd")
-const RouteArt=preload("res://assets/textures/route22.png")
 const AFFIX_ICONS21={"armor21":"u8","greed21":"chip","rage21":"fire14","curse21":"hex17","immortal21":"r68"}
 
 func atlas_limit()->int:
@@ -107,20 +105,12 @@ func road_graph(first:int,last:int,open:Array)->Dictionary:
 				var active:bool=depth==view_stage and i==view_lane and i in reach.get(depth,[])
 				var walked:bool=depth<=s.trail.size() and s.trail[depth-1]==i and (depth==s.trail.size() or s.trail[depth]==dest)
 				var viable:bool=i in reach.get(depth,[])
-				var col:=SUN if active else (MINT if walked else (Color("d399e6") if viable else Color("704577")))
+				var col:=SUN if active else (MINT if walked else (Color("80bde3") if viable else Color("6d6c6d")))
 				arrow(point8(depth,i),point8(depth+1,dest),col,active or walked)
 	return reach
 
 func route_portrait(art:String,center:Vector2,side:float)->TextureRect:
-	var index_in_sheet:=Sheet.IDS.find(art)
-	var origin:=center-Vector2.ONE*side*.5
-	if index_in_sheet<0:return pic(art,origin.x,origin.y,side,side)
-	var n:=TextureRect.new()
-	n.texture=sheet_icon(RouteArt,Sheet.cell(index_in_sheet),Sheet.SIDE)
-	n.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	n.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	put(n,origin.x,origin.y,side,side)
-	return n
+	return pic(art,center.x-side*.5,center.y-side*.5,side,side)
 
 func show_map()->void:
 	var playable:bool=s.phase=="map"
@@ -141,7 +131,7 @@ func show_map()->void:
 	chips(1408,42)
 	button("II",1650,40,90,64,"pause")
 	button("×" if playable else "‹",1760,40,90,64,"saves" if playable else "back")
-	panel(53,141,1257,690,Color("17092942"),RIM,28,9)
+	panel(53,141,1257,690,Color("19191dd9"),RIM,28,9)
 	panel(62,148,1238,63,DIM)
 	label(t("stage")+"   %02d"%s.stage+"  /  "+("∞" if s.endless else str(s.goal)),88,151,344,62,32,CREAM,0)
 	label(t("pathkey"),442,151,559,62,23,LOW,2,true)
@@ -176,7 +166,7 @@ func show_map()->void:
 			layer.add_child(plinth)
 			var art:String=s.stats.hidden.get(st,s.stats.rivals.get(st,entry.art))
 			if chosen:art=node.art
-			var side:=124 if entry.type=="boss" else (104 if entry.type=="pack" else 85)
+			var side:=124 if entry.type=="boss" else (96 if entry.type=="pack" and s.map[st-1].size()<4 else 77)
 			var img:=route_portrait(art,pt+Vector2(0,21-side*.5),side)
 			if not viable and not passed and not chosen:img.modulate.a=.26
 			panel(pt.x-66,pt.y+23,132,34,INK,border,11)

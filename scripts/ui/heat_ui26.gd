@@ -6,7 +6,7 @@ const Heat=preload("res://scripts/core/heat26.gd")
 func confirm26()->void:
 	var bet:=page=="wager26"
 	panel(0,0,1920,1080,Color("08041bac"),Color.TRANSPARENT,0)
-	gilt("plate",468,187,984,706,Color("211338"),BRASS)
+	gilt("plate",468,187,984,706,Color("303137"),BRASS)
 	label(t("chance26" if bet else "extend26"),543,224,834,79,43,CREAM)
 	if bet:ForecastPanel26.mount(self,true)
 	else:
@@ -41,7 +41,7 @@ func heat_bar26(odds:Dictionary,hit:Dictionary)->void:
 		var enabled:=r.can_all_in(false,odds)
 		var used:bool=s.fight.get("wager_used26",false)
 		var shortcut:="   B" if enabled and KEY_B not in prefs.keys.values() else ""
-		var b:=button(t("used26" if used else "wager26")+shortcut,1194,810,221,60,"wager26",0,Color("983363"),enabled,23)
+		var b:=button(t("used26" if used else "wager26")+shortcut,1194,810,221,60,"wager26",0,Color("b43b25"),enabled,23)
 		tip(b,t("wagerHelp26"))
 	if full:
 		gilt("plate",544,804,634,72,VELVET,RED)

@@ -1,9 +1,9 @@
 extends "res://scripts/ui/threats21.gd"
 
 const Gilt=preload("res://scripts/ui/gilt22.gd")
-const VELVET=Color("181230")
-const BRASS=Color("f7c674")
-const LILAC=Color("c4b8e4")
+const VELVET=Color("19191d")
+const BRASS=Color("f8b62d")
+const LILAC=Color("ccc9c1")
 var portraits:Array=[]
 var health_bars:Array=[]
 
@@ -24,15 +24,15 @@ func moon_hit(x:float,y:float,w:float,h:float,key:String,arg:Variant,enabled:boo
 	return b
 
 func moon_key(txt:String,x:float,w:float,key:String,enabled:bool,gold:bool=false)->Button:
-	var bg:=Color("ffc331") if gold else Color("224bbd")
-	var face:=gilt("key",x,889,w,113,bg if enabled else Color("32264c"),BRASS if enabled else Color("806790"))
+	var bg:=Color("f8b62d") if gold else Color("225d88")
+	var face:=gilt("key",x,889,w,113,bg if enabled else Color("303137"),BRASS if enabled else Color("777777"))
 	face.lit=enabled
 	var b:=moon_hit(x,889,w,113,key,0,enabled)
 	b.add_theme_stylebox_override("hover",StyleBoxEmpty.new())
 	b.text=txt
 	b.add_theme_font_size_override("font_size",fit(HEAD,txt,45,w-(93 if w>310 else 57)))
 	for style in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-		b.add_theme_color_override(style,Color("281323") if gold else CREAM)
+		b.add_theme_color_override(style,Color("19191d") if gold else CREAM)
 	b.add_theme_color_override("font_disabled_color",LILAC)
 	b.mouse_entered.connect(func():face.hot=enabled;face.queue_redraw())
 	b.mouse_exited.connect(func():face.hot=false;face.queue_redraw())
@@ -41,9 +41,12 @@ func moon_key(txt:String,x:float,w:float,key:String,enabled:bool,gold:bool=false
 	return b
 
 func moon_header()->void:
-	pic("textures/logo",29,19,259,99)
-	gilt("plate",44,116,227,49)
-	label(t("stage").to_upper()+"   %02d"%s.stage,54,117,207,47,26,CREAM)
+	pic("textures/logo",12,8,224,105)
+	gilt("plate",36,116,191,49)
+	var area:=Block.district(s.stage,s.goal)
+	panel(36,168,191,35,SUN,INK,2,3)
+	label(Block.PLACES[area],39,168,185,35,20,INK)
+	label(t("stage").to_upper()+"   %02d"%s.stage,40,117,183,47,26,CREAM)
 	if hall_image:tip(button("L",1657,32,63,61,"hall",0,VELVET,true,25),t("hall15"))
 	tip(button("Ⅱ",1821,31,66,63,"pause",0,VELVET,true,31),t("pause"))
 	tip(button("K",1738,32,65,61,"arsenal19",0,VELVET,true,25),t("arsenal19"))
@@ -76,7 +79,7 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 	var x:float=(245. if id==0 else 1315.) if team else (242. if boss else 324.)
 	var hp:float=f.hp[id]
 	var limit:float=f.maxhp[id]
-	var plate:=gilt("plate",x,131,360,195,VELVET,BRASS if focused else Color("b195cf"))
+	var plate:=gilt("plate",x,131,360,195,VELVET,BRASS if focused else Color("aaa69e"))
 	if hp<=0.:plate.modulate.a=.65
 	if team:
 		var b:=moon_hit(x if id==0 else 968,118,707,243,"tactic",["target",id],hp>0)
@@ -95,13 +98,13 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 			var move:=pointer.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 			move.tween_property(pointer,"position:y",70.,.65)
 			move.tween_property(pointer,"position:y",60.,.65)
-	label(name8,x+19,140,322,51,34,CREAM)
+	label(name8,x+43,140,302,51,34,CREAM)
 	var text:=form(hp)+"  /  "+form(limit)
 	if focused and f.block>0:text+="   "+(t("break8") if hit.pierce else "◆ "+form(hit.barrier))
 	var reading:=label(text,x+29,189,302,40,27,CREAM)
 	var now:=clampf(pow(10.,P.exponent(hp)-P.exponent(limit)),0.,1.) if hp else 0.
 	var after:=clampf(pow(10.,P.exponent(hit.hp[id])-P.exponent(limit)),0.,now) if hit.hp[id] else 0.
-	panel(x+48,233,265,23,Color("07071b"))
+	panel(x+48,233,265,23,Color("121215"))
 	var bar:=panel(x+50,235,261*now,19,SUN)
 	bar.visible=now>0.
 	var predicted:=panel(x+50,235,261*after,19,Color("ff425c")) if after else null
@@ -115,7 +118,7 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 		if hit.hp[id]<=0.:hint=t("fatal8")
 	var info_label:=label(hint,x+32,263,296,49,26,MINT if id==0 else BLUE)
 	if boss:tip(info_label,t(asset+"info"))
-	emblem21(id,x-7,hit)
+	emblem21(id,x-15,hit)
 
 func moon_left()->void:
 	var slots:=M.capacity(s)
@@ -126,7 +129,7 @@ func moon_left()->void:
 		var live:bool=i<s.active.size()
 		var rid:int=s.active[i] if live else 0
 		var key:="r"+str(rid)
-		var card:=gilt("card",x,y,144,153,Color("312258"),BRASS if live else Color("9377a1"))
+		var card:=gilt("card",x,y,144,153,Color("303137"),BRASS if live else Color("797976"))
 		card.lit=live
 		card.rotation=deg_to_rad(7.-i*2.)
 		if not live:
@@ -149,15 +152,15 @@ func moon_left()->void:
 		tip(hit,t("reserve")+"   ·   "+info(key))
 	var gear:Array=s.get("elements22",[])
 	for i in gear.size():
-		tip(pic(gear[i],69+77*i,174,55,55),t(gear[i])+"  "+t(gear[i]+"info"))
+		tip(pic(gear[i],241+44*i,42,41,41),t(gear[i])+"  "+t(gear[i]+"info"))
 
 func moon_right(hit:Dictionary)->void:
 	var x:=1705.
 	var y:=363. if s.route.type=="boss" else 266.
-	gilt("plate",x,y,201,573,Color("17102af2"))
+	gilt("plate",x,y,201,573,Color("19191df5"))
 	for i in 2:
 		var px:=x+15+i*88
-		var flask:=gilt("vial",px,y+15,81,98,Color("f63d66") if not i else Color("49c1ff"))
+		var flask:=gilt("vial",px,y+15,81,98,Color("f63d66") if not i else Color("459bd8"))
 		flask.lit=i<s.uses.size()
 		if flask.lit:
 			var key:="u"+str(s.uses[i][0])
@@ -179,6 +182,13 @@ func moon_right(hit:Dictionary)->void:
 		panel(x+20,top,160,2,BRASS)
 		var header22:=label(t("tries" if not i else "bolts"),x+11,top+9,179,50,26,CREAM)
 		var amount:int=s.tries if not i else s.bolts
+		if i and amount==2:
+			header22.add_theme_color_override("font_color",RED)
+			var danger:=panel(x+15,top+53,170,50,Color("d9434333"),RED,6)
+			if not prefs.reduced and prefs.speed!=2 and prefs.flash:
+				var pulse:=danger.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+				pulse.tween_property(danger,"modulate:a",.42,.42)
+				pulse.tween_property(danger,"modulate:a",1.,.42)
 		if i:
 			tip(header22,t("burn"))
 			if hit.cursed or hit.get("elements22",{}).get("dark",false) or hit.marks!=s.bolts:

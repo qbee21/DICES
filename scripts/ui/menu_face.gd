@@ -1,7 +1,7 @@
 extends Node2D
 # The Button keeps the localized text, native hit area, shortcuts and focus.
 const FONT=preload("res://assets/fonts/russoone.ttf")
-const INK=Color("090b1a")
+const INK=Color("19191d")
 const GOLD=Color("ffcc45")
 const RED=Color("ed6249")
 const TEAL=Color("247666")
@@ -59,38 +59,27 @@ func _draw()->void:
 	var size:=control.size
 	var big:=action in ["continue","new"]
 	var down:=control.button_pressed
-	var rad:=roundi(size.y*.18)
-	var rect:=Rect2(Vector2(0,3 if down else 0),size)
-	var bg:=Color("24163d")
-	if action=="continue":bg=Color("ffb600")
-	if action=="new":bg=Color("1647bd")
-	if control.disabled:bg=Color("392f4b")
-	var edge:=Color("95889b") if control.disabled else GOLD.lerp(Color.WHITE,lift*.38)
-	bg=bg.darkened(.13) if down else bg.lightened(lift*.055)
-	if control.has_focus():box(rect.grow(5),rad+5,Color("fff3bc"))
-	box(Rect2(rect.position+Vector2(0,5),size),rad,Color("08041dcc"))
-	box(rect,rad,edge.darkened(.42))
-	rect.size.y-=4
+	var rad:=7
+	var rect:=Rect2(Vector2(0,4 if down else 0),size)
+	var bg:=Color("222328")
+	if action=="continue":bg=Color("f8b62d")
+	if action=="new":bg=Color("f26335")
+	if control.disabled:bg=Color("48494a")
+	var edge:=Color("91887a") if control.disabled else Color("f5e9ce").lerp(GOLD,lift)
+	if control.has_focus():box(rect.grow(6),rad+6,GOLD)
+	box(Rect2(rect.position+Vector2(5,7),size),rad,INK)
 	box(rect,rad,edge)
-	box(rect.grow(-3),rad-3,bg.lightened(.34))
-	var surface:=rect.grow(-3)
-	surface.position.y+=3
-	surface.size.y-=3
-	box(surface,rad-3,bg)
-	var center:=rect.get_center()
+	box(rect.grow(-4),rad-2,INK)
+	box(rect.grow(-8),rad-4,bg.darkened(.13) if down else bg.lightened(lift*.1))
 	if big:
-		for side in [-1,1]:
-			var p:=center+Vector2(side*(size.x*.5-44),0)
-			var points:=PackedVector2Array()
-			for i in 8:points.append(p+Vector2.from_angle(PI*i/4)*(4 if i%2 else 14))
-			draw_colored_polygon(points,Color("fff3b7") if not control.disabled else edge)
-	elif action!="exit":
-		var offset:=48 if size.y>70 else 38
-		icon(Vector2(offset,center.y),.93 if size.y>70 else .74)
-		center.x+=offset*.62
-	lettering(center,big)
-
-func lettering(center:Vector2,big:bool)->void:
+		for i in 3:
+			for side in [0,1]:
+				var x:=float(32+11*i) if side==0 else size.x-54+11*i
+				draw_line(Vector2(x-8,size.y*.67),Vector2(x+5,size.y*.33),INK,6,true)
+	var center:=rect.get_center()
+	if not big and action!="exit":
+		icon(Vector2(36,center.y),.85 if size.y>70 else .68)
+		center.x+=22
 	var width:=FONT.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
 	var base:=Vector2(-width*.5,(FONT.get_ascent(pixels)-FONT.get_descent(pixels))*.5)
 	var depth:=pixels*.37*lift

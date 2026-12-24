@@ -4,10 +4,10 @@ extends Panel
 # drives the display. Cancelling it cannot apply an effect a second time.
 const P=preload("res://scripts/core/numbers.gd")
 const Reveal=preload("res://scripts/ui/hand_reveal.gd")
-const GOLD=Color("ffcf59")
-const IVORY=Color("fff2cb")
-const INK=Color("180e30")
-const MINT=Color("79f6dc")
+const GOLD=Color("f8b62d")
+const IVORY=Color("f5e9ce")
+const INK=Color("19191d")
+const MINT=Color("72d6a5")
 var mask:int
 var amount:float
 var lead:float
@@ -54,7 +54,7 @@ func start(ui,power:float,duel:bool,heavy:bool,seconds:float)->void:
 	else:ui.put(self,1160 if closeup else 829,454 if closeup else 400,666,182)
 	z_index=19
 	pivot_offset=size*.5
-	add_theme_stylebox_override("panel",ui.skin(Color("190f32fa"),accent,21,8))
+	add_theme_stylebox_override("panel",ui.skin(Color("19191dfa"),accent,6,8))
 	var card:=Reveal.caption(ui,hand)
 	var formula:=P.fmt(hand.base)+" × "+P.fmt(hand.mult)+"   ›   "+P.fmt(hand.score)
 	if power!=hand.score:formula+="   ›   "+P.fmt(power)
@@ -75,8 +75,13 @@ func start(ui,power:float,duel:bool,heavy:bool,seconds:float)->void:
 	for child in [title,detail,counter]:child.reparent(self,false)
 	var clock:=create_tween().set_parallel()
 	clock.tween_property(self,"scale",Vector2.ONE,minf(.18,contact*.8)).from(Vector2(.78,.78)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var base:String=P.fmt(hand.base)
 	var count:=func(t:float):
 		progress=t
+		if mode in [0,3] and hand.mult>1. and t<.58:
+			var growing:=maxf(1.,P.mul(hand.mult,t/.58))
+			detail.text=base+" × "+P.fmt(floorf(growing))
+		else:detail.text=formula
 		counter.text=prefix+P.fmt(amount if t>=1. else floor(P.mul(amount,t)))
 		queue_redraw()
 	count.call(0.)
@@ -97,7 +102,7 @@ func pulse(ui,key:String,delay:float,entries:Array)->void:
 	var icon:TextureRect=ui.item_nodes.get(key)
 	if not is_instance_valid(icon):return
 	var center:=icon.get_rect().get_center()
-	var badge:Panel=ui.panel(center.x-63,center.y-58,126,116,Color("422548ad"),GOLD,21,4)
+	var badge:Panel=ui.panel(center.x-63,center.y-58,126,116,Color("19191df8"),GOLD,5,4)
 	badge.z_index=21
 	badge.pivot_offset=badge.size*.5
 	var art:TextureRect=ui.pic(key,12,7,102,102)
@@ -108,7 +113,7 @@ func pulse(ui,key:String,delay:float,entries:Array)->void:
 		var number:=P.fmt(e[2])
 		parts.append(["+"+number,"+"+number+" ×","×"+number,"×"+number][e[1]])
 	var text:Label=ui.label("  ".join(parts),118 if center.x<1560 else -147,33,155,50,29,GOLD)
-	text.add_theme_stylebox_override("normal",ui.skin(INK,GOLD,14))
+	text.add_theme_stylebox_override("normal",ui.skin(INK,GOLD,4))
 	text.reparent(badge,false)
 	badge.hide()
 	var tw:=badge.create_tween()
@@ -148,23 +153,22 @@ func _process(delta:float)->void:
 	queue_redraw()
 
 func _draw()->void:
-	# Gold filigree tracks the build-up without covering the hand or its total.
-	var mid:=Vector2(size.x*.5,size.y-10.)
-	var span:=size.x*.44
-	for sign_x in [-1,1]:
-		var end:=mid+Vector2(sign_x*span,0)
-		draw_line(mid,end,Color("725987"),2.,true)
-		var tip:=mid.lerp(end,progress)
-		draw_line(mid,tip,GOLD,3.,true)
-		draw_circle(tip,4.,IVORY,true,-1,true)
+	var step:=size.x*.90/16.
+	for i in 16:
+		var tick:=Vector2(size.x*.05+step*i,size.y-10.)
+		var tone:=GOLD if i<progress*16. else Color("524f54")
+		draw_line(tick,tick+Vector2(step-6.,0.),tone,6.)
 	if elapsed>=contact:return
 	var t:=elapsed/contact
-	var glow:=sin(PI*t)
+	var pulse:=sin(PI*t)
 	var local:=get_transform().affine_inverse()
 	for point in points:
 		var at:Vector2=local*point
-		var radius:=84.+(6.*glow if flashes else 0.)
-		for side in [0.,PI]:
-			var a:float=side+t*2.
-			draw_arc(at,radius,a,a+2.35,29,Color(GOLD,glow),5.,true)
-			if particles:draw_circle(at+Vector2.from_angle(a)*radius,5.,Color(IVORY,glow),true,-1,true)
+		for side in [-1,1]:
+			var x:float=side*(88.+(7.*pulse if flashes else 0.))
+			var origin:=at+Vector2(x,-7.)
+			var tip:=origin+Vector2(side*17.,-19.)
+			var end:=tip+Vector2(0.,38.)
+			var path:=PackedVector2Array([tip,origin,end])
+			draw_polyline(path,Color(INK,pulse),12.,true)
+			draw_polyline(path,Color(GOLD,pulse),6.,true)

@@ -100,6 +100,17 @@ func shop_page() -> void:
 	panel(56,130,620,139,DIM,RIM,20)
 	panel(1265,130,603,139,DIM,RIM,20)
 	inventory(143,84)
+	if not s.free:
+		var seller:=pic("vendor",722 if prefs.reactions else 863,139,177,188)
+		seller.set_meta("shop_line",true)
+		seller.rotation=-.075
+		if prefs.reactions:
+			var line:=t("trunk"+str((s.stage+s.goods.size())%6))
+			panel(903,180,323,117,CREAM,INK,7,5).set_meta("shop_line",true)
+			label(line,917,186,296,105,24,INK,1,true,true).set_meta("shop_line",true)
+		var sale:=label("SALE!",754 if prefs.reactions else 895,303,145,54,34,CREAM)
+		sale.rotation=-.1
+		sale.add_theme_stylebox_override("normal",skin(Color("d94343"),INK,3,3))
 	var prompt:="nav10"
 	if s.free:prompt="choose1"
 	if s.free=="black":prompt="blackinfo"
@@ -107,7 +118,7 @@ func shop_page() -> void:
 	if M.paths_open(s):
 		tip(button(t("path10")+"   B",61,285,352,65,"style_open",0,MINT,true,27),t("pathGuide10"))
 	else:
-		panel(56,279,620,79,Color("130c28e9"),TEAL)
+		panel(56,279,620,79,Color("19191def"),TEAL)
 		label(t(prompt),70,281,592,75,23,CREAM,1,true,true)
 	var count:int=s.goods.size()
 	var width:=340 if count>4 else (392 if count==4 else 418)
@@ -144,13 +155,15 @@ func shop_page() -> void:
 			txt=t("sold")
 			if s.free:
 				txt=t("collect9" if g.get("claimed",false) else "notPicked")
-				if not g.get("claimed",false):panel(x,385,width,375,Color("100820a6"))
+				if not g.get("claimed",false):panel(x,385,width,375,Color("19191da6"))
 		else:
 			var shortcut:=label(str(i+1),x+15,400,46,46,25,SUN)
 			shortcut.add_theme_stylebox_override("normal",skin(INK,RIM,12))
 		var claim:=button(txt,x,775,width,78,"claim",i,SUN,not g.sold and (s.chips>=g.price or (s.mode!=3 and 60 in s.active and not s.debt and not s.free)))
 		claim.add_theme_stylebox_override("focus",skin(Color.TRANSPARENT,CREAM,13))
 		claim.set_meta("slot",i)
+		if claim.disabled and not g.sold and s.chips<g.price:
+			tip(claim,t("short16")+" "+str(g.price-s.chips))
 		if g.get("claimed",false) and s.free:claim.add_theme_color_override("font_disabled_color",MINT)
 	if not s.free and s.get("counterfeit",false):
 		label(item("r117")+"   ·   "+item("r117","desc"),90,860,1220,42,21,SUN,0)
@@ -231,6 +244,7 @@ func offer_page() -> void:
 			label(("›   " if hand==i else "")+t("h"+str(i)),x+20,y+19,490,49,32,MINT if hand==i else CREAM)
 			label("LV "+str(s.levels[i])+"   /   "+form(c[0])+" × "+form(c[1])+"   ›   "+form(c[0]+up[2])+" × "+form(c[1]+up[3]),x+15,y+89,500,63,29,SUN)
 	else:
+		panel(751,137,1059,709,Color(INK,.91),RIM,7,5)
 		if key in D.items: item_card(key,115,214,562,549)
 		else:
 			panel(115,214,562,549,PANEL,TEAL)
@@ -257,7 +271,7 @@ func offer_page() -> void:
 				label(t("rankBoost13")+"    +%d%%   ›   +%d%%"%[Run.Builds.bonus(s,g.id),int((g.rank-1)*D.balance.rank_pct)],790,435,935,88,45,SUN,0)
 				label(t("rankInfo13")%int(D.balance.rank_pct),790,545,920,218,30,CREAM,0,true,true)
 			else:
-				label(item(key,"desc"),790,436,935,213,35,CREAM,0,true,true)
+				label("«"+item(key,"flavor")+"»",790,436,935,205,36,CREAM,0,true,true)
 				if kind=="r" and M.cache_hand(s,index)<0:
 					for j in Run.K.SETS.size():
 						var group:Array=Run.K.SETS[j]

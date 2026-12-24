@@ -19,7 +19,13 @@ var shelf_pending:=false
 var lens_return:Array=[]
 
 func _ready() -> void:
-	for catalog in ["intents21","elites21","elements22","heat26"]:
+	get_window().title="BLOCK ROLLERS"
+	theme=Theme.new()
+	theme.default_font=HEAD
+	theme.set_color("font_color","Label",CREAM)
+	theme.set_stylebox("panel","Panel",skin(PANEL,INK,5,4))
+	theme.set_stylebox("focus","Button",skin(Color.TRANSPARENT,SUN,6))
+	for catalog in ["intents21","elites21","elements22","heat26","trunk"]:
 		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
@@ -62,14 +68,28 @@ var inspect_index:=0
 var preview_chapter:=-1
 var travel:=0.
 
+func district()->int:
+	return Block.district(s.get("stage",1),s.get("goal",20)) if page!="menu" else 0
+
 func room_plate(texture:Texture2D,shade:float=0.)->void:
 	var plate:=TextureRect.new()
 	plate.texture=texture
 	plate.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	put(plate,0,0,1920,1080)
 	plate23=plate
+	plate.set_meta("page",page)
+	if texture.resource_path.ends_with("/court.png"):
+		var area:=district()
+		plate.self_modulate=Color(Block.LIGHT[area])
+		if area!=1:
+			var row:=TextureRect.new()
+			row.texture=Block.skyline(area)
+			row.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			put(row,0,0,1920,266)
+			panel(0,261,1920,7,INK,Color.TRANSPARENT,0)
+		plate.set_meta("area",area)
 	Ambience23.attach(plate,prefs)
-	if shade>0:panel(0,0,1920,1080,Color("100824",shade),Color.TRANSPARENT,0)
+	if shade>0:panel(0,0,1920,1080,Color(INK,shade),Color.TRANSPARENT,0)
 
 func backdrop()->void:
 	plate23=null
@@ -78,34 +98,19 @@ func backdrop()->void:
 	moon_active=page=="round" and tutorial<0 and not s.get("fight",{}).is_empty() and s.bank<s.target
 	var moon:=moon_table()
 	toss.playfield=Toss.MOON if moon else Toss.AREA
-	if page=="menu":
-		if hall:
-			hall.chapter(0)
-			hall.pause_render()
-		room_plate(preload("res://assets/textures/menu22.png"))
-		return
-	if moon:
-		room_plate(preload("res://assets/textures/moon22.png"))
 	var place:="round" if page=="practice20" else page
-	if not prefs.tray3d or tutorial>=0 or place not in ["round","hall"]:
-		if hall:hall.pause_render()
-		if moon:return
-		if page=="room" and s.free in ["forge","grandforge"]:
-			room_plate(preload("res://assets/textures/forge22.png"))
-		elif page=="shop":
-			if s.free in ["rare","treasury","vault"]:room_plate(preload("res://assets/textures/treasury22.png"))
-			else:room_plate(preload("res://assets/textures/shop22.png"))
-		elif page=="reward":
-			room_plate(preload("res://assets/textures/treasury22.png"))
-		elif page in ["victory","trophies"]:
-			room_plate(preload("res://assets/textures/treasury22.png"),.30)
-		elif page in ["pause","wager26","extend26"]:
-			room_plate(preload("res://assets/textures/moon22.png"),.25)
-		elif page in ["orders","styles","shelf10","exchange9","offer"]:
-			room_plate(preload("res://assets/textures/shop22.png"),.38)
-		else:
-			room_plate(preload("res://assets/textures/felt22.png"),.10 if page=="map" else .28)
-		return
+	var show_hall:bool=prefs.tray3d and tutorial<0 and place in ["round","hall"]
+	if not show_hall and hall:hall.pause_render()
+	if page=="menu":
+		if hall:hall.chapter(0)
+		room_plate(preload("res://assets/block/menu.png"))
+	elif page in ["shop","offer","shelf10","exchange9","orders","styles","reward"] or (page=="room" and s.free in ["forge","grandforge"]):
+		room_plate(preload("res://assets/block/shop.png"),.12 if page=="shop" else .45)
+	elif page in ["victory","lost","record","trophies"]:
+		room_plate(preload("res://assets/block/menu.png"),.37)
+	elif moon or not show_hall:
+		room_plate(preload("res://assets/block/court.png"),.06 if place=="round" else .48)
+	if not show_hall:return
 	if not hall:
 		hall_view=SubViewport.new()
 		hall_view.own_world_3d=true
@@ -123,7 +128,7 @@ func backdrop()->void:
 	var shot:String=VIEWS[inspect_index] if page=="hall" else place
 	var ids:=["boss1"]
 	if s and s.get("fight",{}):
-		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"fight"),"guard"]
+		ids=[s.route.art] if s.route.type!="pack" else [{"medics":"medic","sappers":"fuse","necro21":"necro21"}.get(s.route.art,"thief"),"guard"]
 	elif page=="round":ids=[]
 	var chapter_index:=posmod(floori((s.get("stage",1)-1)/5.),4)
 	if page=="hall" and preview_chapter>=0:
@@ -259,14 +264,14 @@ func render() -> void:
 		"debug":
 			if is_instance_valid(dbg): dbg.draw_page(self)
 	if s and s.debug and page!="menu": label("DEBUG",2,0,130,26,18,RED)
-	tooltip=panel(0,0,489,173,INK,SUN)
+	tooltip=panel(0,0,531,190,INK,SUN)
 	tooltip.z_index=50
-	tiptext=label("",22,9,445,152,22,CREAM,0,true,true)
+	tiptext=label("",22,9,487,171,22,CREAM,0,true,true)
 	tiptext.reparent(tooltip,false)
 	tooltip.hide()
 	if page=="reward":notice=label("",80,952,655,91,26,CREAM,1,true,true)
 	elif page in ["lost","victory"]:notice=label("",868,33,713,86,26,CREAM,1,true,true)
-	elif page=="round":notice=label("",575,19,770,67,25,CREAM)
+	elif page=="round":notice=label("",590,361,738,57,25,CREAM)
 	else:notice=label("",310,952,1300,91,26,CREAM)
 	notice.add_theme_stylebox_override("normal",skin(INK,RED))
 	notice.z_index=60
@@ -275,6 +280,7 @@ func render() -> void:
 	post.material.set_shader_parameter("look",prefs.look)
 	post.visible=prefs.look!=0 or (not prefs.reduced and (prefs.crt or prefs.grain or prefs.chroma))
 	sounds.apply(prefs,not s.is_empty() and page!="menu")
+	sounds.place(district())
 	if previous_page!=page and buttons.size()>0:
 		if Input.get_connected_joypads().size():buttons[0].grab_focus()
 		for i in buttons.size():
@@ -432,9 +438,10 @@ func entry23()->void:
 		Ambience23.react(plate23,"open")
 		sounds.cue24("chest")
 
-func purchased23(icon:String="",origin:=Vector2(396,317))->void:
+func purchased23(icon:String="",origin:=Vector2(396,317),price:int=0)->void:
 	sounds.play("buy")
 	changed()
+	talk.purchase(self,price)
 	if page!="shop" or duration()<=0:return
 	Ambience23.react(plate23,"buy")
 	if icon:Passage23.play(self,"buy",{"icon":icon,"start":origin})
@@ -860,6 +867,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if offer.sold:return
 			if offer.kind!="r" or offer.price or s.free=="black":
 				dispatch("offer",arg)
+				if s.chips<offer.price:talk.broke(self)
 				return
 			if not M.buy(s,arg):
 				toast(t("inventoryFull"))
@@ -886,15 +894,16 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if page=="offer" and s.goods[index].kind in ["kit","bag"]:
 				animate_bag(s.goods[index].kind)
 		"confirm","sell","credit":
+			var price:int=s.goods[index].price if page=="offer" and key!="credit" else 0
 			var ok:=M.buy(s,index,di,fi,value,hand,choice,key=="credit") if page=="offer" else r.use_item(index,di,fi,value,hand,key=="sell")
 			if ok:
 				if page=="offer":
 					var g:Dictionary=s.goods[index]
 					match g.kind:
-						"r":purchased23("r"+str(g.id))
-						"bag":purchased23("r"+str(g.choices[choice]),Vector2(407+555*choice,253))
-						"use":purchased23("u"+str(g.id))
-						_:purchased23()
+						"r":purchased23("r"+str(g.id),Vector2(396,317),price)
+						"bag":purchased23("r"+str(g.choices[choice]),Vector2(407+555*choice,253),price)
+						"use":purchased23("u"+str(g.id),Vector2(396,317),price)
+						_:purchased23("",Vector2.ZERO,price)
 				else:
 					sounds.play("buy")
 					changed()
@@ -926,6 +935,7 @@ func toggle_die(i:int) -> void:
 		toast(t("frost17"))
 		return
 	if not r.toggle(i):return
+	sounds.marker()
 	if tutorial>=0:tutorial=2 if s.held==3 else 1
 	render()
 	persist()
@@ -966,6 +976,7 @@ func resolve(action:String) -> void:
 	if practice:
 		r=Run.new("",0,s.duplicate(true))
 		s=r.s
+	var note:Dictionary=talk.before(self,action) if not practice and tutorial<0 else {}
 	var ok:=r.all_in() if wager else (r.bank() if banking else r.roll(action=="hot",forced))
 	if not ok:
 		if practice:
@@ -999,6 +1010,7 @@ func resolve(action:String) -> void:
 			node.texture=load("res://assets/icons/d"+str(vals[i])+".svg")
 			node.position=toss.centers[i]-node.size*.5
 			if not tray_image:
+				polish(node,s.dice[i].trait_id,s.dice[i].etch[s.faces[i]] if i<s.faces.size() else 0,vals[i])
 				node.modulate=Color.WHITE
 				node.z_index=12
 				var move:=func(t:float):
@@ -1075,6 +1087,7 @@ func resolve(action:String) -> void:
 		return
 	render()
 	if not banking:land(speed)
+	if note:talk.after(self,note)
 	if prefs.shake and speed>0 and r.last.get("event")=="bust":
 		var tw:=layer.create_tween()
 		tw.tween_property(layer,"position:x",0.0,0.17).from(9.0).set_trans(Tween.TRANS_ELASTIC)
