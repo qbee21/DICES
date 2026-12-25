@@ -42,15 +42,25 @@ func gems()->void:
 	r.recalc()
 	expect(r.preview.base==46.*1.25 and r.preview.resonance.count==3,"wild gem triple")
 
+func check_cosmic(logs:Array,material:String,factor:float,count:int)->void:
+	var seen:=0
+	var product:=1.0
+	for row in logs:
+		if row[0]!=material or row[1]!=2:continue
+		expect(is_equal_approx(row[2],pow(factor,pow(.5,seen))),material+" reduced activation "+str(seen))
+		product*=row[2]
+		seen+=1
+	expect(seen==count and product<factor*factor,material+" bounded stack")
+
 func cosmos()->void:
 	for count in range(2,6):
 		var r:=setup(25,count)
 		r.s.dice[0].growth=20
 		r.s.dice[0].fused=1
 		r.recalc()
-		var repeats:=5 if count==5 else int(count>=3)
+		var repeats:=2 if count==5 else int(count>=3)
 		expect(r.preview.base==210.+15.+20.*(1+int(repeats>0)),"repeat points once")
-		expect(r.preview.log.count(["m25",2,2.])==count+repeats,"limited repeats")
+		check_cosmic(r.preview.log,"m25",2.,count+repeats)
 		expect(r.preview.log.count(["m1",0,15.])==1,"fused effect not repeated")
 		expect(r.bank() and r.s.dice[0].growth==30,"grow once")
 	var r:=setup(21,3)
@@ -58,11 +68,21 @@ func cosmos()->void:
 	r.s.dice[2].trait_id=25
 	r.s.levels[8]=2
 	r.recalc()
-	expect(r.preview.log.count(["m21",2,1.25])==2,"first slot repeated")
+	check_cosmic(r.preview.log,"m21",1.25,2)
 	expect(r.preview.log.count(["m24",2,pow(1.5,4)])==1,"other properties once")
 	r.s.rule=7
 	r.recalc()
 	expect(r.preview.log.is_empty(),"silence suppresses repeats")
+	r=setup(21,5)
+	r.s.levels[8]=9
+	r.recalc()
+	check_cosmic(r.preview.log,"m21",pow(1.25,8),7)
+	r.s.dice[1].trait_id=24
+	r.s.dice[2].trait_id=25
+	r.recalc()
+	check_cosmic(r.preview.log,"m21",pow(1.25,8),4)
+	check_cosmic(r.preview.log,"m24",pow(1.5,4),2)
+	check_cosmic(r.preview.log,"m25",2.,1)
 
 func craft()->void:
 	for count in range(2,6):
@@ -156,7 +176,7 @@ func boundaries()->void:
 	r.s.streak=1e15
 	r.recalc()
 	expect(is_finite(r.preview.score) and r.preview.score>1e15,"large cosmic score")
-	expect(r.preview.log.count(["m24",2,pow(1.5,4)])==10,"cosmic cap")
+	check_cosmic(r.preview.log,"m24",pow(1.5,4),7)
 	# No payout, boost or protection while modifications are disabled.
 	for mod in [1,8,12,10,25]:
 		r=setup(mod,5)

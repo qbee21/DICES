@@ -99,7 +99,9 @@ func end_screen(data:Dictionary) -> void:
 	if page!="record":
 		button(t("menu"),76,947,236,82,"finish")
 		button(t("dice"),329,947,244,82,"dice")
-		if s.phase=="victory":button(t("endless"),1425,947,416,82,"advance",0,MINT)
+		if s.phase=="victory":
+			var endless_button:=button(t("endless"),1425,947,416,82,"advance",0,MINT)
+			if D.ascent(s.diff)>0 or s.diff==D.TEST_DIFFICULTY:tip(endless_button,t("endlessGrowth"))
 		else:button(t("startover"),1425,947,416,82,"again",0,MINT)
 	button(t("analysis19"),591,947,387,82,"report19")
 	var replay:=button(t("replay19"),995,947,412,82,"retry19",false,SUN)

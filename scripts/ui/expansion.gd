@@ -65,6 +65,7 @@ func setup_run()->void:
 			var allowed:=difficulty_available(id)
 			var b:=button(str(i+1),1138+88*i,583,76,65,"diff",id,MINT if id==diff else TEAL,allowed,30)
 			var hint:=t("ascent"+str(i+1))
+			if i==0:hint+="\n"+t("healthGrowth")
 			if not allowed:hint+="\n"+t("locked")
 			tip(b,hint)
 	var description:=t("testRules" if diff==D.TEST_DIFFICULTY else ("dailyLevel" if mode==1 else "ascent"+str(D.ascent(diff))))

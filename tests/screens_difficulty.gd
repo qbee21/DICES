@@ -7,7 +7,7 @@ const LAST:=FIRST+Run.D.ASCENT_LEVELS-1
 
 func compare_rules()->void:
 	for mode in [0,2,3]:
-		var level:=Run.new("LEVEL",3,{},7,mode)
+		var level:=Run.new("LEVEL",FIRST,{},7,mode)
 		var trial:=Run.new("LEVEL",TEST,{},7,mode)
 		verify(level.s.map==trial.s.map,"same routes")
 		for stage in range(1,level.s.goal+1):

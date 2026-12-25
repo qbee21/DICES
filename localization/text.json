@@ -82,6 +82,8 @@
 "lost":["Забег окончен", "Run over"],
 "victory":["Победа", "Victory"],
 "endless":["Бесконечный режим", "Endless mode"],
+"endlessGrowth":["После 20-го этапа здоровье растёт всё быстрее. Последнее ускорение — на 41-м этапе.", "After stage 20, enemy health grows faster every five stages. The final increase in growth rate is at stage 41."],
+"healthGrowth":["С 6-го этапа здоровье растёт быстрее. У тех, кто замораживает кубики или лечит союзников, прибавка меньше.", "From stage 6, health grows faster. Enemies that freeze dice or heal allies gain less extra health."],
 "reward":["Награда", "Reward"],
 "refresh":["Обновить", "Refresh"],
 "price":["Стоимость", "Price"],

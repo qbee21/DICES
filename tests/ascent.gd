@@ -28,13 +28,38 @@ func baseline()->void:
 		expect(legacy.s.map==ascent.s.map and legacy.s.streams==ascent.s.streams,"first level keeps former IV generation")
 		for stage in range(1,legacy.s.goal+1):
 			for node in legacy.s.map[stage-1]:
-				expect(R.target(ascent.s,node,stage)==R.target(legacy.s,node,stage),"first level keeps former IV health")
+				var old:=R.target(legacy.s,node,stage)
+				var hp:=R.target(ascent.s,node,stage)
+				expect(hp==old if stage<=5 or node.type=="cache" else hp>old,"growth starts in chapter two")
 		for kind in D.balance.upgrades:
 			expect(M.shop_price(ascent.s,kind)==M.shop_price(legacy.s,kind),"first level keeps former IV price")
 		expect(ascent.start(0) and legacy.start(0),"both floors can start")
 		expect(legacy.s.tries==ascent.s.tries and legacy.s.target==ascent.s.target,"first level keeps former IV attempts and health")
 		var restored:=Run.new("",0,ascent.s.duplicate(true))
 		expect(restored.s.diff==FIRST and restored.s.map==ascent.s.map and restored.s.streams==ascent.s.streams,"difficulty and routes survive reload")
+
+func growth()->void:
+	var s:=Run.new("ASCENT_GROWTH",FIRST).s
+	var streams:Dictionary=s.streams.duplicate(true)
+	var nodes:=[{"type":"fight","art":"brute21","kind":0,"challenge":0},
+		{"type":"boss","art":"boss4","kind":0,"challenge":0},
+		{"type":"fight","art":"mage21","kind":0,"challenge":0}]
+	var rates:=[[1.65,1.8,2.,2.25,2.5],[1.6,1.7,1.85,2.,2.25],[1.55,1.6,1.7,1.85,2.]]
+	for i in nodes.size():
+		var node:Dictionary=nodes[i]
+		expect(R.target(s,node,20)==[104759,95468,91116][i],"campaign endpoint")
+		var previous:=R.growth(node,20)
+		for stage in range(21,46):
+			var current:=R.growth(node,stage)
+			expect(is_equal_approx(current/previous,rates[i][floori((stage-21)/5.)]),"cumulative endless tier")
+			previous=current
+		var far:=R.target(s,node,10000)
+		var later:=R.target(s,node,10001)
+		expect(is_finite(later) and later>far,"endless stays finite")
+		expect(is_equal_approx(R.P.exponent(later)-R.P.exponent(far),R.P.exponent(rates[i][-1])),"encoded endless rate")
+	for art in ["chemist21","medics","necro21","warden14","moth14"]:
+		expect(R.growth({"art":art,"type":"elite"},31)==R.growth(nodes[2],31),"control precedes tactical")
+	expect(s.streams==streams,"growth previews leave generators unchanged")
 
 func routes()->void:
 	for seed in ["ASCENT_ROUTE_A","ASCENT_ROUTE_B","ASCENT_ROUTE_C"]:
@@ -93,6 +118,7 @@ func refreshes()->void:
 
 func _initialize()->void:
 	baseline()
+	growth()
 	routes()
 	refreshes()
 	print("Ascent ",checks," checks, ",failures," failures")
