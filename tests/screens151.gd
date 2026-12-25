@@ -7,16 +7,47 @@ func _initialize()->void:
 	root.add_child(ui)
 	Save.prefix="user://qa17_scatter_"
 	ui.prefs.merge({"lang":0,"speed":0,"sound":12,"music":0,"master":50,"tray3d":true,"reduced":false},true)
+	ui.launch(game(5,"boss"))
+	ui.to_menu()
+	var previous:=Save.read("run.dat")
+	verify(not previous.is_empty(),"active save before lesson")
 	ui.toss.rng.seed=12468
 	ui.dispatch("learn")
+	verify(ui.moon_table() and ui.radio!=null and ui.opening_cup!=null,"tutorial court")
+	await snap("lesson0")
 	ui.last_action=-1000
 	await key(KEY_SPACE)
 	while ui.busy:await process_frame
 	verify(ui.r.choosing() and ui.tutorial==1,"tutorial roll")
+	await snap("lesson1")
 	await click(ui.toss.centers[0])
 	await key(KEY_2)
 	verify(ui.tutorial==2 and ui.s.held==3,"tutorial mouse and hotkey")
+	for action in ["roll","hot","bank"]:
+		ui.last_action=-1000
+		ui.dispatch(action)
+		while ui.busy:await process_frame
+		await snap("lesson"+str(ui.tutorial))
+	verify(ui.tutorial==5 and ui.page=="round" and ui.s.bank>0 and ui.s.fight.hp[0]<ui.s.target,"tutorial strike")
+	ui.dispatch("tut")
+	ui.dispatch("court_menu")
+	verify(ui.court_menu.visible,"tutorial menu")
+	ui.dispatch("combos")
 	ui.back()
+	verify(ui.tutorial==6 and ui.page=="round","reference returns to tutorial")
+	ui.dispatch("tut")
+	ui.dispatch("tut")
+	verify(ui.tutorial==-1 and ui.page=="menu","tutorial finished")
+	verify(Save.read("run.dat")==previous and ui.restored.key==previous.key,"lesson preserves active save")
+	ui.prefs.lang=1
+	ui.dispatch("learn")
+	ui.back()
+	ui.dispatch("continue")
+	verify(ui.s.key==previous.key and ui.s.phase==previous.phase,"continue after exiting English lesson")
+	await process_frame
+	ui.to_menu()
+	await process_frame
+	ui.prefs.lang=0
 	var normal:=game(5,"boss")
 	normal.roll(false,[5,0,3,5,4])
 	ui.launch(normal)

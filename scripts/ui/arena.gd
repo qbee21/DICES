@@ -95,6 +95,9 @@ func arena(hit:Dictionary)->void:
 		enemy8(0,484,"thief" if ally=="fight" else ally,t("thief" if ally=="fight" else ally),hit)
 		enemy8(1,930,"guard",t("guard"),hit)
 	else:enemy8(0,484,s.route.art,name8,hit)
+	if tutorial>=0:
+		lesson_card()
+		return
 	var msg:=t("none8")
 	if s.tries<=1:msg=t("last8")
 	if hit.block:msg=t("shield8")+"   +"+form(hit.block)
@@ -277,3 +280,10 @@ func contact20(style:int,point:Vector2,seconds:float)->void:
 	var fx:=sprite.create_tween()
 	fx.tween_method(func(frame:int):sprite.frame=frame,0,data[4]-1,seconds*.38)
 	fx.tween_callback(sprite.queue_free)
+
+func lesson_card()->void:
+	paint(899,114,944,239,Color("131317ed"))
+	chalk(t("learn")+"   %d/8"%(tutorial+1),933,119,330,55,40,SUN)
+	label(t("t"+str(tutorial)),951,183,830,144,30,CREAM,0,true,true)
+	if tutorial>=5:
+		button(t(["next","face","finish"][tutorial-5]),1370,120,405,58,"tut",0,SUN,true,27)

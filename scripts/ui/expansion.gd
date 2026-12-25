@@ -80,7 +80,6 @@ func setup_run()->void:
 		button(t("random"),1558,716,219,63,"random",0,TEAL,true,24)
 	var allowed:bool=mode!=1 or daily_practice() or today() not in profile.days
 	button(t("start")+"   ›" if allowed else t("dayused"),1138,826,638,82,"start",0,MINT,allowed,34)
-	if restored:label(t("replace"),1100,960,727,61,23,SUN)
 
 func collection()->void:
 	header(t("journal"))

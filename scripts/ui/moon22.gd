@@ -65,6 +65,9 @@ func moon_header()->void:
 	paint(1577,9,336,83,Color("141318ef"))
 	pic("chip",1616,13,74,68)
 	chalk(form(s.chips),1690,15,99,62,43)
+	if tutorial>=0:
+		button(t("skip"),1280,15,262,68,"back")
+		return
 	paint(1794,23,5,45,CREAM)
 	for x in [1830,1849]:panel(x,30,8,33,CREAM,Color.TRANSPARENT,2)
 	tip(moon_hit(1806,12,72,67,"pause",0),t("pause"))
@@ -137,7 +140,7 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 	if compact or not hp or hit.hp[id]<=0. or hit.cracked:
 		var info_label:=chalk(hint,x+22,271 if compact else 296,316,43,26,MINT if id==0 else BLUE)
 		if boss:tip(info_label,boss_reply_help(asset))
-	emblem21(id,x-30 if compact else 995.,hit)
+	if tutorial<0:emblem21(id,x-30 if compact else 995.,hit)
 
 const Radio=preload("res://scripts/ui/boombox.gd")
 var radio:Radio

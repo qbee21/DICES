@@ -22,7 +22,7 @@
 "rageGoal21":["Нанесите не меньше %s урона","Deal at least %s damage"],
 "raidGoal21":["Соберите пару или старше","Score a pair or better"],
 "raised21":["Снова в бою","Revived"],
-"snatchGoal21":["Две пары или фулл-хаус спасут %d фишки.","Two pairs or a full house save %d chips."],
+"snatchGoal21":["Две пары или фулл-хаус спасут $%d.","Two pairs or a full house save $%d."],
 "necroGoal21":["Сначала выбейте Remix. Coach Dee может вернуться один раз.","Beat Remix first. Coach Dee can come back once."],
 "guardOnly21":["Coach Dee получает щит после удара.","Coach Dee gains a shield after a hit."],
 "copyGoal21":["Смените комбинацию","Change your hand"],

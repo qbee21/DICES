@@ -153,16 +153,10 @@ func legacy_controls(choosing:bool,duel:bool,prediction:Dictionary)->void:
 		var progress:=Run.C.progress(s)
 		var status: String="✓" if s.side.done else ("%d/%d"%progress)
 		tip(label(t("deal"+str(s.contract))+"   "+status,68,719,330,43,21,SUN),t("bonus"+str(s.contract)))
-	if tutorial>=5:
-		panel(460,181,1415,867,DIM,TEAL)
-		pic(["normal","face","d1"][tutorial-5],1010,260,300,300)
-		label(t("t"+str(tutorial)),729,585,900,165,33,CREAM,1,true,true)
-		button(t(["next","face","finish"][tutorial-5]),900,825,540,95,"tut",0,MINT)
-
 func board_attack(choosing:bool,duel:bool,prediction:Dictionary,tut:bool)->void:
 	var attack:=t("hit8")+("    "+form(prediction.net) if choosing else "") if duel else t("bank")
 	if duel and choosing and not prediction.damage and s.fight.block>0:attack=t("blocked10")
-	var attack_button:=moon_key(attack,1236,470,"bank",choosing,true) if moon_table() else button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
+	var attack_button:=moon_key(attack,1236,470,"bank",choosing and (not tut or tutorial==4),true) if moon_table() else button(attack,1358,865,485,89,"bank",0,RED,choosing and (not tut or tutorial==4),36)
 	if duel and choosing:
 		tip(attack_button,t("damage26")%[form(prediction.damage),form(prediction.loss),form(prediction.net),form(prediction.removed)])
 
@@ -235,7 +229,8 @@ func court_links(actions:Array)->void:
 	buttons.erase(close)
 	close.add_theme_stylebox_override("hover",StyleBoxEmpty.new())
 	var links:=["combos","dice","shelf10","arsenal19","trophies","map"]
-	if hall_image:links.append("hall")
+	if tutorial>=0:links=["combos","dice"]
+	elif hall_image:links.append("hall")
 	var top:=868-68*links.size()
 	panel(1425,top-18,455,904-top,Color("19191dfc"),Color("eac987"),8,6)
 	for i in links.size():
@@ -342,6 +337,7 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 		var d:Dictionary=s.dice[i]
 		var v:int=p.resolved[i] if choosing else i+1
 		var can_click:=not r.power_preview(1,i).is_empty() if practice else choosing and not locked and not r.iced(i)
+		if tutorial>=0:can_click=can_click and tutorial in [1,2] and i<2
 		var hit:=button("",x+4,y+1,161,171,"craft20" if practice else "toggle",i,Color.TRANSPARENT,can_click)
 		for state in ["normal","disabled"]: hit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 		hit.add_theme_stylebox_override("hover",skin(Color.TRANSPARENT,CREAM,27))
@@ -475,11 +471,6 @@ func traditional_board(p:Dictionary,choosing:bool)->void:
 			tip(n,t("burn")+("   −"+form(loss) if loss else ""))
 		label([str(s.tries),str(s.bolts)+" / 3",str(s.chips)][i],270,y,112,68,33,[MINT,RED,SUN][i],2)
 	inventory(38,488)
-	if tutorial>=0:
-		panel(466,26,1410,150,PANEL,SUN)
-		label(t("t"+str(tutorial)),497,38,1090,120,31,CREAM,0,true,true)
-		button(t("skip"),1605,65,235,68,"back")
-
 func moon_value(title:String,summary_line:String,choosing:bool,p:Dictionary,hit:Dictionary)->void:
 	if choosing:
 		var name8:String=preload("res://scripts/ui/hand_reveal.gd").caption(self,p).title
@@ -519,15 +510,16 @@ func moon_value(title:String,summary_line:String,choosing:bool,p:Dictionary,hit:
 
 func moon_controls(choosing:bool,hit:Dictionary)->void:
 	risk_line(choosing,true,hit)
-	var hot:=r.can_roll(true)
-	var split:=hot and r.can_roll()
+	var hot:=r.can_roll(true) and (tutorial<0 or tutorial==3)
+	var reroll:=r.can_roll() and (tutorial<0 or tutorial in [0,2])
+	var split:=hot and reroll
 	if split:
 		var hot_btn:=moon_key(t("hot"),658,240,"hot",true)
 		tip(hot_btn,form(r.hot_total()))
 	var primary:=hot and not split
 	var text:=t("hot") if primary else t("reroll" if choosing else "throw")
-	var roll_btn:=moon_key(text,409,249 if split else 489,"hot" if primary else "roll",primary or r.can_roll())
+	var roll_btn:=moon_key(text,409,249 if split else 489,"hot" if primary else "roll",primary or reroll)
 	if primary:tip(roll_btn,form(r.hot_total()))
 	elif choosing and not r.can_roll():tip(roll_btn,t("stop26" if Heat.full(s) else "holdGuide"))
-	board_attack(choosing,true,hit,false)
-	board_links(choosing,true,false)
+	board_attack(choosing,true,hit,tutorial>=0)
+	board_links(choosing,true,tutorial>=0)

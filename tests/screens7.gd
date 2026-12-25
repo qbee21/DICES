@@ -52,6 +52,7 @@ func _initialize()->void:
 	ui.dispatch("starter",6)
 	ui.seed_text="SAMPLE"
 	ui.dispatch("start")
+	ui.dispatch("confirm_start","SAMPLE")
 	ui.dispatch("mission")
 	await snap("map")
 	ui.dispatch("select_node",[4,0])
