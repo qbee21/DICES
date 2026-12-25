@@ -40,6 +40,10 @@ func drills20()->void:
 		label(t("goal"+art),x+150,y+119,391,79,22,LOW,0,true,true)
 	label(t("perfect20") if completed20.size()==Drills.ROSTER.size() else t("session20"),84,952,1745,74,26,MINT if completed20.size()==Drills.ROSTER.size() else LOW,1,true)
 
+func practice_backdrop()->void:
+	panel(461,15,1411,146,DIM,TEAL,24)
+	panel(462,793,1411,250,DIM,TEAL,24)
+
 func practice20()->void:
 	var art:String=s.route.art
 	var squad:bool=s.route.type=="pack"
@@ -54,7 +58,8 @@ func practice20()->void:
 	panel(61,282,348,192,INK)
 	label(t("dam8").to_upper(),85,299,296,33,21,LOW,0)
 	label(form(hit.damage),84,332,298,66,49,MINT,0)
-	label(t("shield8")+"   +"+form(hit.block),83,415,300,42,24,BLUE,0)
+	if hit.block:label(t("shield8")+"   +"+form(hit.block),83,415,300,42,24,BLUE,0)
+	elif not squad:label(t("hp8")+"    "+form(hit.hp[0]),83,415,300,42,24,BLUE,0)
 	button("H    "+t("clue20"),65,503,340,65,"clue20",0,SUN if clue20 else TEAL,true,26)
 	if clue20:label(t("help"+art),74,588,320,246,28,CREAM,0,true,true)
 	else:
@@ -85,7 +90,8 @@ func practice20()->void:
 	if last20:
 		var won:=Drills.solved(art,last20)
 		var status:=t("solved20" if won else "almost20")
-		var stats:=t("recent20")+"    "+form(last20.damage)+"     /     "+t("shield8")+"    "+form(last20.block)
+		var stats:=t("recent20")+"    "+form(last20.damage)
+		if last20.block:stats+="    /    "+t("shield8")+"    "+form(last20.block)
 		if last20.effect:stats+="    /    "+t(last20.effect)
 		if last20.tax:stats+="    /    −"+str(last20.tax)+" "+t("steal8")
 		if last20.heal:stats+="    /    "+t("healing9")+"  +"+form(last20.heal)
