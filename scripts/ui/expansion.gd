@@ -21,7 +21,10 @@ func daily_practice()->bool:
 	return mode==1 and diff==D.TEST_DIFFICULTY
 
 func difficulty_available(id:int)->bool:
-	return id==D.TEST_DIFFICULTY or (id>=0 and id<=profile.unlocked and (mode!=1 or id==0))
+	if id==D.TEST_DIFFICULTY:return true
+	if mode==1:return id==0
+	var ascent:=D.ascent(id)
+	return ascent>0 and ascent<=profile.ascent_unlocked
 
 func setup_run()->void:
 	header(t("new"))
@@ -54,11 +57,18 @@ func setup_run()->void:
 	label(t("kit"+str(starter)),1250,361,527,78,23,CREAM,0,true,true)
 	label(t("dailyPractice" if daily_practice() else "rules"+str(mode)),1140,443,638,85,24,LOW,0,true,true)
 	label(t("difficulty").to_upper(),1140,536,260,39,23,MINT,0)
-	if diff==D.TEST_DIFFICULTY:
-		label(t("testRules"),1400,536,376,39,21,SUN,2,true)
-	for i in 5:
-		var b:=button(str(i+1),1138+88*i,583,76,65,"diff",i,MINT if i==diff else TEAL,difficulty_available(i),30)
-		if i>profile.unlocked:tip(b,t("locked"))
+	if mode==1:
+		button("1",1138,583,76,65,"diff",0,MINT if diff==0 else TEAL,true,30)
+	else:
+		for i in D.ASCENT_LEVELS:
+			var id:=D.FIRST_ASCENT+i
+			var allowed:=difficulty_available(id)
+			var b:=button(str(i+1),1138+88*i,583,76,65,"diff",id,MINT if id==diff else TEAL,allowed,30)
+			var hint:=t("ascent"+str(i+1))
+			if not allowed:hint+="\n"+t("locked")
+			tip(b,hint)
+	var description:=t("testRules" if diff==D.TEST_DIFFICULTY else ("dailyLevel" if mode==1 else "ascent"+str(D.ascent(diff))))
+	label(description,1140,649,636,26,19,LOW,0,true)
 	var test:=button(t("testDifficulty"),1578,583,198,65,"diff",D.TEST_DIFFICULTY,MINT if diff==D.TEST_DIFFICULTY else TEAL,true,26)
 	tip(test,t("testHelp"))
 	label("SEED",1137,672,520,36,23,LOW,0)

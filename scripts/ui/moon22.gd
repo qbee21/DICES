@@ -112,12 +112,12 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 	portraits.append(portrait)
 	if boss and page=="round":
 		var dossier:=moon_hit(pos.x-103,pos.y-100,206,205,"book17",0)
-		tip(dossier,t("book17")+"   ·   "+t(asset+"info"))
+		tip(dossier,t("book17")+"   ·   "+boss_rule(asset))
 	if team and focused and hp>0.:
 		gilt("target",pos.x,116)
 	chalk(name8,x+24,139 if compact else 152,312,64,43 if compact else 49,SUN if team and focused else CREAM)
 	var text:=form(hp)+"  /  "+form(limit)
-	if focused and f.block>0:text+="   "+(t("break8") if hit.pierce else "◆ "+form(hit.barrier))
+	if focused and hit.barrier>0:text+="   "+(t("break8") if hit.pierce else "◆ "+form(hit.barrier))
 	var y:=208 if compact else 227
 	var reading:=chalk(text,x+28,y+20,305,44,31)
 	var now:=clampf(pow(10.,P.exponent(hp)-P.exponent(limit)),0.,1.) if hp else 0.
@@ -136,7 +136,7 @@ func moon_foe(id:int,asset:String,name8:String,hit:Dictionary,hint:String)->void
 		if hit.hp[id]<=0.:hint=t("fatal8")
 	if compact or not hp or hit.hp[id]<=0. or hit.cracked:
 		var info_label:=chalk(hint,x+22,271 if compact else 296,316,43,26,MINT if id==0 else BLUE)
-		if boss:tip(info_label,t("bossFreezeHelp"))
+		if boss:tip(info_label,boss_reply_help(asset))
 	emblem21(id,x-30 if compact else 995.,hit)
 
 const Radio=preload("res://scripts/ui/boombox.gd")

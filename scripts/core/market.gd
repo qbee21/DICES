@@ -259,7 +259,10 @@ static func generate(s: Dictionary,free: String="") -> void:
 	price_shelf(s)
 
 static func refresh_price(s: Dictionary) -> int:
-	return 0 if s.market_credit or 17 in s.active and s.refresh==0 else mini(int(D.balance.refresh_cap),int(D.balance.refresh)+s.refresh)
+	if s.market_credit or (17 in s.active and s.refresh==0):return 0
+	var price:=mini(int(D.balance.refresh_cap),int(D.balance.refresh)+s.refresh)
+	if D.ascent(s.diff)>=5 and s.refresh>0:price+=2
+	return price
 
 static func refresh(s: Dictionary,token: bool=false) -> bool:
 	if s.phase!="shop" or s.free: return false

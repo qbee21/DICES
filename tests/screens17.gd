@@ -23,9 +23,8 @@ func live_route()->void:
 	ui.to_menu()
 	ui.prefs.reduced=true
 	ui.prefs.tray3d=true
-	ui.dispatch("new")
-	ui.seed_text="ICE125"
-	ui.dispatch("start")
+	# This historical route fixture depends on the original difficulty curve.
+	ui.launch(Run.new("ICE125",0))
 	await key(KEY_3)
 	await key(KEY_ENTER)
 	await key(KEY_2)
@@ -49,6 +48,17 @@ func live_route()->void:
 	await snap("route")
 	await key(KEY_ENTER)
 	verify(ui.page=="round" and ui.s.route.art=="winter17","secret via normal route")
+
+func ascent_dossier()->void:
+	var r:=Run.new("ASCENT-DOSSIER",9)
+	r.s.stage=10
+	ui.launch(r)
+	ui.prefs.lang=1
+	ui.dispatch("book17")
+	verify(ui.page=="book17" and ui.guide_id=="boss2","advanced boss dossier")
+	var rule_text:bool=ui.layer.get_children().any(func(node):return node is Label and "different hand" in node.text)
+	verify(rule_text,"dossier explains shield counterplay")
+	await snap("ascent_guide")
 
 func _initialize()->void:
 	await process_frame
@@ -148,6 +158,7 @@ func _initialize()->void:
 	ui.dispatch("bank")
 	verify(not ui.busy and r.iced(r.s.fight.marked),"instant")
 	await live_route()
+	await ascent_dossier()
 	print("Screens17 ",checks," checks, ",bad," failures")
 	ui.queue_free()
 	await process_frame

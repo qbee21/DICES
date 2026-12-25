@@ -54,7 +54,7 @@ func audio()->void:
 
 func revival()->void:
 	var old:={"pick":0,"hp":[100.],"block":0.,"turn":1}
-	var hit:={"hand":2,"hp":[25.],"damage":150.,"heal":0.,"effect":"","tax":0,"block":0.,"pierce":false,"revived21":0}
+	var hit:={"hand":2,"hp":[25.],"damage":150.,"heal":0.,"effect":"","tax":0,"block":0.,"barrier":0.,"pierce":false,"revived21":0}
 	var fx:=Clash.new()
 	fx.plan(old,hit,"warden14",true,true)
 	verify(fx.actors[0].revived and not fx.actors[0].dead and fx.actors[0].restore==25.,"immortal")

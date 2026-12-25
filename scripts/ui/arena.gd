@@ -19,9 +19,14 @@ func hint22(id:int,asset:String,hit:Dictionary)->String:
 		else:hint=t("thief")+" −"+str(Intent.theft(s))
 	elif s.route.elite:hint=t(asset+"hint") if asset in Run.E.ELITES else t("elite")
 	elif s.route.type=="boss":
-		if f.effect=="ice17":hint=t("bossFrozen")%(f.marked+1)
-		elif hit.effect=="ice17" or (not s.banks and s.tries>1):hint=t("bossFreeze")
-		else:hint=t("boss")
+		hint=t("boss")
+		if f.has("repeat_hand"):
+			hint=t("repeatShieldActive")%t("h"+str(f.repeat_hand))
+		elif f.effect:
+			hint=t("bossFrozen")%(f.marked+1) if f.effect=="ice17" else t(f.effect)+"  №"+str(f.marked+1)
+		elif hit.effect or hit.has("repeat_hand") or (not s.banks and s.tries>1):
+			var power:=Run.Boss.power(s.diff,asset)
+			hint=t("bossFreeze" if power=="ice17" else "bossPower_"+power)
 	elif asset in Intent.SOLO:hint=t(hit.get("intent21","hp8"))
 	elif f.turn==0:hint=t("fight")
 	if hp==0.0:hint="✓"
@@ -53,7 +58,7 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	if not hp:img.modulate.a=.26
 	label(("› " if focused and f.hp.size()>1 else "")+name8,x+141,177,269,41,29,tint,0)
 	var display:=form(hp)+"  /  "+form(limit)
-	if focused and f.block>0:
+	if focused and hit.barrier>0:
 		display+="   ·   "+(t("break8") if hit.pierce else t("shield8")+" "+form(hit.barrier))
 	var reading:=label(display,x+141,220,267,36,24,CREAM,0)
 	var current:=clampf(pow(10,P.exponent(hp)-P.exponent(limit)),0,1) if hp else 0.0
@@ -65,7 +70,7 @@ func enemy8(id:int,x:float,asset:String,name8:String,hit:Dictionary)->void:
 	health_bars.append([reading,bar,limit,current,predicted])
 	var color:=BLUE if s.route.type=="boss" else LOW
 	var intent_text:=label(hint,x+141,279,267,39,22,color,0,true)
-	if s.route.type=="boss":tip(intent_text,t("bossFreezeHelp"))
+	if s.route.type=="boss":tip(intent_text,boss_reply_help(asset))
 	emblem21(id,x,hit)
 
 func pack_advice()->String:
@@ -252,7 +257,7 @@ func impact8(old:Dictionary,art:String,p:Dictionary,seconds:float,heavy:bool,tal
 	var break_kind:int=fx.break_kind
 	fx.on_contact=func():
 		if tally and hit.damage>0:sounds.cue24("slam",0,tally.strength)
-		sounds.impact(heavy,old.block>0. and not hit.pierce,break_kind)
+		sounds.impact(heavy,hit.barrier>0. and not hit.pierce,break_kind)
 		if hall_image and prefs.shake and heavy and hit.damage>0:hall.kick_camera()
 		if prefs.flash and prefs.particles and hit.damage>0:contact20(style,focus,seconds)
 	fx.begin(seconds,lead)

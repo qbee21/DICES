@@ -8,8 +8,16 @@ static var specs: Dictionary = {}
 # Keep the test selection distinct in saves and history. All gameplay uses
 # the same zero-based difficulty index as a regular level 4 run.
 const TEST_DIFFICULTY:=5
+# Separate IDs preserve the rules of existing runs, daily seeds and replays.
+const FIRST_ASCENT:=6
+const ASCENT_LEVELS:=5
+
+static func ascent(selection:int)->int:
+	if selection < FIRST_ASCENT or selection >= FIRST_ASCENT + ASCENT_LEVELS:return 0
+	return selection - FIRST_ASCENT + 1
+
 static func difficulty_index(selection:int)->int:
-	return 3 if selection==TEST_DIFFICULTY else selection
+	return 3 if selection==TEST_DIFFICULTY or ascent(selection)>0 else selection
 
 # The primary material sets the family. Forge effects never add a second one.
 const FAMILIES=[0,1,1,2,2,1,2,3,2,2,4,4,3,3,2,3,2,2,4,4,4,5,3,4,5,5]

@@ -2,8 +2,22 @@ extends SceneTree
 const Bot=preload("res://tools/strategy.gd")
 func _initialize() -> void:
 	var args:=OS.get_cmdline_user_args()
+	var qa:=args.find("--qa")
+	if qa>=0:args.remove_at(qa)
 	var count:=int(args[0]) if args.size() else 1250
+	if count<=0:
+		push_error("Run count must be positive")
+		quit(1)
+		return
 	var bot:=Bot.new()
+	for arg in args:
+		if arg.begins_with("ascent="):
+			var level:=int(arg.get_slice("=",1))
+			if level<1 or level>Bot.Run.D.ASCENT_LEVELS:
+				push_error("ascent must be 1–5")
+				quit(1)
+				return
+			bot.difficulty=Bot.Run.D.FIRST_ASCENT+level-1
 	bot.material_policy=1 if "stack" in args else (-1 if "mix" in args else 0)
 	if "neutral" in args:Bot.Run.D.balance.resonance.fill(1.)
 	bot.abilities19="abilities19" in args
@@ -16,7 +30,7 @@ func _initialize() -> void:
 	var styles:=range(8)
 	if args.size()>2:styles=[int(args[2])]
 	for j in styles:
-		var rec:={"events":0,"secrets":0,"rivals":0,"upgrades":0,"trophies":{},"triggers":{},"bosses":0,"elites":0,"caches":0,"runs":count,"wins":0,"stage":0,"rolls":0,"busts":0,"buys":0,"chips":0,"income":0,"deaths":{},"relics":{},"mods":{},"winners":[]}
+		var rec:={"events":0,"secrets":0,"rivals":0,"upgrades":0,"trophies":{},"triggers":{},"bosses":0,"elites":0,"caches":0,"runs":count,"difficulty":bot.difficulty,"wins":0,"stage":0,"rolls":0,"busts":0,"buys":0,"chips":0,"income":0,"deaths":{},"relics":{},"mods":{},"winners":[]}
 		bot.metrics={"visits":0,"skips":0,"partners":0,"offered":{},"activated":{},"sets":{},"banks":0,"hot":0,"hands":[0,0,0,0,0,0,0,0,0],"equipped":{}}
 		bot.metrics.resonance={"runs":0,"banks":0,"tiers":{},"families":{},"first":{}}
 		rec.metrics=bot.metrics
@@ -43,7 +57,7 @@ func _initialize() -> void:
 					rec.metrics[art]=rec.metrics.get(art,0)+1
 					if s.stage>depth or s.phase=="victory":rec.metrics[art+"_wins"]=rec.metrics.get(art+"_wins",0)+1
 			if bot.order_trial:rec.metrics.orders=rec.metrics.get("orders",0)+s.stats.orders
-			for k in ["phases","hex_hits"]:rec.metrics[k]=rec.metrics.get(k,0)+s.stats[k]
+			for k in ["phases","hex_hits"]:rec.metrics[k]=rec.metrics.get(k,0)+s.stats.get(k,0)
 			for k in s.stats.counters:rec.metrics[k]=rec.metrics.get(k,0)+s.stats.counters[k]
 			for k in ["skills19","tiers19"]:
 				if not rec.metrics.has(k):rec.metrics[k]=[0,0,0,0,0,0]

@@ -48,7 +48,7 @@ func plan(old:Dictionary,hit:Dictionary,kind:String,large:bool,closeup:bool)->vo
 	picked=old.pick
 	hp_after=hit.hp
 	retaliate_only=hit.hand<0
-	shielded=old.block>0. and not retaliate_only
+	shielded=hit.barrier>0. and not retaliate_only
 	pierce=hit.pierce
 	var team:bool=old.hp.size()==2
 	excess=Finish.overkill(old,hit)
