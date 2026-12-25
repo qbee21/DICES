@@ -147,7 +147,7 @@ func brush(bg:Color,line:Color=Color.TRANSPARENT)->StyleBox:
 	return Brush.new(bg,line)
 
 func chalk_page()->bool:
-	return page!="round" and page!="practice20"
+	return page!="round" or tutorial>=0
 
 func panel(x:float,y:float,w:float,h:float,bg:Color=PANEL,border:Color=Color.TRANSPARENT,rad:int=16,shadow:int=0) -> Panel:
 	var n:=Panel.new()

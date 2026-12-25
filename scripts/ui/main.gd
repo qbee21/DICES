@@ -110,7 +110,9 @@ func backdrop()->void:
 		room_plate(preload("res://assets/block/menu.png"),.37)
 	elif moon or not show_hall:
 		room_plate(preload("res://assets/block/court.png"),.06 if place=="round" else .48)
-	if not show_hall:return
+	if not show_hall:
+		if page=="practice20":practice_backdrop()
+		return
 	if not hall:
 		hall_view=SubViewport.new()
 		hall_view.own_world_3d=true
@@ -159,9 +161,7 @@ func backdrop()->void:
 	hall_image.texture=hall_view.get_texture()
 	put(hall_image,0,0,1920,1080)
 	if moon:return
-	if place=="round":
-		panel(461,15,1411,146,DIM,TEAL,24)
-		panel(462,793,1411,250,DIM,TEAL,24)
+	if page=="practice20":practice_backdrop()
 
 func hall_tour()->void:
 	if not s:button("P   ·   "+t("drills20"),1370,57,478,76,"drills20",0,MINT)
