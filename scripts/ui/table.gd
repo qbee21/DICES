@@ -398,7 +398,7 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 			if moon_table() and s.route.type=="boss":
 				# Keep the marker above the 3D face and clear of the scoring outline.
 				paint(at.x-39,y-42,78,56,INK).z_index=4
-				pic("ice17",at.x-26,y-40,52,52).z_index=5
+				pic(s.fight.effect,at.x-26,y-40,52,52).z_index=5
 			else:
 				panel(x+8,y+7,153,155,Color.TRANSPARENT,tone,29)
 				panel(at.x-51,y-2,102,40,INK,tone,14)
@@ -408,7 +408,7 @@ func table_dice(choosing:bool,duel:bool,practice:bool=false)->void:
 		ornaments.append(layer.get_children().slice(begin))
 		if practice:
 			if can_click:tip(hit,t("cast19")+"   "+str(v)+"   ›   "+str(v%6+1))
-		elif hit.has_meta("effect17"):tip(hit,t("bossFreezeHelp" if s.route.type=="boss" else s.fight.effect+"info"))
+		elif hit.has_meta("effect17"):tip(hit,boss_reply_help(s.route.art) if s.route.type=="boss" else t(s.fight.effect+"info"))
 		else:tip(hit,t("die")+"  "+str(i+1)+("   ·   "+t("locked_dice") if locked else "")+"    "+str(d.faces)+"\n"+(info("f"+str(mark)) if mark else (info("m"+str(d.trait_id)) if d.trait_id else t("hint"))))
 
 	# Reorder only after collecting each die's decorations for the next throw.

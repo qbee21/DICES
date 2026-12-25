@@ -8,6 +8,9 @@ const E=preload("res://scripts/core/encounters.gd")
 const Elites21=preload("res://scripts/core/elites21.gd")
 const Rooms=preload("res://scripts/core/rooms.gd")
 
+const TOUGH_FIGHT_MULTIPLIER:=1.12
+const ASCENT_ELITE_BONUS:=3
+
 # Each chapter fans out by half a row, then converges to a single gate.
 # Both the UI and the validator use the same edges.
 static func width(depth:int,goal:int)->int:
@@ -44,6 +47,9 @@ static func extend(s: Dictionary) -> void:
 		else:layout=["fight","elite","cache"] if depth==1 or not flip else ["cache","elite","fight"]
 		for i in n:
 			var encounter:String=layout[i]
+			# Keep the normal fight and cache available on the parallel branches.
+			var ascent_elite:=D.ascent(s.diff)>=3 and depth%5==3 and encounter=="pack"
+			if ascent_elite:encounter="elite"
 			var elite:=encounter=="elite"
 			var c:=1+D.rand(s,"challenge",10) if elite else 0
 			var room: String=["shop","workshop","training","treasury"][D.rand(s,"map",4)]
@@ -57,6 +63,7 @@ static func extend(s: Dictionary) -> void:
 				art=["pack","medics","sappers"][(depth%5-2+int((depth-1)/5.0))%3]
 			if encounter=="boss":art="boss"+str(1+int((depth-1)/5.0)%4)
 			var node:={"type":encounter,"art":art,"kind":2 if elite else 0,"elite":elite,"lane":i,"room":room,"challenge":c,"limit":D.rand(s,"challenge",9),"shift":1+D.rand(s,"challenge",5),"victim":D.rand(s,"challenge",840),"exits":links(n,width(depth+1,s.goal),i)}
+			if ascent_elite:node.ascent_elite=true
 			E.decorate(s,node,depth)
 			Elites21.decorate(s,node,depth)
 			Rooms.decorate19(node,depth,s.goal)
@@ -100,6 +107,7 @@ static func target(s: Dictionary,node: Dictionary,stage: int) -> float:
 	if node.get("hidden",false):factor*=float(b.hidden_hp)
 	if node.get("rival",false):factor*=float(b.rival_hp)
 	if node.get("elite",false):factor*=float(b.elite)
+	if D.ascent(s.diff)>=2 and node.type=="fight":factor*=TOUGH_FIGHT_MULTIPLIER
 	return floor(P.mul(base,factor*b.difficulty[level]*Scaling.at(s,stage))+0.00001)
 
 static func victim(s: Dictionary,node: Dictionary) -> int:
@@ -117,6 +125,7 @@ static func payout(s: Dictionary,node: Dictionary) -> int:
 	if node.get("rival",false):pay+=int(D.balance.rival_pay)
 	if node.challenge==3 and (s.phase=="map" or s.rule==3): pay=3
 	if node.get("elite",false):pay+=3
+	if node.get("ascent_elite",false):pay+=ASCENT_ELITE_BONUS
 	if node.get("elite",false) and node.get("affix21","")=="greed21":pay+=Elites21.GREED_REWARD
 	if s.kit==9 or s.mode==3:pay*=2
 	var result:=pay*(2 if 43 in D.relics(s) else 1)+(2 if 16 in D.relics(s) else 0)+(5 if node.kind==2 and 34 in D.relics(s) else 0)

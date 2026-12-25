@@ -57,8 +57,9 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var bypass:bool=metal==5 or (65 in ids and hand>=7) or (108 in ids and s.series>0 and hand in [2,3])
 	var guard26:=Heat.guard_percent(Heat.value(s))
 	if guard26:value=floor(P.mul(value,(100-guard26)*.01)+.000001)
-	var cracked:bool=not bypass and f.block>0 and value>0 and 74 in s.stats.trophies
-	var barrier:float=floor(P.mul(f.block,.5)) if cracked else f.block
+	var current_block:=Boss.active_block(f,hand)
+	var cracked:bool=not bypass and current_block>0 and value>0 and 74 in s.stats.trophies
+	var barrier:float=floor(P.mul(current_block,.5)) if cracked else current_block
 	if metal>=3 and not bypass:barrier=floor(P.mul(barrier,.7)+.0000001)
 	var damage:float=minus(value,0.0 if bypass else barrier)
 	var order:int=f.pick
@@ -109,10 +110,16 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var loss:=minus(before_penalty,bank)
 	var heal:=0.0
 	var effect:=""
+	var repeat_hand:=-1
 	if s.route.type=="boss":
 		# A bust uses a turn but is not a strike. Mastery can refund the last try.
 		if not s.banks and hand>=0 and hp[0]>0 and (s.tries>1 or G.refunds_attempt(s,hand)):
-			effect="ice17"
+			var power:=Boss.power(s.diff,s.route.art)
+			if power=="repeatShield":
+				answer=floor(P.mul(s.target,.12))
+				repeat_hand=hand
+			else:
+				effect=power
 	elif not no_reply and hp.max()>0:
 		match s.route.type:
 			"pack":
@@ -148,6 +155,7 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 	var hit:={"effect":effect,"marked":marked,"cursed":cursed,"hand":hand,"cracked":cracked,
 		"barrier":barrier,"damage":damage,"bank":bank,"marks":marks,"loss":loss,"heal":heal,
 		"hp":hp,"block":answer,"tax":tax,"pierce":bypass}
+	if repeat_hand>=0:hit.repeat_hand=repeat_hand
 	Elites.apply(s,p,hit,no_reply)
 	Intents.apply(s,p,hit,no_reply)
 	# The strike can overkill. Enemy healing and revival happen after impact.
@@ -165,6 +173,8 @@ static func preview(s:Dictionary,total:float,p:Dictionary)->Dictionary:
 static func commit(s:Dictionary,hit:Dictionary)->void:
 	var f:Dictionary=s.fight
 	f.hp=hit.hp
+	if hit.has("repeat_hand"):f.repeat_hand=hit.repeat_hand
+	else:f.erase("repeat_hand")
 	f.effect=hit.effect
 	f.marked=hit.marked
 	Elements.commit(s,hit)

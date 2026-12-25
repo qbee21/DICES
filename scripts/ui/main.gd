@@ -25,7 +25,7 @@ func _ready() -> void:
 	theme.set_color("font_color","Label",CREAM)
 	theme.set_stylebox("panel","Panel",skin(PANEL,INK,5,4))
 	theme.set_stylebox("focus","Button",skin(Color.TRANSPARENT,SUN,6))
-	for catalog in ["intents21","elites21","elements22","heat26","trunk"]:
+	for catalog in ["intents21","elites21","elements22","heat26","trunk","ascent_bosses"]:
 		words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/"+catalog+".json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/tactics19.json")))
 	words.merge(JSON.parse_string(FileAccess.get_file_as_string("res://localization/rooms19.json")))
@@ -35,7 +35,7 @@ func _ready() -> void:
 	var loaded:=Save.read("profile.dat")
 	if not loaded and not test_mode:
 		loaded=Save.legacy_profile()
-	profile.merge(loaded,true)
+	merge_profile(loaded)
 	prefs.merge(profile.get("prefs",{}),true)
 	restored=Save.read("run.dat")
 	if restored.has("finished"): restored={}
@@ -354,6 +354,11 @@ func back() -> void:
 	elif page in ["lost","victory"]: to_menu()
 	elif page!="menu":go("pause")
 
+func merge_profile(loaded:Dictionary)->void:
+	profile.merge(loaded,true)
+	if not profile.has("ascent_unlocked"):
+		profile.ascent_unlocked=2 if profile.unlocked>=4 else 1
+
 func to_menu() -> void:
 	pause_at=0
 	s={}
@@ -365,7 +370,12 @@ func to_menu() -> void:
 func record_progress() -> void:
 	if s.debug or tutorial>=0: return
 	if s.phase=="victory" and s.mode==0 and s.diff!=D.TEST_DIFFICULTY:
-		profile.unlocked=maxi(profile.unlocked,mini(4,s.diff+1))
+		var ascent:=D.ascent(s.diff)
+		if ascent:
+			profile.ascent_unlocked=maxi(profile.ascent_unlocked,mini(D.ASCENT_LEVELS,ascent+1))
+		elif s.diff==3:
+			profile.ascent_unlocked=maxi(profile.ascent_unlocked,2)
+		profile.unlocked=maxi(profile.unlocked,mini(4,D.difficulty_index(s.diff)+1))
 	if s.phase in ["victory","lost"]:
 		var rec:=summary(s).duplicate(true)
 		if s.get("recorded",false) and profile.history.size():
@@ -534,7 +544,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			loadout22=[]
 			mode=0
 			starter=0
-			diff=0
+			diff=D.FIRST_ASCENT
 			seed_text=""
 			go("new")
 		"again":
@@ -543,6 +553,7 @@ func dispatch(key:String,arg:Variant=0) -> void:
 		"continue":
 			if restored:launch(Run.new("",0,restored))
 		"start":
+			if not difficulty_available(diff):return
 			var run_key:=today() if mode==1 else seed_text.strip_edges()
 			if mode==1 and diff!=D.TEST_DIFFICULTY:
 				if run_key in profile.days:return
@@ -557,6 +568,8 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			if mode==1:
 				diff=0
 				starter=0
+			elif diff==0:
+				diff=D.FIRST_ASCENT
 			render()
 		"starter":
 			starter=arg
@@ -1023,7 +1036,7 @@ func resolve(action:String) -> void:
 	if banking:
 		var amount:float=r.last.attack.net
 		if radio and speed>0:radio.beat(1.)
-		if was_duel and speed==0.:sounds.impact(false,foe_before.block>0. and not r.last.attack.pierce)
+		if was_duel and speed==0.:sounds.impact(false,r.last.attack.barrier>0. and not r.last.attack.pierce)
 		if speed>0:
 			var heavy:bool=r.last.preview.id>=7 or amount>=P.mul(s.target,.5)
 			if heavy:speed*=1.32

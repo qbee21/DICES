@@ -1,6 +1,18 @@
 extends RefCounted
+const D=preload("res://scripts/core/data.gd")
 const IDS=["boss1","boss2","boss3","boss4","raven14","glass14","hound14","shade14","winter17","oracle17"]
 const HIDDEN={"crypt14":"oracle17","tower14":"winter17"}
+const POWERS={
+	"boss2":"repeatShield","glass14":"repeatShield",
+	"boss3":"hex17","hound14":"hex17","oracle17":"hex17",
+	"boss4":"poison21","shade14":"poison21",
+}
+
+static func power(diff:int,art:String)->String:
+	return str(POWERS.get(art,"ice17")) if D.ascent(diff)>=4 else "ice17"
+
+static func active_block(f:Dictionary,hand:int)->float:
+	return f.block if f.get("repeat_hand",hand)==hand else 0.
 
 static func unlock(s:Dictionary)->void:
 	var gate:int=s.stage+(5-s.stage%5)
@@ -37,5 +49,6 @@ static func slot(s:Dictionary)->int:
 
 static func clear_mark(f:Dictionary)->void:
 	f.erase("extra21")
+	if f.erase("repeat_hand"):f.block=0.
 	f.marked=-1
 	f.effect=""

@@ -1,0 +1,10 @@
+{
+  "bossRule_repeatShield": ["Если босс переживёт первый удар, он выставит щит против той же комбинации.", "If the boss survives the first strike, they shield against a repeat of that hand."],
+  "bossRule_hex17": ["Если босс переживёт первый удар, он пометит один кубик фолом.", "If the boss survives the first strike, they mark one die with a foul."],
+  "bossRule_poison21": ["Если босс переживёт первый удар, он зальёт один кубик газировкой.", "If the boss survives the first strike, they spill soda on one die."],
+  "bossPower_repeatShield": ["После удара — щит от повтора", "Shields against repeats"],
+  "bossPower_hex17": ["После удара — фол", "Marks a die with a foul"],
+  "bossPower_poison21": ["После удара — газировка", "Spills soda on a die"],
+  "repeatShieldActive": ["Щит против «%s»", "Shields against %s"],
+  "repeatShieldinfo": ["Щит поглощает урон в размере 12% от максимального здоровья. На следующей попытке ударьте другой комбинацией, чтобы обойти щит.", "The shield absorbs damage equal to 12% of max health. Strike with a different hand on the next attempt to bypass it."]
+}

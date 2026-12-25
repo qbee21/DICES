@@ -4,6 +4,7 @@ const M=preload("res://scripts/core/market.gd")
 const names=["careful","aggressive","random","pair","five","reroll","economy","adaptive"]
 var random:=RandomNumberGenerator.new()
 var mode:=0
+var difficulty:=0
 var metrics:Dictionary={}
 
 func measure(group:String,id:int)->void:
@@ -30,7 +31,7 @@ func play(number:int,style:int) -> Dictionary:
 	trial_offer=false
 	random.seed=number
 	var resonated:=false
-	var r:=Run.new("SIM"+str(number))
+	var r:=Run.new("SIM"+str(number),difficulty)
 	var s:=r.s
 	for step in 3000:
 		match s.phase:

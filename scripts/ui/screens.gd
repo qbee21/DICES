@@ -32,7 +32,7 @@ func reward_page() -> void:
 	if Run.T.choices(s):
 		trophy_gallery(true)
 		return
-	header(t("won"),false,true,855)
+	header(t("roundCleared"),false,false,855)
 	trophy_button(1256,43)
 	panel(386,338,1148,555,DIM)
 	var secret:bool=Run.E.unlocked(s)
@@ -44,11 +44,7 @@ func reward_page() -> void:
 		pic("chip" if s.route.secret==next_room else s.route.secret,533,237,95,95)
 		label(t("seal17"),419,324,324,38,22,MINT)
 		label(t(Run.Boss.HIDDEN[s.route.secret]),419,363,324,43,27,SUN)
-	label(t("stage")+"  %02d"%s.stage+"     /     "+form(s.bank)+"   ≥   "+form(s.target),452,467,1016,88,49,CREAM)
-	tip(label(t("reward")+"    +"+str(s.paid_out)+("   /   "+t("cleanbonus") if s.banks>=2 and not s.busts else ""),528,556,864,74,38,SUN),t("clean"))
-	if s.fight.get("tax",0)>0:
-		label("−"+str(s.fight.tax)+" "+t("steal8"),585,620,750,36,22,RED)
-	if s.contract>=0:label(t("mission")+"   /   "+(t("bonus"+str(s.contract)) if s.side.done else t("miss")),512,648,896,54,26,MINT if s.side.done else LOW)
+	label("$"+form(s.paid_out),452,487,1016,160,79,SUN)
 	if s.route.type=="boss" and Run.T.SETS.has(s.stage):
 		for rid in s.stats.trophies:
 			if rid in Run.T.SETS[s.stage]:
@@ -135,9 +131,10 @@ func journal() -> void:
 		elif tab==4:
 			var test:=id==D.TEST_DIFFICULTY
 			var title:=t("testDifficulty") if test else t("difficulty")+"   "+str(id+1)
-			var status:=t("testRules") if test else (t("locked") if id>profile.unlocked else "✓")
+			var status:=t("testRules") if test else t("ascent"+str(id+1))
+			if not test and id>=profile.ascent_unlocked:title+="   ·   "+t("unavailable")
 			label(title,x+27,y+13,777,54,30,MINT,0)
-			label("×"+str(D.balance.difficulty[D.difficulty_index(id)])+"    "+status,x+27,y+75,782,50,26,LOW,0)
+			label(status,x+27,y+75,782,50,26,LOW,0,true)
 		elif tab==2:
 			for j in HANDS[id].size(): pic("d"+str(HANDS[id][j]),x+16+69*j,y+41,63,63)
 			var c:Array=D.balance.combos[id]

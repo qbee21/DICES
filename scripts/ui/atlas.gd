@@ -122,15 +122,14 @@ func show_map()->void:
 	if boss:node=gate_node()
 	var col:Color=ATLAS_COLORS[node.type]
 	var free:bool=node.type=="cache"
-	header(t("atlas")+"    /    "+t("chapter")+" "+str(1+int((first-1)/5.0)),false,false,705)
-	trophy_button(1101,42)
+	header(t("chapter")+" "+str(1+int((first-1)/5.0)),false,false,705)
+	trophy_button(1101,42,false)
 	chips(1408,42)
 	button("II",1650,40,90,64,"pause")
 	button("×" if playable else "‹",1760,40,90,64,"saves" if playable else "back")
 	panel(53,141,1257,690,Color("19191dd9"),RIM,28,9)
 	paint(84,206,1175,4,Color(CREAM,.24))
 	label(t("stage")+"   %02d"%s.stage+"  /  "+("∞" if s.endless else str(s.goal)),88,151,344,62,32,CREAM,0)
-	label(t("pathkey"),442,151,559,62,23,LOW,2,true)
 	button("‹",1042,156,78,46,"select_node",[first-6,0],TEAL,first>s.stage)
 	button("›",1132,156,78,46,"select_node",[last,0],TEAL,last<atlas_limit())
 	tip(button("◎",1222,156,58,46,"atlas_home",0,SUN),t("here")+"\nSEED   "+s.key)
@@ -180,11 +179,8 @@ func show_map()->void:
 	if boss and playable:gate_choices(node)
 	if boss and not s.seals.has(view_stage):
 		label(t("sealplan17"),77,786,1207,42,22,LOW)
-	elif node.has("detour19") and not node.has("secret"):
-		label(t(node.detour19)+"   /   "+t(node.detour19+"info"),77,786,1207,42,22,SUN,1,true)
 	elif node.has("secret"):
 		label(t("seal17")+"   /   "+t(Run.Boss.HIDDEN[node.secret])+"      ·      "+t(node.secret+"hint"),77,786,1207,42,22,SUN)
-	else:label(t("path8"),77,786,1207,42,22,LOW,1,true)
 	var ready:bool=playable and view_stage==s.stage and view_lane in open
 	var valid:bool=view_lane in reach.get(view_stage,[])
 	var conflict:bool=s.contract==3 and node.challenge==2
@@ -212,14 +208,14 @@ func show_map()->void:
 		if delta:hp_text+=" (%+d%%)"%delta
 		var hp_line:=label(hp_text+"   /   "+t("reward")+" +"+str(R.payout(s,node)),1358,434,486,43,26,col)
 		tip(hp_line,t("adaptationHint" if view_stage==s.stage else "futureHpHint"))
-	var hint:=t("loot8" if free else node.art+"info")
+	var hint:=boss_rule(node.art) if boss else t("loot8" if free else node.art+"info")
 	if node.elite:
 		hint=item("c"+str(node.challenge),"desc")
 		if node.challenge==8:hint+="  +"+str(node.shift)
 		if node.challenge==9:hint+="  "+t("h"+str(node.limit))
 		if R.victim(s,node):hint+="  "+item("r"+str(R.victim(s,node)))
 	if node.art in Run.E.ELITES:hint+="  "+t(node.art+"info")
-	if node.get("hidden",false):hint=t(node.art+"short17")
+	if node.get("ascent_elite",false):hint+="  "+t("ascentEliteReward")
 	if node.get("hidden",false):hint+="  "+t("sealsmall17")
 	if not free and 98 in s.active and R.victim(s,node)!=98:
 		hint+="   ·   "+t("pact16")+("  −1 / ×4" if r.attempts_for(node).pact else "  ×1")
@@ -248,7 +244,7 @@ func show_map()->void:
 		pic(other,1374,612,87,87)
 		label(t("swap14")+"   /   R",1475,610,337,39,22,MINT,0)
 		label(t(other),1475,648,337,49,28,CREAM,0)
-		tip(swap_btn,t("rivalRule14")+"\n"+t(other+"info"))
+		tip(swap_btn,t("rivalRule14")+"\n"+boss_rule(other))
 	elif node.has("detour19") and (playable or view_stage!=s.stage):
 		var alt:bool=playable and view_stage==detour_stage19 and view_lane==detour_lane19
 		for i in 2:
@@ -288,8 +284,9 @@ func hand_title()->String:
 	return t("combos")
 
 
-func trophy_button(x:float,y:float)->void:
-	var title:=t("trophies12")+"   "+str(s.stats.trophies.size())+"/"+str(3 if s.endless else mini(3,int(s.goal/5.)))+"    T"
+func trophy_button(x:float,y:float,show_shortcut:bool=true)->void:
+	var title:=t("trophies12")+"   "+str(s.stats.trophies.size())+"/"+str(3 if s.endless else mini(3,int(s.goal/5.)))
+	if show_shortcut:title+="    T"
 	var btn:=button(title,x,y,282,62,"trophies",0,TEAL,true,24)
 	tip(btn,t("trophyGuide12"))
 
@@ -312,7 +309,15 @@ func gate_choices(node:Dictionary)->void:
 		pic(art,x+4,y+6,60,60)
 		label(("✓  " if active else "")+t("hidden17")+"  S",x+66,y+3,133,30,19,INK if active else MINT,0)
 		label(t(art),x+66,y+32,135,34,21,INK if active else CREAM,0)
-		tip(pick,t(art+"info")+"  "+t("sealhelp17"))
+		tip(pick,boss_rule(art)+"  "+t("sealhelp17"))
+
+func boss_rule(art:String)->String:
+	var power:=Run.Boss.power(s.diff,art)
+	return t(art+"info") if power=="ice17" else t("bossRule_"+power)
+
+func boss_reply_help(art:String)->String:
+	var power:=Run.Boss.power(s.diff,art)
+	return t("bossFreezeHelp") if power=="ice17" else t(power+"info")
 
 func guide_page()->void:
 	var hidden:bool=guide_id in Run.Boss.HIDDEN.values()
@@ -322,6 +327,6 @@ func guide_page()->void:
 	route_portrait(guide_id,Vector2(490,498),401)
 	paint(287,706,406,11,SUN).rotation=-.032
 	label(t(guide_id),801,275,839,97,62,SUN,0)
-	label(t(guide_id+"info"),804,382,808,135,32,CREAM,0,true,true)
-	label(t("bossFreezeHelp"),804,529,808,134,29,MINT,0,true,true)
+	label(boss_rule(guide_id),804,382,808,135,32,CREAM,0,true,true)
+	label(boss_reply_help(guide_id),804,529,808,134,29,MINT,0,true,true)
 	label(t(condition),804,688,808,112,25,LOW,0,true,true)

@@ -127,11 +127,46 @@ func targets()->void:
 			var hit:=mob.forecast()
 			expect(hit.marked in range(4) and hit.effect==("ice17" if asset=="warden14" else "hex17"),"real target in four dice")
 
+func ascent_powers()->void:
+	for level in [3,6,8,9,10]:
+		for art in ["boss1","boss2","boss3","boss4"]:
+			var r:=Run.new("BOSS-POWERS",level)
+			r.s.stage=5
+			expect(r.start(0),"boss room")
+			r.s.route.art=art
+			expect(r.roll(false,PAIR),"boss opener")
+			var before:=r.s.duplicate(true)
+			var hit:=r.forecast()
+			expect(r.forecast()==hit and r.s==before,"deterministic forecast")
+			var expected: String={"boss1":"ice17","boss2":"","boss3":"hex17","boss4":"poison21"}[art] if level>=9 else "ice17"
+			expect(hit.effect==expected,"counter by art and difficulty")
+			var finish:=C.preview(r.s,r.s.target,r.preview)
+			expect(not finish.effect and not finish.block,"no counter on winning strike")
+			r.s.tries=1
+			var last_try:=r.forecast()
+			expect(not last_try.effect and not last_try.block,"no counter without a next attempt")
+			r.s.tries=before.tries
+			expect(r.bank(),"apply counter")
+			r=restore(r)
+			if expected:
+				expect(r.s.fight.effect==expected and r.s.fight.marked==hit.marked,"saved die mark")
+				continue
+			expect(hit.block>0 and r.s.fight.repeat_hand==hit.hand,"saved conditional shield")
+			expect(r.roll(false,PAIR),"same-hand roll")
+			expect(r.forecast().barrier==hit.block,"same hand meets shield")
+			var other:=r.preview.duplicate()
+			other.id=4
+			expect(C.preview(r.s,r.total(),other).barrier==0.,"different hand bypasses shield")
+			r.s.shield=true
+			r.bust()
+			expect(not r.s.fight.has("repeat_hand") and not r.s.fight.block,"shield clears even after protected bust")
+
 func _initialize()->void:
 	Save.prefix="user://qa17_rules_"
 	gates()
 	ice()
 	elite_curse()
 	targets()
+	ascent_powers()
 	print("V17 ",checks," checks, ",bad," failures")
 	quit(int(bad>0))
