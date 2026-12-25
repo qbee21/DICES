@@ -93,13 +93,31 @@ static func rival(node:Dictionary)->Dictionary:
 	other.rival=true
 	return other
 
+static func growth(node:Dictionary,stage:int)->float:
+	var rates:Array=D.balance.growth.power
+	if node.get("art","") in ["mage21","chemist21","medics","necro21","warden14","moth14"]:
+		rates=D.balance.growth.control
+	elif node.get("type","") in ["boss","pack","elite"]:
+		rates=D.balance.growth.tactical
+	# Each opponent uses its own curve throughout, independent of previous route choices.
+	var result:=P.power(rates[0],clampi(stage-5,0,15))
+	var remaining:=stage-20
+	for tier in range(1,rates.size()):
+		if remaining<=0:break
+		var count:=remaining if tier==rates.size()-1 else mini(5,remaining)
+		result=P.mul(result,P.power(rates[tier],count))
+		remaining-=count
+	return result
+
 static func target(s: Dictionary,node: Dictionary,stage: int) -> float:
 	if node.get("type")=="cache":return 0.0
 	var b:=D.balance
 	var base: float=b.targets[mini(19,stage-1)]
 	if s.mode==2:base=b.targets[mini(19,int((stage-1)*1.6))]
 	if s.mode==3:base*=0.58
-	if stage>20: base=P.mul(base,P.power(b.endless,stage-20))
+	if D.ascent(s.diff)>0 or s.diff==D.TEST_DIFFICULTY:
+		base=P.mul(base,growth(node,stage))
+	elif stage>20:base=P.mul(base,P.power(b.endless,stage-20))
 	var level:=D.difficulty_index(s.diff)
 	var factor: float=[1.0,b.hard,b.challenge+level*0.06][node.kind]
 	if node.challenge==2: factor=b.four

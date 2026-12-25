@@ -4,8 +4,8 @@
   "Mechanic"
  ],
  "alchemist19info": [
-  "За 2 фишки замените материал кубика. Грани и наклейки сохранятся, рост сбросится.",
-  "Spend 2 chips to replace one die’s material. Keep faces and stickers. Growth resets."
+  "За 2 бакса замените материал кубика. Грани и наклейки сохранятся, рост сбросится.",
+  "Spend 2 bucks to replace one die’s material. Keep faces and stickers. Growth resets."
  ],
  "grandforge": [
   "Большой гараж",
@@ -20,16 +20,16 @@
   "Promoter"
  ],
  "seer19info": [
-  "За 2 фишки смените остановку после боя на следующем этапе. Выберите большой гараж или тайник.",
-  "Spend 2 chips to replace a stop after the next battle with a big garage or a stash."
+  "За 2 бакса смените остановку после боя на следующем этапе. Выберите большой гараж или тайник.",
+  "Spend 2 bucks to replace a stop after the next battle with a big garage or a stash."
  ],
  "casino19": [
   "Закрытый клуб",
   "Private club"
  ],
  "casino19info": [
-  "Поставьте 4 фишки или вещь. Угадайте диапазон, чтобы получить выплату и сохранить вещь.",
-  "Bet 4 chips or one item. Guess the range to keep your item and collect the payout."
+  "Поставьте 4 бакса или вещь. Угадайте диапазон, чтобы получить выплату и сохранить вещь.",
+  "Bet 4 bucks or one item. Guess the range to keep your item and collect the payout."
  ],
  "arena19": [
   "Арена волн",
@@ -124,8 +124,8 @@
   "Already on this die"
  ],
  "needsCoins19": [
-  "Не хватает фишек",
-  "Not enough chips"
+  "Не хватает баксов",
+  "Not enough bucks"
  ],
  "noSpace19": [
   "Освободите место",

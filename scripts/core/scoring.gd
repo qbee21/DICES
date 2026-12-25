@@ -149,16 +149,25 @@ static func combo(s: Dictionary,id: int, value: int=0) -> Array:
 	if s.rule==9 and s.limit==id: base*=0.5
 	return [base,row[1]+steps*row[3]]
 
-static func apply_effect(key: String, ctx: Dictionary, sums: Array, trace: Array) -> void:
+static func apply_effect(key: String, ctx: Dictionary, sums: Array, trace: Array, weight:=1.0) -> void:
 	for e in D.effects(key):
 		var k: int=ctx.get(e[2],0)
 		if not k: continue
 		if e[3]:k=mini(k,e[3])
 		var i: int=["b","m","x","y"].find(e[0])
 		var amount: float=e[1]*k if i<2 else P.power(e[1],k)
+		if i>=2 and weight<1.0:
+			amount=P.from_log(P.exponent(amount)*weight)
 		if i<2: sums[i]+=amount
 		else: sums[i]=P.mul(sums[i],amount)
 		trace.append([key,i,amount])
+
+static func apply_material(material:int, weights:Dictionary, ctx:Dictionary, sums:Array, trace:Array)->void:
+	var weight:float=weights.get(material,1.0)
+	if family(material)==Res19.Group.COSMOS:
+		# Each distinct material has its own geometric series, including retriggers.
+		weights[material]=weight*0.5
+	apply_effect("m"+str(material),ctx,sums,trace,weight)
 
 static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Array) -> Dictionary:
 	var n := indices.size()
@@ -180,6 +189,7 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 	var cursed:=false
 	var active := 0
 	var cosmic:=[]
+	var weights:={}
 	var edited := 0
 	var ctx := {"always":1,"c"+str(id):1,"n":n,"level":level,"series":s.series,"hot":s.hot,"tries":s.tries,
 		"last":int(s.tries==1),"all":int(n==5),"ones":counts[1],"fives":counts[5],"one":mini(counts[1],1),
@@ -222,15 +232,15 @@ static func calculate(s: Dictionary,id: int,indices: Array,counts: Array,ids: Ar
 			trace.append(["m19",0,v+b])
 		if d.trait_id==25: extra[0]+=d.growth
 		if family(d.trait_id)==Res19.Group.COSMOS:cosmic.append(i)
-		apply_effect("m"+str(d.trait_id),ctx,extra,trace)
-		if d.fused:apply_effect("m"+str(d.fused),ctx,extra,trace)
+		apply_material(d.trait_id,weights,ctx,extra,trace)
+		if d.fused:apply_material(d.fused,weights,ctx,extra,trace)
 	# Three matching slots already constitute a majority of the five-die tray.
 	# Only primary space modifiers repeat. Their conditions use gravity/others.
 	if cosmic.size()>=3:
-		for slot in (5 if cosmic.size()==5 else 1):
+		for slot in (2 if cosmic.size()==5 else 1):
 			var source:Dictionary=s.dice[cosmic[slot]]
 			if source.trait_id==25:extra[0]+=source.growth
-			apply_effect("m"+str(source.trait_id),ctx,extra,trace)
+			apply_material(source.trait_id,weights,ctx,extra,trace)
 	if s.fight.get("energy_bonus",0) and s.series>0:
 		face_mult+=s.fight.energy_bonus
 		trace.append(["z4",1,s.fight.energy_bonus])

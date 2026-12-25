@@ -6,8 +6,10 @@ func _initialize()->void:
 	ui=load("res://scenes/main.tscn").instantiate()
 	root.add_child(ui)
 	Save.prefix="user://qa22_elements_"
+	ui.restored={}
 	ui.prefs.merge({"lang":0,"speed":0,"music":0,"sound":0,"scale":1.,"look":0,"tray3d":true,"reduced":false,"particles":true,"flash":true},true)
 	ui.dispatch("new")
+	await process_frame
 	await click(Vector2(830,310))
 	verify(ui.page=="elements22","picker")
 	await key(KEY_3)

@@ -95,11 +95,11 @@ func backdrop()->void:
 	plate23=null
 	hall_image=null
 	travel=0.
-	moon_active=page=="round" and tutorial<0 and not s.get("fight",{}).is_empty() and s.bank<s.target
+	moon_active=page=="round" and not s.get("fight",{}).is_empty() and s.bank<s.target
 	var moon:=moon_table()
 	toss.playfield=Toss.MOON if moon else Toss.AREA
 	var place:="round" if page=="practice20" else page
-	var show_hall:bool=prefs.tray3d and tutorial<0 and place in ["round","hall"]
+	var show_hall:bool=prefs.tray3d and place in ["round","hall"]
 	if not show_hall and hall:hall.pause_render()
 	if page=="menu":
 		if hall:hall.chapter(0)
@@ -233,7 +233,10 @@ func render() -> void:
 	match page:
 		"arsenal19":arsenal19()
 		"report19":report19(profile.history[index] if stack and stack.back()[0]=="record" else s)
-		"replace19":confirm_replay19()
+		"replace19":confirm_replace19(replay19.key,t("daily19") if replay19.mode==1 else t("mode"+str(replay19.mode))+"   /   "+t("set"+str(replay19.kit)),true)
+		"replace_start":
+			var run_key:=today() if mode==1 else seed_text.strip_edges()
+			confirm_replace19(run_key,t("daily19") if daily_practice() else t("mode"+str(mode))+"   /   "+t("set"+str(starter)),false)
 		"powers19":powers_page19()
 		"drills20":drills20()
 		"practice20":practice20()
@@ -331,7 +334,7 @@ func back() -> void:
 	elif rebind:
 		rebind=""
 		render()
-	elif tutorial>=0:
+	elif tutorial>=0 and not stack:
 		tutorial=-1
 		to_menu()
 	elif stack:
@@ -552,11 +555,18 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			dispatch("new")
 		"continue":
 			if restored:launch(Run.new("",0,restored))
-		"start":
+		"start","confirm_start":
+			if page!=("new" if key=="start" else "replace_start"):return
 			if not difficulty_available(diff):return
 			var run_key:=today() if mode==1 else seed_text.strip_edges()
+			if mode==1 and not daily_practice() and run_key in profile.days:return
+			if key=="start" and restored:
+				go("replace_start")
+				return
+			if key=="confirm_start" and mode==1 and arg!=run_key:
+				back()
+				return
 			if mode==1 and diff!=D.TEST_DIFFICULTY:
-				if run_key in profile.days:return
 				profile.days.append(run_key)
 				save_profile()
 			# As with a daily replay, practice uses the day’s key in classic mode.
@@ -926,8 +936,11 @@ func dispatch(key:String,arg:Variant=0) -> void:
 			var game:=Run.new("TUTORIAL")
 			game.start(0)
 			game.s.target=10000.0
+			game.s.fight.hp=[game.s.target]
+			game.s.fight.maxhp=[game.s.target]
 			launch(game)
 		"tut":
+			if tutorial<5:return
 			if tutorial==7:back()
 			else:
 				tutorial+=1
@@ -979,7 +992,7 @@ func resolve(action:String) -> void:
 	var held:int=r.frozen_mask() if action=="hot" else s.held
 	var old_bank:float=s.bank
 	var power:float=r.total() if banking else 0.
-	var live:bool=tutorial<0 and s.bank<s.target and not s.fight.is_empty()
+	var live:bool=s.bank<s.target and not s.fight.is_empty()
 	var was_duel:bool=banking and live
 	var foe_before:Dictionary=s.fight.duplicate() if live else {}
 	var foe_art:String=s.route.art if live else ""

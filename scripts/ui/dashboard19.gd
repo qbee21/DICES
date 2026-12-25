@@ -94,11 +94,13 @@ func report19(data:Dictionary)->void:
 		label(t("fam18"+str(h.group))+"  ×"+form(S.resonance_factor(h.count)) if h.group else "—",1000,y+56,441,37,23,tint)
 		label(form(h.damage) if h.damage else t("absorbed19"),1460,y,344,104,42 if h.damage else 26,MINT if h.damage else LOW,2)
 
-func confirm_replay19()->void:
-	header(t("replay19"))
+func confirm_replace19(run_key:String,details:String,replay:bool)->void:
+	var action:=t("replay19" if replay else "start")
+	header(action)
 	panel(281,226,1358,595,DIM,SUN,28)
 	label(t("swap19"),343,276,1234,100,52)
-	label(replay19.key,334,409,1252,100,42,SUN)
-	label(t("daily19") if replay19.mode==1 else t("mode"+str(replay19.mode))+"   /   "+t("set"+str(replay19.kit)),347,521,1226,76,31,LOW)
+	label(run_key if run_key else t("random"),334,409,1252,100,42,SUN)
+	label(details,347,521,1226,76,31,LOW)
 	button(t("back"),401,642,523,91,"back")
-	button(t("replay19"),978,642,523,91,"retry19",true,SUN)
+	if replay:button(action,978,642,523,91,"retry19",true,SUN)
+	else:button(action,978,642,523,91,"confirm_start",run_key,SUN)

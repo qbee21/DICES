@@ -7,7 +7,7 @@ const LAST:=FIRST+Run.D.ASCENT_LEVELS-1
 
 func compare_rules()->void:
 	for mode in [0,2,3]:
-		var level:=Run.new("LEVEL",3,{},7,mode)
+		var level:=Run.new("LEVEL",FIRST,{},7,mode)
 		var trial:=Run.new("LEVEL",TEST,{},7,mode)
 		verify(level.s.map==trial.s.map,"same routes")
 		for stage in range(1,level.s.goal+1):
@@ -83,11 +83,23 @@ func _initialize()->void:
 	select_test()
 	await snap("test_daily")
 	ui.dispatch("start")
+	verify(ui.page=="replace_start","practice protects active run")
+	ui.dispatch("confirm_start",ui.today())
 	verify(ui.s.mode==0 and ui.s.key==ui.today() and ui.profile.days.is_empty(),"practice spares daily")
 	ui.to_menu()
 	ui.dispatch("new")
 	ui.dispatch("mode",1)
+	var previous:=Save.read("run.dat")
 	ui.dispatch("start")
+	verify(ui.page=="replace_start" and ui.profile.days.is_empty(),"daily waits for consent")
+	ui.back()
+	ui.dispatch("confirm_start",ui.today())
+	verify(ui.page=="new" and ui.profile.days.is_empty() and Save.read("run.dat")==previous,"cancel protects daily and save")
+	ui.dispatch("start")
+	ui.dispatch("confirm_start","yesterday")
+	verify(ui.page=="new" and ui.profile.days.is_empty(),"midnight requires fresh consent")
+	ui.dispatch("start")
+	ui.dispatch("confirm_start",ui.today())
 	verify(ui.s.mode==1 and ui.s.diff==0 and ui.profile.days==[ui.today()],"official daily")
 	ui.to_menu()
 	ui.dispatch("new")
@@ -96,6 +108,7 @@ func _initialize()->void:
 	verify(ui.page=="new","no second official daily")
 	select_test()
 	ui.dispatch("start")
+	ui.dispatch("confirm_start",ui.today())
 	verify(ui.s.diff==TEST and ui.s.mode==0,"practice after daily")
 	ui.profile.unlocked=3
 	ui.launch(Run.new("LEGACY_IV",3))
@@ -107,6 +120,10 @@ func _initialize()->void:
 	ui.dispatch("new")
 	ui.seed_text="ASCENT_UI"
 	ui.dispatch("start")
+	verify(ui.page=="replace_start","classic protects active run")
+	var confirm:Array=ui.buttons.filter(func(b):return b.text==ui.t("start"))
+	verify(confirm.size()==1,"explicit confirmation button")
+	if confirm:confirm[0].pressed.emit()
 	verify(ui.s.diff==FIRST and ui.s.mode==0,"default entry starts at first level")
 	ui.dispatch("saves")
 	ui.dispatch("continue")

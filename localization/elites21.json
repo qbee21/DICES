@@ -2,7 +2,7 @@
 "armor21":["В защите","Guarded"],
 "armor21info":["Начинает бой со щитом на 12% здоровья.","Starts with a shield worth 12% of max HP."],
 "greed21":["Жадный","Greedy"],
-"greed21info":["Базовая награда выше на 5 фишек. Каждый ответ отнимает ещё 2 фишки из награды.","Base reward rises by 5 chips. Each reply takes 2 extra chips from it."],
+"greed21info":["Базовая награда выше на 5 баксов. Каждый ответ отнимает ещё 2 бакса из награды.","Base reward rises by 5 bucks. Each reply takes 2 extra bucks from it."],
 "rage21":["На взводе","Fired up"],
 "rage21info":["При ответе на урон получает ещё 3% здоровья в щит за каждое попадание, до 9%.","On taking damage, adds 3% of max HP per hit to its shield, up to 9%."],
 "curse21":["Грубиян","Dirty player"],

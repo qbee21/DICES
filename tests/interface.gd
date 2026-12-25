@@ -11,6 +11,7 @@ func _initialize() -> void:
 	visual=DisplayServer.get_name()!="headless"
 	ui=load("res://scenes/main.tscn").instantiate()
 	root.add_child(ui)
+	ui.restored={}
 	ui.prefs.speed=2
 	ui.prefs.music=0
 	ui.prefs.sound=0
